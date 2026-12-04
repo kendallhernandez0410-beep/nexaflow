@@ -1,0 +1,277 @@
+const bcrypt = require('bcrypt');
+const jwt = require('jsonwebtoken');
+const db = require('../config/db');
+const env = require('../config/env');
+const userModel = require('../models/userModel');
+const legalAuditModel = require('../models/legalAuditModel');
+const { AppError } = require('../middlewares/errorHandler');
+
+const ALLOWED_ROLES = ['candidato', 'reclutador', 'admin'];
+
+const PORTAL_ROLE_MAP = {
+  candidato: ['candidato'],
+  'reclutador-admin': ['reclutador', 'admin'],
+};
+
+const signAccessToken = (user, tipoPortal) =>
+  jwt.sign(
+    {
+      sub: user.id,
+      correo: user.correo,
+      rol: user.rol,
+      tipoPortal,
+    },
+    env.auth.jwtSecret,
+    { expiresIn: env.auth.jwtExpiresIn }
+  );
+
+const authService = {
+  /**
+   * Registro de usuario con validación obligatoria de Política de Privacidad (Ley N.º 8968),
+   * encriptación bcrypt y registro atómico en auditoria_legal.
+   */
+  async register({
+    nombreCompleto,
+    correo,
+    password,
+    rol = 'candidato',
+    telefono = null,
+    cedula = null,
+    aceptoPoliticaPrivacidad,
+    ipOrigen = null,
+    userAgent = null,
+  }) {
+    if (aceptoPoliticaPrivacidad !== true) {
+      throw new AppError(
+        'Debe aceptar explícitamente la Política de Privacidad conforme a la Ley N.º 8968 para registrarse.',
+        400,
+        'PRIVACY_POLICY_REQUIRED'
+      );
+    }
+
+    const normalizedRole = String(rol).toLowerCase();
+    if (!ALLOWED_ROLES.includes(normalizedRole)) {
+      throw new AppError(
+        `Rol inválido. Roles permitidos: ${ALLOWED_ROLES.join(', ')}.`,
+        400,
+        'INVALID_ROLE'
+      );
+    }
+
+    const existingUser = await userModel.findByEmail(correo);
+    if (existingUser) {
+      throw new AppError(
+        'Ya existe una cuenta registrada con ese correo electrónico.',
+        409,
+        'EMAIL_ALREADY_EXISTS'
+      );
+    }
+
+    const passwordHash = await bcrypt.hash(password, env.auth.bcryptSaltRounds);
+    const policyVersion = env.legal.privacyPolicyVersion;
+
+    const { user, legalAudit } = await db.withTransaction(async (client) => {
+      const createdUser = await userModel.create(
+        {
+          nombreCompleto,
+          correo,
+          passwordHash,
+          rol: normalizedRole,
+          telefono,
+          cedula,
+          aceptoPoliticaPrivacidad: true,
+          versionPoliticaPrivacidad: policyVersion,
+        },
+        client
+      );
+
+      const auditEntry = await legalAuditModel.record(
+        {
+          usuarioId: createdUser.id,
+          accion: 'ACEPTACION_LEY_8968',
+          leyReferencia: 'Ley N.º 8968 (Costa Rica)',
+          versionPolitica: policyVersion,
+          ipOrigen,
+          userAgent,
+          detalles: {
+            correo: createdUser.correo,
+            rol: createdUser.rol,
+            consentimiento_informado: true,
+          },
+        },
+        client
+      );
+
+      return { user: createdUser, legalAudit: auditEntry };
+    });
+
+    const tipoPortal = normalizedRole === 'candidato' ? 'candidato' : 'reclutador-admin';
+    const token = signAccessToken(user, tipoPortal);
+
+    return {
+      token,
+      expiresIn: env.auth.jwtExpiresIn,
+      usuario: user,
+      auditoriaLegal: legalAudit,
+    };
+  },
+
+  /**
+   * Login dual:
+   * - tipoPortal = 'candidato' -> permite únicamente rol 'candidato'
+   * - tipoPortal = 'reclutador-admin' -> permite roles 'reclutador' y 'admin'
+   */
+  async login({ correo, password, tipoPortal }) {
+    const allowedRolesForPortal = PORTAL_ROLE_MAP[tipoPortal];
+    if (!allowedRolesForPortal) {
+      throw new AppError(
+        "Tipo de portal inválido. Use 'candidato' o 'reclutador-admin'.",
+        400,
+        'INVALID_PORTAL_TYPE'
+      );
+    }
+
+    const user = await userModel.findByEmail(correo);
+    if (!user) {
+      throw new AppError('Credenciales inválidas.', 401, 'INVALID_CREDENTIALS');
+    }
+
+    if (user.estado !== 'activo') {
+      throw new AppError(
+        'La cuenta se encuentra inactiva o fue anonimizada mediante derechos ARCO.',
+        403,
+        'ACCOUNT_INACTIVE'
+      );
+    }
+
+    if (!allowedRolesForPortal.includes(user.rol)) {
+      throw new AppError(
+        `El rol '${user.rol}' no tiene acceso al portal '${tipoPortal}'.`,
+        403,
+        'PORTAL_ROLE_MISMATCH'
+      );
+    }
+
+    const passwordMatches = await bcrypt.compare(password, user.password_hash);
+    if (!passwordMatches) {
+      throw new AppError('Credenciales inválidas.', 401, 'INVALID_CREDENTIALS');
+    }
+
+    const token = signAccessToken(user, tipoPortal);
+
+    return {
+      token,
+      expiresIn: env.auth.jwtExpiresIn,
+      rol: user.rol,
+      tipoPortal,
+      usuario: {
+        id: user.id,
+        nombre_completo: user.nombre_completo,
+        correo: user.correo,
+        rol: user.rol,
+        estado: user.estado,
+      },
+    };
+  },
+
+  /**
+   * Derecho ARCO (Acceso / Portabilidad):
+   * Exporta el expediente completo del usuario en JSON y registra el acceso en auditoria_legal.
+   */
+  async exportArcoDossier({ usuarioId, ipOrigen = null, userAgent = null }) {
+    const dossier = await userModel.getArcoDossier(usuarioId);
+    if (!dossier) {
+      throw new AppError('Usuario no encontrado.', 404, 'USER_NOT_FOUND');
+    }
+
+    const auditRecord = await legalAuditModel.record({
+      usuarioId,
+      accion: 'ARCO_DESCARGA_EXPEDIENTE',
+      leyReferencia: 'Ley N.º 8968 - Derechos ARCO (Acceso)',
+      versionPolitica: env.legal.privacyPolicyVersion,
+      ipOrigen,
+      userAgent,
+      detalles: {
+        total_postulaciones: dossier.postulaciones.length,
+        total_auditorias: dossier.auditoria_legal.length,
+        total_interacciones_ia: dossier.interacciones_ia.length,
+      },
+    });
+
+    return {
+      metadata: {
+        generado_en: new Date().toISOString(),
+        marco_legal: 'Ley N.º 8968 de Protección de la Persona frente al Tratamiento de sus Datos Personales (Costa Rica)',
+        auditoria_id: auditRecord.id,
+      },
+      expediente: dossier,
+    };
+  },
+
+  /**
+   * Derecho ARCO (Cancelación / Oposición):
+   * Anonimiza o elimina definitivamente la cuenta del usuario con registro de auditoría.
+   */
+  async deleteOrAnonymizeAccount({
+    usuarioId,
+    modo = 'anonimizar',
+    motivo = 'Solicitud del titular (Derechos ARCO)',
+    ipOrigen = null,
+    userAgent = null,
+  }) {
+    const normalizedMode = String(modo).toLowerCase();
+    if (!['anonimizar', 'eliminar'].includes(normalizedMode)) {
+      throw new AppError(
+        "Modo ARCO inválido. Use 'anonimizar' o 'eliminar'.",
+        400,
+        'INVALID_ARCO_MODE'
+      );
+    }
+
+    const existing = await userModel.findById(usuarioId);
+    if (!existing) {
+      throw new AppError('Usuario no encontrado.', 404, 'USER_NOT_FOUND');
+    }
+
+    return db.withTransaction(async (client) => {
+      const accion =
+        normalizedMode === 'eliminar'
+          ? 'ARCO_ELIMINACION_DEFINITIVA'
+          : 'ARCO_ANONIMIZACION';
+
+      const auditEntry = await legalAuditModel.record(
+        {
+          usuarioId: normalizedMode === 'eliminar' ? null : usuarioId,
+          accion,
+          leyReferencia: 'Ley N.º 8968 - Derechos ARCO (Cancelación)',
+          versionPolitica: env.legal.privacyPolicyVersion,
+          ipOrigen,
+          userAgent,
+          detalles: {
+            usuario_id_referencia: usuarioId,
+            modo: normalizedMode,
+            motivo,
+            ejecutado_en: new Date().toISOString(),
+          },
+        },
+        client
+      );
+
+      let resultado;
+      if (normalizedMode === 'eliminar') {
+        resultado = await userModel.hardDeleteAccount(usuarioId, client);
+      } else {
+        resultado = await userModel.anonymizeAccount(usuarioId, client);
+      }
+
+      return {
+        modo: normalizedMode,
+        usuarioId,
+        resultado,
+        auditoriaLegal: auditEntry,
+      };
+    });
+  },
+};
+
+module.exports = authService;
