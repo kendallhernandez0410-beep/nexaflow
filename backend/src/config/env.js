@@ -1,0 +1,71 @@
+const dotenv = require('dotenv');
+
+dotenv.config();
+
+const toInt = (value, fallback) => {
+  const parsed = Number.parseInt(value, 10);
+  return Number.isNaN(parsed) ? fallback : parsed;
+};
+
+const toFloat = (value, fallback) => {
+  const parsed = Number.parseFloat(value);
+  return Number.isNaN(parsed) ? fallback : parsed;
+};
+
+const env = {
+  nodeEnv: process.env.NODE_ENV || 'development',
+  port: toInt(process.env.PORT, 4000),
+  corsOrigin: process.env.CORS_ORIGIN || '*',
+
+  db: {
+    host: process.env.DB_HOST || 'localhost',
+    port: toInt(process.env.DB_PORT, 5432),
+    database: process.env.DB_NAME || 'nexaflow_db',
+    user: process.env.DB_USER || 'postgres',
+    password: process.env.DB_PASSWORD || 'postgres',
+    ssl: process.env.DB_SSL === 'true',
+  },
+
+  auth: {
+    jwtSecret: process.env.JWT_SECRET || 'nexaflow-dev-secret-change-in-production',
+    jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
+    bcryptSaltRounds: toInt(process.env.BCRYPT_SALT_ROUNDS, 12),
+  },
+
+  legal: {
+    privacyPolicyVersion: process.env.PRIVACY_POLICY_VERSION || 'v1.0-ley-8968',
+  },
+
+  ai: {
+    apiKey: process.env.AI_API_KEY || '',
+    baseURL: process.env.AI_BASE_URL || 'https://openrouter.ai/api/v1',
+    model: process.env.AI_MODEL || 'google/gemini-2.0-flash-001',
+    appUrl: process.env.AI_APP_URL || 'https://nexaflow.cr',
+    appName: process.env.AI_APP_NAME || 'NexaFlow ATS',
+  },
+
+  bccr: {
+    apiUrl:
+      process.env.BCCR_API_URL ||
+      'https://gee.bccr.fi.cr/Indicadores/Suscripciones/WS/wsindicadoreseconomicos.asmx/ObtenerIndicadoresEconomicosXML',
+    email: process.env.BCCR_EMAIL || '',
+    token: process.env.BCCR_TOKEN || '',
+    nombre: process.env.BCCR_NOMBRE || 'NexaFlow',
+    fallbackCompra: toFloat(process.env.BCCR_FALLBACK_COMPRA, 510.0),
+    fallbackVenta: toFloat(process.env.BCCR_FALLBACK_VENTA, 518.0),
+  },
+
+  hacienda: {
+    apiUrl: process.env.HACIENDA_API_URL || 'https://api.hacienda.go.cr/fe/ae',
+  },
+
+  n8n: {
+    baseUrl: process.env.N8N_WEBHOOK_BASE_URL || '',
+    cvProcessingPath: process.env.N8N_WEBHOOK_CV_PROCESSING || '/nexaflow-cv-processing',
+    kanbanUpdatePath: process.env.N8N_WEBHOOK_KANBAN_UPDATE || '/nexaflow-kanban-update',
+    dailySyncPath: process.env.N8N_WEBHOOK_DAILY_SYNC || '/nexaflow-daily-sync',
+    webhookSecret: process.env.N8N_WEBHOOK_SECRET || '',
+  },
+};
+
+module.exports = env;
