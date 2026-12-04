@@ -37,7 +37,7 @@ const env = {
   },
 
   ai: {
-    apiKey: process.env.AI_API_KEY || '',
+    apiKey: process.env.OPENROUTER_API_KEY || process.env.AI_API_KEY || '',
     baseURL: process.env.AI_BASE_URL || 'https://openrouter.ai/api/v1',
     model: process.env.AI_MODEL || 'google/gemini-2.0-flash-001',
     appUrl: process.env.AI_APP_URL || 'https://nexaflow.cr',
