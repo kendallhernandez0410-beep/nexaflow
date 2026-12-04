@@ -18,19 +18,11 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
   size = 'md',
 }) => (
   <div className="flex flex-col items-start">
-    <div
-      className={
-        light
-          ? 'inline-flex items-center rounded-xl bg-white px-3 py-1.5 shadow-sm'
-          : 'inline-flex items-center'
-      }
-    >
-      <img
-        src="/nexaflow-logo.png"
-        alt="NexaFlow Costa Rica"
-        className={`${HEIGHT_CLASS[size]} w-auto object-contain select-none`}
-      />
-    </div>
+    <img
+      src={light ? '/nexaflow-logo-light.png' : '/nexaflow-logo.png'}
+      alt="NexaFlow Costa Rica"
+      className={`${HEIGHT_CLASS[size]} w-auto object-contain select-none`}
+    />
     {showSlogan && (
       <p className={`mt-1.5 text-xs ${light ? 'text-indigo-200' : 'text-slate-500'}`}>
         Conectamos talento, impulsamos futuro.
