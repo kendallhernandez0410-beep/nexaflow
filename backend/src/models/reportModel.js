@@ -1,0 +1,111 @@
+const db = require('../config/db');
+
+/**
+ * Consultas SQL parametrizadas de analítica en vivo sobre la base de datos MySQL `nexaflow`.
+ */
+const reportModel = {
+  async getComprehensiveMetrics(vacanteId = null) {
+    const [
+      totalsRes,
+      funnelRes,
+      vacanciesRes,
+      topCandidatesRes,
+      evalsRes,
+      interviewsRes,
+      legalRes,
+      bccrRes,
+    ] = await Promise.all([
+      db.query(
+        `
+        SELECT
+          (SELECT COUNT(*) FROM candidatos) AS total_candidatos,
+          (SELECT COUNT(*) FROM vacantes WHERE estado = 'Activa') AS vacantes_activas,
+          (SELECT COUNT(*) FROM postulaciones WHERE (? IS NULL OR id_vacante = ?)) AS total_postulaciones,
+          (SELECT ROUND(AVG(puntaje_ia), 1) FROM postulaciones WHERE (? IS NULL OR id_vacante = ?)) AS promedio_compatibilidad_ia
+        `,
+        [vacanteId, vacanteId, vacanteId, vacanteId]
+      ),
+      db.query(
+        `
+        SELECT etapa_actual AS etapa_kanban,
+               COUNT(*) AS total,
+               ROUND(AVG(puntaje_ia), 1) AS promedio_compatibilidad
+        FROM postulaciones
+        WHERE (? IS NULL OR id_vacante = ?)
+        GROUP BY etapa_actual
+        ORDER BY FIELD(etapa_actual, 'Postulados', 'Preselección', 'Entrevista', 'Oferta')
+        `,
+        [vacanteId, vacanteId]
+      ),
+      db.query(
+        `
+        SELECT v.id_vacante, v.titulo, v.area, v.modalidad, v.salario_min, v.salario_max,
+               COUNT(p.id_postulacion) AS total_postulantes,
+               ROUND(AVG(p.puntaje_ia), 1) AS promedio_ia
+        FROM vacantes v
+        LEFT JOIN postulaciones p ON p.id_vacante = v.id_vacante
+        WHERE v.estado = 'Activa'
+        GROUP BY v.id_vacante, v.titulo, v.area, v.modalidad, v.salario_min, v.salario_max
+        ORDER BY total_postulantes DESC, promedio_ia DESC
+        `
+      ),
+      db.query(
+        `
+        SELECT u.nombre, c.ubicacion, v.titulo AS vacante, p.etapa_actual, p.puntaje_ia
+        FROM postulaciones p
+        INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
+        INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+        WHERE (? IS NULL OR p.id_vacante = ?)
+        ORDER BY p.puntaje_ia DESC
+        LIMIT 5
+        `,
+        [vacanteId, vacanteId]
+      ),
+      db.query(
+        `
+        SELECT
+          COUNT(*) AS total_asignadas,
+          SUM(CASE WHEN estado = 'Completada' THEN 1 ELSE 0 END) AS completadas,
+          ROUND(AVG(puntaje_obtenido), 1) AS promedio_nota
+        FROM resultados_evaluaciones
+        `
+      ),
+      db.query(
+        `
+        SELECT estado, COUNT(*) AS total
+        FROM entrevistas
+        GROUP BY estado
+        `
+      ),
+      db.query(
+        `
+        SELECT tipo_accion, COUNT(*) AS total
+        FROM auditoria_legal
+        GROUP BY tipo_accion
+        `
+      ),
+      db.query(
+        `
+        SELECT compra, venta, fecha_consulta
+        FROM tipo_cambio_bccr
+        ORDER BY fecha_consulta DESC
+        LIMIT 1
+        `
+      ),
+    ]);
+
+    return {
+      resumenGeneral: totalsRes.rows[0] || {},
+      embudo: funnelRes.rows,
+      vacantes: vacanciesRes.rows,
+      topCandidatos: topCandidatesRes.rows,
+      evaluaciones: evalsRes.rows[0] || {},
+      entrevistas: interviewsRes.rows,
+      auditoriaLegal: legalRes.rows,
+      tipoCambioBccr: bccrRes.rows[0] || null,
+    };
+  },
+};
+
+module.exports = reportModel;

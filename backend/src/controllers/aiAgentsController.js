@@ -1,6 +1,7 @@
 const agents = require('../services/agents');
 const aiAuditModel = require('../models/aiAuditModel');
 const jobModel = require('../models/jobModel');
+const reportModel = require('../models/reportModel');
 
 const aiAgentsController = {
   // Agente 1: Analizador de CV
@@ -97,21 +98,50 @@ const aiAgentsController = {
     }
   },
 
-  // Agente 7: Reportero Analítico del Embudo
+  // Agente 7: Reportero Analítico del Embudo (conectado a métricas reales de MySQL)
   async analyticsReport(req, res, next) {
     try {
+      let datosCompletos = null;
       let metricasEmbudo = req.body.metricasEmbudo;
-      if (!metricasEmbudo) {
-        metricasEmbudo = await jobModel.getFunnelMetrics(req.body.vacanteId || null);
+
+      try {
+        datosCompletos = await reportModel.getComprehensiveMetrics(req.body.vacanteId || null);
+        if (!metricasEmbudo || !metricasEmbudo.length) {
+          metricasEmbudo = datosCompletos.embudo;
+        }
+      } catch (_) {
+        if (!metricasEmbudo) {
+          metricasEmbudo = await jobModel.getFunnelMetrics(req.body.vacanteId || null);
+        }
       }
 
       const data = await agents.runAnalyticsReporterAgent({
-        periodo: req.body.periodo,
+        periodo: req.body.periodo || 'Diciembre 2026',
+        tipoReporte: req.body.tipoReporte || 'ejecutivo',
         metricasEmbudo,
+        datosCompletos,
         contextoAdicional: req.body.contextoAdicional,
+        instruccionPersonalizada: req.body.instruccionPersonalizada,
         usuarioId: req.user.id,
       });
-      return res.status(200).json({ ok: true, data });
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          ...data,
+          metricasBase: datosCompletos,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  // Métricas en vivo de MySQL para el dashboard de reportes
+  async getAnalyticsMetrics(req, res, next) {
+    try {
+      const metrics = await reportModel.getComprehensiveMetrics(req.query.vacanteId || null);
+      return res.status(200).json({ ok: true, data: metrics });
     } catch (error) {
       return next(error);
     }

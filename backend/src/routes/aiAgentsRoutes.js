@@ -79,11 +79,22 @@ router.post(
 );
 
 // Agente 7: Reportero Analítico del Embudo (Reclutador / Admin)
+router.get(
+  '/analytics-metrics',
+  roleMiddleware('reclutador', 'admin'),
+  aiAgentsController.getAnalyticsMetrics
+);
+
 router.post(
   '/analytics-reporter',
   roleMiddleware('reclutador', 'admin'),
   validateMiddleware([
     body('periodo').optional().isString(),
+    body('tipoReporte')
+      .optional()
+      .isIn(['ejecutivo', 'candidatos', 'vacantes', 'cumplimiento'])
+      .withMessage('tipoReporte inválido (ejecutivo, candidatos, vacantes, cumplimiento).'),
+    body('instruccionPersonalizada').optional().isString().isLength({ max: 600 }),
     body('metricasEmbudo').optional().isArray(),
   ]),
   aiAgentsController.analyticsReport
