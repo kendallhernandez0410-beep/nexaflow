@@ -1,0 +1,19 @@
+const { runCvAnalyzerAgent } = require('./cvAnalyzerAgent');
+const { runJobWriterAgent } = require('./jobWriterAgent');
+const { runCandidateComparatorAgent } = require('./candidateComparatorAgent');
+const { runTechTestGeneratorAgent } = require('./techTestGeneratorAgent');
+const { runCareerCoachAgent } = require('./careerCoachAgent');
+const { runInterviewSimulatorAgent } = require('./interviewSimulatorAgent');
+const { runAnalyticsReporterAgent } = require('./analyticsReporterAgent');
+const { runComplianceAuditorAgent } = require('./complianceAuditorAgent');
+
+module.exports = {
+  runCvAnalyzerAgent,
+  runJobWriterAgent,
+  runCandidateComparatorAgent,
+  runTechTestGeneratorAgent,
+  runCareerCoachAgent,
+  runInterviewSimulatorAgent,
+  runAnalyticsReporterAgent,
+  runComplianceAuditorAgent,
+};
