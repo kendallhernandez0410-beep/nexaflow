@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const db = require('../config/db');
 
 const getExecutor = (client) => client || db;
@@ -15,8 +16,13 @@ const legalAuditModel = {
     },
     client
   ) {
-    const sql = `
+    const id = randomUUID();
+    const executor = getExecutor(client);
+
+    await executor.query(
+      `
       INSERT INTO auditoria_legal (
+        id,
         usuario_id,
         accion,
         ley_referencia,
@@ -25,19 +31,30 @@ const legalAuditModel = {
         user_agent,
         detalles
       )
-      VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb)
-      RETURNING id, usuario_id, accion, ley_referencia, version_politica, creado_en
-    `;
-    const params = [
-      usuarioId,
-      accion,
-      leyReferencia,
-      versionPolitica,
-      ipOrigen,
-      userAgent,
-      JSON.stringify(detalles),
-    ];
-    const { rows } = await getExecutor(client).query(sql, params);
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        id,
+        usuarioId,
+        accion,
+        leyReferencia,
+        versionPolitica,
+        ipOrigen,
+        userAgent,
+        JSON.stringify(detalles),
+      ]
+    );
+
+    const { rows } = await executor.query(
+      `
+      SELECT id, usuario_id, accion, ley_referencia, version_politica, creado_en
+      FROM auditoria_legal
+      WHERE id = ?
+      LIMIT 1
+      `,
+      [id]
+    );
+
     return rows[0];
   },
 
@@ -46,7 +63,7 @@ const legalAuditModel = {
       SELECT id, usuario_id, accion, ley_referencia, version_politica,
              ip_origen, user_agent, detalles, creado_en
       FROM auditoria_legal
-      WHERE usuario_id = $1
+      WHERE usuario_id = ?
       ORDER BY creado_en DESC
     `;
     const { rows } = await getExecutor(client).query(sql, [usuarioId]);

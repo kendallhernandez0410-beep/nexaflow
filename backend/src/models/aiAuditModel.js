@@ -1,3 +1,4 @@
+const { randomUUID } = require('crypto');
 const db = require('../config/db');
 
 const getExecutor = (client) => client || db;
@@ -20,8 +21,13 @@ const aiAuditModel = {
     },
     client
   ) {
-    const sql = `
+    const id = randomUUID();
+    const executor = getExecutor(client);
+
+    await executor.query(
+      `
       INSERT INTO bitacora_agentes_ia (
+        id,
         usuario_id,
         agente,
         modelo,
@@ -35,24 +41,34 @@ const aiAuditModel = {
         estado,
         error_mensaje
       )
-      VALUES ($1, $2, $3, $4, $5::jsonb, $6::jsonb, $7, $8, $9, $10, $11, $12)
-      RETURNING id, agente, modelo, tokens_totales, latencia_ms, estado, creado_en
-    `;
-    const params = [
-      usuarioId,
-      agente,
-      modelo,
-      promptResumen,
-      JSON.stringify(entrada),
-      JSON.stringify(salida),
-      tokensEntrada,
-      tokensSalida,
-      tokensTotales,
-      latenciaMs,
-      estado,
-      errorMensaje,
-    ];
-    const { rows } = await getExecutor(client).query(sql, params);
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `,
+      [
+        id,
+        usuarioId,
+        agente,
+        modelo,
+        promptResumen,
+        JSON.stringify(entrada),
+        JSON.stringify(salida),
+        tokensEntrada,
+        tokensSalida,
+        tokensTotales,
+        latenciaMs,
+        estado,
+        errorMensaje,
+      ]
+    );
+
+    const { rows } = await executor.query(
+      `
+      SELECT id, agente, modelo, tokens_totales, latencia_ms, estado, creado_en
+      FROM bitacora_agentes_ia
+      WHERE id = ?
+      LIMIT 1
+      `,
+      [id]
+    );
     return rows[0];
   },
 
@@ -63,12 +79,17 @@ const aiAuditModel = {
              tokens_entrada, tokens_salida, tokens_totales,
              latencia_ms, estado, error_mensaje, creado_en
       FROM bitacora_agentes_ia
-      WHERE ($1::varchar IS NULL OR agente = $1)
-        AND ($2::uuid IS NULL OR usuario_id = $2)
+      WHERE (? IS NULL OR agente = ?)
+        AND (? IS NULL OR usuario_id = ?)
       ORDER BY creado_en DESC
-      LIMIT $3
+      LIMIT ${safeLimit}
     `;
-    const { rows } = await getExecutor(client).query(sql, [agente, usuarioId, safeLimit]);
+    const { rows } = await getExecutor(client).query(sql, [
+      agente,
+      agente,
+      usuarioId,
+      usuarioId,
+    ]);
     return rows;
   },
 };

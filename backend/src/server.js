@@ -5,10 +5,10 @@ const db = require('./config/db');
 const startServer = async () => {
   try {
     const dbCheck = await db.testConnection();
-    console.log(`[PostgreSQL] Conexión exitosa. Hora del servidor: ${dbCheck.server_time}`);
+    console.log(`[MySQL] Conexión verificada. Hora del servidor: ${dbCheck.server_time}`);
   } catch (error) {
     console.warn(
-      `[PostgreSQL] No se pudo verificar conexión al iniciar (${error.message}). El servidor continuará en escucha.`
+      `[MySQL] No se pudo verificar conexión al iniciar (${error.message}). El servidor continuará en escucha.`
     );
   }
 
