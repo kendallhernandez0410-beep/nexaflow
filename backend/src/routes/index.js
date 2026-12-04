@@ -4,6 +4,7 @@ const externalRoutes = require('./externalRoutes');
 const aiAgentsRoutes = require('./aiAgentsRoutes');
 const applicationRoutes = require('./applicationRoutes');
 const reportRoutes = require('./reportRoutes');
+const webhookRoutes = require('./webhookRoutes');
 
 const router = express.Router();
 
@@ -22,5 +23,6 @@ router.use('/agents', aiAgentsRoutes);
 router.use('/ai', aiAgentsRoutes);
 router.use('/postulaciones', applicationRoutes);
 router.use('/reportes', reportRoutes);
+router.use('/webhooks', webhookRoutes);
 
 module.exports = router;

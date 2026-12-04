@@ -1,0 +1,214 @@
+{
+  "name": "WF-03 — Sincronización Diaria BCCR y Auditoría Ley N.º 8968 (NexaFlow CR)",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "wf03-node-schedule",
+      "name": "Schedule Diario 08:00 AM CR",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [180, 300]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://gee.bccr.fi.cr/Indicadores/Suscripciones/WS/wsindicadoreseconomicos.asmx/ObtenerIndicadoresEconomicosXML",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "Indicador", "value": "317" },
+            { "name": "FechaInicio", "value": "={{ $now.setZone('America/Costa_Rica').toFormat('dd/MM/yyyy') }}" },
+            { "name": "FechaFinal", "value": "={{ $now.setZone('America/Costa_Rica').toFormat('dd/MM/yyyy') }}" },
+            { "name": "Nombre", "value": "NexaFlow" },
+            { "name": "SubNiveles", "value": "N" },
+            { "name": "CorreoElectronico", "value": "={{ $env.BCCR_EMAIL }}" },
+            { "name": "Token", "value": "={{ $env.BCCR_TOKEN }}" }
+          ]
+        },
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "wf03-node-bccr-compra",
+      "name": "Consultar BCCR Compra (317)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [440, 220],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://gee.bccr.fi.cr/Indicadores/Suscripciones/WS/wsindicadoreseconomicos.asmx/ObtenerIndicadoresEconomicosXML",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            { "name": "Indicador", "value": "318" },
+            { "name": "FechaInicio", "value": "={{ $now.setZone('America/Costa_Rica').toFormat('dd/MM/yyyy') }}" },
+            { "name": "FechaFinal", "value": "={{ $now.setZone('America/Costa_Rica').toFormat('dd/MM/yyyy') }}" },
+            { "name": "Nombre", "value": "NexaFlow" },
+            { "name": "SubNiveles", "value": "N" },
+            { "name": "CorreoElectronico", "value": "={{ $env.BCCR_EMAIL }}" },
+            { "name": "Token", "value": "={{ $env.BCCR_TOKEN }}" }
+          ]
+        },
+        "options": {
+          "timeout": 5000,
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "wf03-node-bccr-venta",
+      "name": "Consultar BCCR Venta (318)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [680, 220],
+      "continueOnFail": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const extractVal = (xml) => {\n  if (typeof xml !== 'string') return null;\n  const norm = xml.replace(/&lt;/g, '<').replace(/&gt;/g, '>');\n  const m = norm.match(/<NUM_VALOR>\\s*([0-9]+(?:\\.[0-9]+)?)\\s*<\\/NUM_VALOR>/i);\n  return m ? Number(parseFloat(m[1]).toFixed(2)) : null;\n};\nconst compraXml = $('Consultar BCCR Compra (317)').first().json.data;\nconst ventaXml = $input.first().json.data;\nconst compra = extractVal(compraXml);\nconst venta = extractVal(ventaXml);\nreturn [{\n  json: {\n    compra,\n    venta,\n    fecha: new Date().toISOString().slice(0, 10),\n    verificar_retencion_12_meses: true\n  }\n}];"
+      },
+      "id": "wf03-node-parse-bccr",
+      "name": "Extraer Valores XML BCCR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 220]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:4000/api/webhooks/n8n/sincronizar-bccr",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            { "name": "Content-Type", "value": "application/json" },
+            { "name": "x-nexaflow-webhook-secret", "value": "={{ $env.N8N_WEBHOOK_SECRET || '' }}" }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ compra: $json.compra, venta: $json.venta, fecha: $json.fecha, verificar_retencion_12_meses: true }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "wf03-node-sync-backend",
+      "name": "Sincronizar BCCR y Auditoría Ley 8968 en Backend",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1160, 220]
+    },
+    {
+      "parameters": {
+        "fromEmail": "sistema@nexaflow-cr.app",
+        "toEmail": "talento@nexaflow-cr.app",
+        "subject": "Resumen Diario NexaFlow CR — BCCR y Retención Ley N.º 8968 ({{ $now.setZone('America/Costa_Rica').toFormat('dd/MM/yyyy') }})",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family:Inter,Segoe UI,sans-serif;color:#0F172A;max-width:620px;margin:auto;border:1px solid #EEF2FF;border-radius:12px;overflow:hidden\"><div style=\"background:#1E1B4B;color:#FFFFFF;padding:18px 24px\"><h2 style=\"margin:0\">Resumen Diario Operativo — NexaFlow CR</h2><p style=\"margin:4px 0 0;font-size:12px;color:#818CF8\">Sincronización BCCR + Verificación Ley N.º 8968</p></div><div style=\"padding:24px\"><p><strong>Tipo de Cambio BCCR (USD/CRC):</strong></p><ul><li>Compra: ₡{{ $json.data.tipoCambio.compra }}</li><li>Venta: ₡{{ $json.data.tipoCambio.venta }}</li><li>Fuente: {{ $json.data.tipoCambio.fuente }}</li></ul><p><strong>Auditoría de Retención de Datos (12 meses — Ley N.º 8968):</strong></p><ul><li>Cuentas inactivas detectadas (&gt;12 meses): {{ $json.data.auditoriaLey8968.cuentasInactivasMas12Meses }}</li><li>Estado de cumplimiento: {{ $json.data.auditoriaLey8968.estado }}</li></ul></div></div>",
+        "options": {}
+      },
+      "id": "wf03-node-email-summary",
+      "name": "Enviar Resumen Diario a Talento",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1420, 220]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Diario 08:00 AM CR": {
+      "main": [
+        [
+          {
+            "node": "Consultar BCCR Compra (317)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar BCCR Compra (317)": {
+      "main": [
+        [
+          {
+            "node": "Consultar BCCR Venta (318)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar BCCR Venta (318)": {
+      "main": [
+        [
+          {
+            "node": "Extraer Valores XML BCCR",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extraer Valores XML BCCR": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar BCCR y Auditoría Ley 8968 en Backend",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sincronizar BCCR y Auditoría Ley 8968 en Backend": {
+      "main": [
+        [
+          {
+            "node": "Enviar Resumen Diario a Talento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica"
+  },
+  "versionId": "wf03-v1-nexaflow-cr",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "nexaflow-wf-03",
+  "tags": [
+    {
+      "name": "NexaFlow"
+    },
+    {
+      "name": "BCCR"
+    },
+    {
+      "name": "Ley8968"
+    }
+  ]
+}

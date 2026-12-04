@@ -1,0 +1,176 @@
+{
+  "name": "WF-01 — Procesamiento de CV con IA (NexaFlow CR)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexaflow-nueva-postulacion",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wf01-node-webhook",
+      "name": "Webhook Nueva Postulación",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "nexaflow-nueva-postulacion"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "Bearer {{ $env.OPENROUTER_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "HTTP-Referer",
+              "value": "https://nexaflow.cr"
+            },
+            {
+              "name": "X-Title",
+              "value": "NexaFlow ATS WF-01"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'google/gemini-2.0-flash-001', temperature: 0.2, response_format: { type: 'json_object' }, messages: [ { role: 'system', content: 'Eres un experto en reclutamiento técnico de NexaFlow Costa Rica. Evalúa el CV frente a la vacante y devuelve ÚNICAMENTE un JSON válido con las llaves exactas: puntaje_ia (entero 0 a 100), habilidades_detectadas (array de strings) y resumen_ajuste (string conciso).' }, { role: 'user', content: 'Vacante: ' + $json.body.titulo_vacante + '\\nDescripción: ' + $json.body.descripcion_vacante + '\\nCandidato: ' + $json.body.nombre_candidato + '\\nCV:\\n' + $json.body.texto_cv } ] }) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "wf01-node-llm",
+      "name": "Analizar CV con OpenRouter LLM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const webhookData = $('Webhook Nueva Postulación').first().json.body;\nconst raw = $input.first().json.choices?.[0]?.message?.content || '{}';\nconst cleaned = raw.replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '').trim();\nlet parsed = {};\ntry {\n  parsed = JSON.parse(cleaned);\n} catch (e) {\n  parsed = { puntaje_ia: 75, habilidades_detectadas: [], resumen_ajuste: 'Análisis de respaldo generado por n8n.' };\n}\nreturn [{\n  json: {\n    id_postulacion: webhookData.id_postulacion,\n    nombre_candidato: webhookData.nombre_candidato,\n    correo_candidato: webhookData.correo_candidato,\n    titulo_vacante: webhookData.titulo_vacante,\n    puntaje_ia: Number(parsed.puntaje_ia) || 0,\n    habilidades_detectadas: Array.isArray(parsed.habilidades_detectadas) ? parsed.habilidades_detectadas : [],\n    resumen_ajuste: parsed.resumen_ajuste || ''\n  }\n}];"
+      },
+      "id": "wf01-node-parse",
+      "name": "Parsear Resultado IA",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [720, 300]
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "http://localhost:4000/api/webhooks/n8n/puntaje-cv",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "x-nexaflow-webhook-secret",
+              "value": "={{ $env.N8N_WEBHOOK_SECRET || '' }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ id_postulacion: $json.id_postulacion, puntaje_ia: $json.puntaje_ia, notas_reclutador: $json.resumen_ajuste, habilidades_detectadas: $json.habilidades_detectadas }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "wf01-node-update-db",
+      "name": "Actualizar Puntaje en Backend MySQL",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [960, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'procesado', id_postulacion: $('Parsear Resultado IA').first().json.id_postulacion, puntaje_ia: $('Parsear Resultado IA').first().json.puntaje_ia, habilidades_detectadas: $('Parsear Resultado IA').first().json.habilidades_detectadas }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wf01-node-respond",
+      "name": "Responder al Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1220, 300]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Nueva Postulación": {
+      "main": [
+        [
+          {
+            "node": "Analizar CV con OpenRouter LLM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analizar CV con OpenRouter LLM": {
+      "main": [
+        [
+          {
+            "node": "Parsear Resultado IA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Parsear Resultado IA": {
+      "main": [
+        [
+          {
+            "node": "Actualizar Puntaje en Backend MySQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Actualizar Puntaje en Backend MySQL": {
+      "main": [
+        [
+          {
+            "node": "Responder al Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica"
+  },
+  "versionId": "wf01-v1-nexaflow-cr",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "nexaflow-wf-01",
+  "tags": [
+    {
+      "name": "NexaFlow"
+    },
+    {
+      "name": "IA"
+    }
+  ]
+}

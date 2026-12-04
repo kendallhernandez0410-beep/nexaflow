@@ -1,0 +1,213 @@
+{
+  "name": "WF-02 — Notificaciones Kanban y Recordatorios de Entrevista (NexaFlow CR)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "nexaflow-cambio-etapa",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "wf02-node-webhook",
+      "name": "Webhook Cambio de Etapa Kanban",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 320],
+      "webhookId": "nexaflow-cambio-etapa"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": false,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-entrevista",
+              "leftValue": "={{ $json.body.nueva_etapa }}",
+              "rightValue": "Entrevista",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "wf02-node-if",
+      "name": "¿Nueva Etapa es Entrevista?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [480, 320]
+    },
+    {
+      "parameters": {
+        "fromEmail": "talento@nexaflow-cr.app",
+        "toEmail": "={{ $json.body.correo_candidato }}",
+        "subject": "Confirmación de Entrevista — {{ $json.body.puesto }} | NexaFlow Costa Rica",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family:Inter,Segoe UI,sans-serif;color:#0F172A;max-width:600px;margin:auto;border:1px solid #EEF2FF;border-radius:12px;overflow:hidden\"><div style=\"background:#1E1B4B;color:#FFFFFF;padding:20px 24px\"><h2 style=\"margin:0\">NexaFlow Costa Rica</h2><p style=\"margin:4px 0 0;font-size:12px;color:#818CF8\">Conectamos talento, impulsamos futuro.</p></div><div style=\"padding:24px\"><p>Hola <strong>{{ $json.body.nombre_candidato }}</strong>,</p><p>¡Buenas noticias! Tu postulación para <strong>{{ $json.body.puesto }}</strong> avanzó a la etapa de <strong>Entrevista</strong>.</p><div style=\"background:#EEF2FF;padding:16px;border-radius:10px;margin:16px 0\"><p style=\"margin:0 0 6px\"><strong>Fecha y hora:</strong> {{ $json.body.fecha_entrevista }}</p><p style=\"margin:0\"><strong>Sala virtual:</strong> <a href=\"{{ $json.body.enlace_sala }}\" style=\"color:#4338CA\">{{ $json.body.enlace_sala }}</a></p></div><p>Te enviaremos un recordatorio automático antes de la sesión. ¡Mucho éxito!</p></div></div>",
+        "options": {}
+      },
+      "id": "wf02-node-email-entrevista",
+      "name": "Enviar Confirmación de Entrevista",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [760, 200]
+    },
+    {
+      "parameters": {
+        "resume": "timeInterval",
+        "amount": 24,
+        "unit": "hours"
+      },
+      "id": "wf02-node-wait",
+      "name": "Esperar para Recordatorio",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [1020, 200]
+    },
+    {
+      "parameters": {
+        "fromEmail": "talento@nexaflow-cr.app",
+        "toEmail": "={{ $('Webhook Cambio de Etapa Kanban').first().json.body.correo_candidato }}",
+        "subject": "Recordatorio de Entrevista — {{ $('Webhook Cambio de Etapa Kanban').first().json.body.puesto }}",
+        "emailFormat": "html",
+        "html": "=<p>Hola <strong>{{ $('Webhook Cambio de Etapa Kanban').first().json.body.nombre_candidato }}</strong>,</p><p>Te recordamos tu entrevista programada para <strong>{{ $('Webhook Cambio de Etapa Kanban').first().json.body.fecha_entrevista }}</strong>.</p><p>Enlace de conexión: <a href=\"{{ $('Webhook Cambio de Etapa Kanban').first().json.body.enlace_sala }}\">{{ $('Webhook Cambio de Etapa Kanban').first().json.body.enlace_sala }}</a></p><p>— Equipo NexaFlow Costa Rica</p>",
+        "options": {}
+      },
+      "id": "wf02-node-email-recordatorio",
+      "name": "Enviar Recordatorio Automático",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [1260, 200]
+    },
+    {
+      "parameters": {
+        "fromEmail": "talento@nexaflow-cr.app",
+        "toEmail": "={{ $json.body.correo_candidato }}",
+        "subject": "Actualización de tu postulación: {{ $json.body.nueva_etapa }} — NexaFlow CR",
+        "emailFormat": "html",
+        "html": "=<div style=\"font-family:Inter,Segoe UI,sans-serif;color:#0F172A;max-width:600px;margin:auto;border:1px solid #EEF2FF;border-radius:12px;overflow:hidden\"><div style=\"background:#1E1B4B;color:#FFFFFF;padding:20px 24px\"><h2 style=\"margin:0\">NexaFlow Costa Rica</h2><p style=\"margin:4px 0 0;font-size:12px;color:#818CF8\">Conectamos talento, impulsamos futuro.</p></div><div style=\"padding:24px\"><p>Hola <strong>{{ $json.body.nombre_candidato }}</strong>,</p><p>Tu postulación al puesto <strong>{{ $json.body.puesto }}</strong> se ha actualizado a la etapa: <strong style=\"color:#4338CA\">{{ $json.body.nueva_etapa }}</strong>.</p><p>Ingresa a tu portal de candidato en NexaFlow para consultar los próximos pasos.</p></div></div>",
+        "options": {}
+      },
+      "id": "wf02-node-email-etapa",
+      "name": "Enviar Notificación de Cambio de Etapa",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [760, 440]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'notificado', id_postulacion: $('Webhook Cambio de Etapa Kanban').first().json.body.id_postulacion, nueva_etapa: $('Webhook Cambio de Etapa Kanban').first().json.body.nueva_etapa, correo: $('Webhook Cambio de Etapa Kanban').first().json.body.correo_candidato }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "wf02-node-respond",
+      "name": "Responder al Webhook",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1520, 320]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook Cambio de Etapa Kanban": {
+      "main": [
+        [
+          {
+            "node": "¿Nueva Etapa es Entrevista?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Nueva Etapa es Entrevista?": {
+      "main": [
+        [
+          {
+            "node": "Enviar Confirmación de Entrevista",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar Notificación de Cambio de Etapa",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Confirmación de Entrevista": {
+      "main": [
+        [
+          {
+            "node": "Esperar para Recordatorio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Esperar para Recordatorio": {
+      "main": [
+        [
+          {
+            "node": "Enviar Recordatorio Automático",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Recordatorio Automático": {
+      "main": [
+        [
+          {
+            "node": "Responder al Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Notificación de Cambio de Etapa": {
+      "main": [
+        [
+          {
+            "node": "Responder al Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Costa_Rica"
+  },
+  "versionId": "wf02-v1-nexaflow-cr",
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "id": "nexaflow-wf-02",
+  "tags": [
+    {
+      "name": "NexaFlow"
+    },
+    {
+      "name": "Kanban"
+    }
+  ]
+}
