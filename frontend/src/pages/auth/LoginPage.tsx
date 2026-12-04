@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight } from 'lucide-react';
+import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
 import BrandLogo from '../../components/BrandLogo';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
@@ -8,7 +8,7 @@ import { useToast } from '../../context/ToastContext';
 import { PortalType } from '../../types';
 
 const LoginPage: React.FC = () => {
-  const { login, loginDemo, isLoading } = useAuth();
+  const { login, isLoading } = useAuth();
   const toast = useToast();
 
   const [portal, setPortal] = useState<PortalType>('candidato');
@@ -16,6 +16,20 @@ const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [aceptoLegal, setAceptoLegal] = useState(false);
   const [legalModal, setLegalModal] = useState<LegalTabType | null>(null);
+  const [loadedProfileLabel, setLoadedProfileLabel] = useState<string | null>(null);
+
+  const autofillDemoAccount = (
+    targetPortal: PortalType,
+    email: string,
+    label: string
+  ) => {
+    setPortal(targetPortal);
+    setCorreo(email);
+    setPassword('Nexa2026*');
+    setAceptoLegal(true);
+    setLoadedProfileLabel(label);
+    toast.info('Credenciales autocompletadas', `Perfil cargado: ${label}. Haz clic en "Iniciar sesión".`);
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -173,32 +187,68 @@ const LoginPage: React.FC = () => {
               disabled={isLoading || !aceptoLegal}
               className="btn-primary w-full py-3"
             >
-              {isLoading ? 'Verificando credenciales...' : 'Ingresar a NexaFlow'}
+              {isLoading ? 'Verificando credenciales...' : 'Iniciar sesión'}
               <ArrowRight className="h-4 w-4" />
             </button>
           </form>
 
-          {/* Acceso rápido de demostración para explorar ambos portales */}
-          <div className="border-t border-slate-100 pt-4">
-            <p className="mb-2.5 text-center text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-              Acceso rápido (Demo UI)
+          {/* Entorno de Pruebas — Autocompletar credenciales reales del seed */}
+          <div className="rounded-xl border border-indigo-200 bg-nexa-soft p-3.5">
+            <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold text-nexa-deep">
+              <Sparkles className="h-3.5 w-3.5 text-nexa-primary" />
+              Entorno de Pruebas — Autocompletar credenciales:
             </p>
-            <div className="grid grid-cols-2 gap-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
-                onClick={() => loginDemo('candidato')}
-                className="btn-secondary text-xs"
+                onClick={() =>
+                  autofillDemoAccount('candidato', 'laura.solis@correo.cr', 'Candidato (Laura Solís)')
+                }
+                className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
               >
-                Demo Candidato
+                <span className="text-[11px] font-bold text-nexa-primary">Candidato</span>
+                <span className="text-[10px] text-slate-500">Laura Solís</span>
               </button>
+
               <button
                 type="button"
-                onClick={() => loginDemo('admin')}
-                className="btn-secondary text-xs"
+                onClick={() =>
+                  autofillDemoAccount(
+                    'reclutador-admin',
+                    'c.rivera@nexaflow-cr.app',
+                    'Reclutador (Carlos Rivera)'
+                  )
+                }
+                className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
               >
-                Demo Reclutador
+                <span className="text-[11px] font-bold text-nexa-primary">Reclutador</span>
+                <span className="text-[10px] text-slate-500">Carlos Rivera</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  autofillDemoAccount(
+                    'reclutador-admin',
+                    'v.jimenez@nexaflow-cr.app',
+                    'Admin (Valeria Jiménez)'
+                  )
+                }
+                className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
+              >
+                <span className="text-[11px] font-bold text-nexa-primary">Admin</span>
+                <span className="text-[10px] text-slate-500">Valeria Jiménez</span>
               </button>
             </div>
+
+            {loadedProfileLabel && (
+              <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-nexa-deep">
+                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                <span>
+                  Perfil listo: <strong>{loadedProfileLabel}</strong>. Presiona &quot;Iniciar sesión&quot;.
+                </span>
+              </p>
+            )}
           </div>
 
           <p className="text-center text-xs text-slate-500">
