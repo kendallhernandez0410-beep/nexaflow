@@ -1,4 +1,3 @@
-const { randomUUID } = require('crypto');
 const db = require('../config/db');
 
 const getExecutor = (client) => client || db;
@@ -6,12 +5,25 @@ const getExecutor = (client) => client || db;
 const userModel = {
   async findByEmail(correo, client) {
     const sql = `
-      SELECT id, nombre_completo, correo, password_hash, rol, telefono, cedula,
-             cv_texto, habilidades, acepto_politica_privacidad,
-             version_politica_privacidad, fecha_aceptacion_politica,
-             estado, creado_en, actualizado_en
-      FROM usuarios
-      WHERE LOWER(correo) = LOWER(?)
+      SELECT u.id_usuario AS id,
+             u.nombre AS nombre_completo,
+             u.correo,
+             u.hash_clave AS password_hash,
+             r.nombre AS rol,
+             u.estado,
+             u.fecha_registro AS creado_en,
+             c.id_candidato,
+             c.cedula,
+             c.telefono,
+             c.ubicacion,
+             c.titular,
+             c.resumen AS cv_texto,
+             c.habilidades_json AS habilidades,
+             c.url_cv_pdf
+      FROM usuarios u
+      INNER JOIN roles r ON r.id_rol = u.id_rol
+      LEFT JOIN candidatos c ON c.id_usuario = u.id_usuario
+      WHERE LOWER(u.correo) = LOWER(?)
       LIMIT 1
     `;
     const { rows } = await getExecutor(client).query(sql, [correo]);
@@ -20,12 +32,24 @@ const userModel = {
 
   async findById(id, client) {
     const sql = `
-      SELECT id, nombre_completo, correo, rol, telefono, cedula,
-             cv_texto, habilidades, acepto_politica_privacidad,
-             version_politica_privacidad, fecha_aceptacion_politica,
-             estado, creado_en, actualizado_en
-      FROM usuarios
-      WHERE id = ?
+      SELECT u.id_usuario AS id,
+             u.nombre AS nombre_completo,
+             u.correo,
+             r.nombre AS rol,
+             u.estado,
+             u.fecha_registro AS creado_en,
+             c.id_candidato,
+             c.cedula,
+             c.telefono,
+             c.ubicacion,
+             c.titular,
+             c.resumen AS cv_texto,
+             c.habilidades_json AS habilidades,
+             c.url_cv_pdf
+      FROM usuarios u
+      INNER JOIN roles r ON r.id_rol = u.id_rol
+      LEFT JOIN candidatos c ON c.id_usuario = u.id_usuario
+      WHERE u.id_usuario = ?
       LIMIT 1
     `;
     const { rows } = await getExecutor(client).query(sql, [id]);
@@ -37,49 +61,41 @@ const userModel = {
       nombreCompleto,
       correo,
       passwordHash,
-      rol,
+      rol = 'candidato',
       telefono = null,
       cedula = null,
-      aceptoPoliticaPrivacidad,
-      versionPoliticaPrivacidad,
     },
     client
   ) {
-    const id = randomUUID();
     const executor = getExecutor(client);
 
-    await executor.query(
+    const roleRes = await executor.query(
+      'SELECT id_rol FROM roles WHERE nombre = ? LIMIT 1',
+      [rol]
+    );
+    const idRol = roleRes.rows[0]?.id_rol || 1;
+
+    const { rows: insertResult } = await executor.query(
       `
-      INSERT INTO usuarios (
-        id,
-        nombre_completo,
-        correo,
-        password_hash,
-        rol,
-        telefono,
-        cedula,
-        habilidades,
-        acepto_politica_privacidad,
-        version_politica_privacidad,
-        fecha_aceptacion_politica
-      )
-      VALUES (?, ?, LOWER(?), ?, ?, ?, ?, ?, ?, ?, NOW())
+      INSERT INTO usuarios (id_rol, nombre, correo, hash_clave, estado)
+      VALUES (?, ?, LOWER(?), ?, 'activo')
       `,
-      [
-        id,
-        nombreCompleto,
-        correo,
-        passwordHash,
-        rol,
-        telefono,
-        cedula,
-        JSON.stringify([]),
-        aceptoPoliticaPrivacidad ? 1 : 0,
-        versionPoliticaPrivacidad,
-      ]
+      [idRol, nombreCompleto, correo, passwordHash]
     );
 
-    return this.findById(id, client);
+    const userId = insertResult.insertId;
+
+    if (rol === 'candidato') {
+      await executor.query(
+        `
+        INSERT INTO candidatos (id_usuario, cedula, telefono, habilidades_json)
+        VALUES (?, ?, ?, ?)
+        `,
+        [userId, cedula || null, telefono || null, JSON.stringify([])]
+      );
+    }
+
+    return this.findById(userId, client);
   },
 
   async getArcoDossier(usuarioId, client) {
@@ -91,32 +107,40 @@ const userModel = {
     }
 
     const [applicationsRes, legalAuditsRes, aiLogsRes] = await Promise.all([
+      usuario.id_candidato
+        ? executor.query(
+            `
+            SELECT p.id_postulacion AS id,
+                   p.id_vacante AS vacante_id,
+                   v.titulo AS vacante_titulo,
+                   p.etapa_actual AS etapa_kanban,
+                   p.puntaje_ia AS puntaje_compatibilidad,
+                   p.notas_reclutador AS notas,
+                   p.fecha_envio AS creado_en
+            FROM postulaciones p
+            INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+            WHERE p.id_candidato = ?
+            ORDER BY p.fecha_envio DESC
+            `,
+            [usuario.id_candidato]
+          )
+        : Promise.resolve({ rows: [] }),
       executor.query(
         `
-        SELECT p.id, p.vacante_id, v.titulo AS vacante_titulo, p.etapa_kanban,
-               p.puntaje_compatibilidad, p.cv_snapshot, p.notas, p.creado_en, p.actualizado_en
-        FROM postulaciones p
-        LEFT JOIN vacantes v ON v.id = p.vacante_id
-        WHERE p.candidato_id = ?
-        ORDER BY p.creado_en DESC
-        `,
-        [usuarioId]
-      ),
-      executor.query(
-        `
-        SELECT id, accion, ley_referencia, version_politica, ip_origen, detalles, creado_en
+        SELECT id_registro AS id, tipo_accion AS accion, ip_origen, detalle, marca_tiempo AS creado_en
         FROM auditoria_legal
-        WHERE usuario_id = ?
-        ORDER BY creado_en DESC
+        WHERE id_usuario = ?
+        ORDER BY marca_tiempo DESC
         `,
         [usuarioId]
       ),
       executor.query(
         `
-        SELECT id, agente, modelo, prompt_resumen, estado, creado_en
+        SELECT id_log AS id, nombre_agente AS agente, modelo_usado AS modelo,
+               entrada_resumen AS prompt_resumen, fecha_ejecucion AS creado_en
         FROM bitacora_agentes_ia
-        WHERE usuario_id = ?
-        ORDER BY creado_en DESC
+        WHERE id_usuario = ?
+        ORDER BY fecha_ejecucion DESC
         `,
         [usuarioId]
       ),
@@ -137,22 +161,32 @@ const userModel = {
     await executor.query(
       `
       UPDATE usuarios
-      SET nombre_completo = 'Usuario Anonimizado (ARCO)',
+      SET nombre = 'Usuario Anonimizado (ARCO)',
           correo = ?,
-          password_hash = 'ANONIMIZADO',
-          telefono = NULL,
-          cedula = NULL,
-          cv_texto = NULL,
-          habilidades = ?,
-          estado = 'anonimizado',
-          actualizado_en = NOW()
-      WHERE id = ?
+          hash_clave = 'ANONIMIZADO',
+          estado = 'eliminado'
+      WHERE id_usuario = ?
       `,
-      [anonymizedEmail, JSON.stringify([]), usuarioId]
+      [anonymizedEmail, usuarioId]
+    );
+
+    await executor.query(
+      `
+      UPDATE candidatos
+      SET cedula = NULL,
+          telefono = NULL,
+          ubicacion = NULL,
+          titular = NULL,
+          resumen = NULL,
+          habilidades_json = ?,
+          url_cv_pdf = NULL
+      WHERE id_usuario = ?
+      `,
+      [JSON.stringify([]), usuarioId]
     );
 
     const { rows } = await executor.query(
-      'SELECT id, estado, actualizado_en FROM usuarios WHERE id = ? LIMIT 1',
+      'SELECT id_usuario AS id, estado FROM usuarios WHERE id_usuario = ? LIMIT 1',
       [usuarioId]
     );
     return rows[0] || null;
@@ -160,7 +194,7 @@ const userModel = {
 
   async hardDeleteAccount(usuarioId, client) {
     const executor = getExecutor(client);
-    const { rows } = await executor.query('DELETE FROM usuarios WHERE id = ?', [usuarioId]);
+    const { rows } = await executor.query('DELETE FROM usuarios WHERE id_usuario = ?', [usuarioId]);
     if (rows && rows.affectedRows === 0) {
       return null;
     }

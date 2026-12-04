@@ -1,7 +1,25 @@
-const { randomUUID } = require('crypto');
 const db = require('../config/db');
 
 const getExecutor = (client) => client || db;
+
+const ACTION_ENUM_MAP = {
+  ACEPTACION_LEY_8968: 'consentimiento_registro',
+  ARCO_DESCARGA_EXPEDIENTE: 'descarga_datos',
+  ARCO_ANONIMIZACION: 'solicitud_eliminacion',
+  ARCO_ELIMINACION_DEFINITIVA: 'solicitud_eliminacion',
+  ACTUALIZACION_POLITICA: 'actualizacion_politica',
+};
+
+const normalizeTipoAccion = (accion) => {
+  if (ACTION_ENUM_MAP[accion]) return ACTION_ENUM_MAP[accion];
+  const valid = [
+    'consentimiento_registro',
+    'descarga_datos',
+    'solicitud_eliminacion',
+    'actualizacion_politica',
+  ];
+  return valid.includes(accion) ? accion : 'actualizacion_politica';
+};
 
 const legalAuditModel = {
   async record(
@@ -16,43 +34,33 @@ const legalAuditModel = {
     },
     client
   ) {
-    const id = randomUUID();
     const executor = getExecutor(client);
+    const tipoAccion = normalizeTipoAccion(accion);
+    const detalleTexto = JSON.stringify({
+      accion_original: accion,
+      ley_referencia: leyReferencia,
+      version_politica: versionPolitica,
+      user_agent: userAgent,
+      ...detalles,
+    });
 
-    await executor.query(
+    const { rows: insertResult } = await executor.query(
       `
-      INSERT INTO auditoria_legal (
-        id,
-        usuario_id,
-        accion,
-        ley_referencia,
-        version_politica,
-        ip_origen,
-        user_agent,
-        detalles
-      )
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+      INSERT INTO auditoria_legal (id_usuario, tipo_accion, ip_origen, detalle)
+      VALUES (?, ?, ?, ?)
       `,
-      [
-        id,
-        usuarioId,
-        accion,
-        leyReferencia,
-        versionPolitica,
-        ipOrigen,
-        userAgent,
-        JSON.stringify(detalles),
-      ]
+      [usuarioId, tipoAccion, ipOrigen, detalleTexto]
     );
 
     const { rows } = await executor.query(
       `
-      SELECT id, usuario_id, accion, ley_referencia, version_politica, creado_en
+      SELECT id_registro AS id, id_usuario AS usuario_id, tipo_accion AS accion,
+             ip_origen, detalle, marca_tiempo AS creado_en
       FROM auditoria_legal
-      WHERE id = ?
+      WHERE id_registro = ?
       LIMIT 1
       `,
-      [id]
+      [insertResult.insertId]
     );
 
     return rows[0];
@@ -60,11 +68,11 @@ const legalAuditModel = {
 
   async findByUserId(usuarioId, client) {
     const sql = `
-      SELECT id, usuario_id, accion, ley_referencia, version_politica,
-             ip_origen, user_agent, detalles, creado_en
+      SELECT id_registro AS id, id_usuario AS usuario_id, tipo_accion AS accion,
+             ip_origen, detalle, marca_tiempo AS creado_en
       FROM auditoria_legal
-      WHERE usuario_id = ?
-      ORDER BY creado_en DESC
+      WHERE id_usuario = ?
+      ORDER BY marca_tiempo DESC
     `;
     const { rows } = await getExecutor(client).query(sql, [usuarioId]);
     return rows;
