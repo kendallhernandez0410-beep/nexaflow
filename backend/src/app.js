@@ -54,8 +54,9 @@ app.get('/', (req, res) => {
   });
 });
 
-// Rutas principales versionadas
+// Rutas principales versionadas (y alias /api para compatibilidad con el frontend)
 app.use('/api/v1', apiRoutes);
+app.use('/api', apiRoutes);
 
 // Manejo centralizado de 404 y errores
 app.use(notFoundHandler);
