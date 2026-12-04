@@ -1,50 +1,68 @@
-const { Pool } = require('pg');
+const mysql = require('mysql2/promise');
 const env = require('./env');
 
-const pool = new Pool({
+const pool = mysql.createPool({
   host: env.db.host,
-  port: env.db.port,
-  database: env.db.database,
+  port: Number(env.db.port) || 3306,
   user: env.db.user,
   password: env.db.password,
-  ssl: env.db.ssl ? { rejectUnauthorized: false } : false,
-  max: 20,
-  idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,
+  database: env.db.database,
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+  charset: 'utf8mb4',
 });
 
-pool.on('error', (err) => {
-  console.error('[PostgreSQL] Error inesperado en cliente inactivo:', err.message);
-});
+// Verificar conexión al iniciar (omitido en modo test para no abrir sockets)
+if (env.nodeEnv !== 'test') {
+  pool
+    .getConnection()
+    .then((connection) => {
+      console.log(`✅ Conectado exitosamente a la base de datos MySQL: ${env.db.database}`);
+      connection.release();
+    })
+    .catch((error) => {
+      console.error('❌ Error al conectar con MySQL:', error.message);
+    });
+}
 
 /**
- * Ejecuta una consulta SQL parametrizada contra el pool de PostgreSQL.
- * @param {string} text Consulta SQL con placeholders ($1, $2, ...)
- * @param {Array} params Parámetros seguros
+ * Ejecuta una consulta SQL parametrizada (?) contra el pool de MySQL.
+ * Devuelve { rows } para mantener compatibilidad limpia en la capa de modelos.
  */
-const query = (text, params = []) => pool.query(text, params);
+const query = async (sql, params = []) => {
+  const [rows] = await pool.execute(sql, params);
+  return { rows };
+};
 
 /**
- * Ejecuta un callback dentro de una transacción ACID (BEGIN / COMMIT / ROLLBACK).
- * @param {(client: import('pg').PoolClient) => Promise<any>} callback
+ * Ejecuta un callback dentro de una transacción ACID en MySQL.
  */
 const withTransaction = async (callback) => {
-  const client = await pool.connect();
+  const connection = await pool.getConnection();
+  const txClient = {
+    query: async (sql, params = []) => {
+      const [rows] = await connection.execute(sql, params);
+      return { rows };
+    },
+    connection,
+  };
+
   try {
-    await client.query('BEGIN');
-    const result = await callback(client);
-    await client.query('COMMIT');
+    await connection.beginTransaction();
+    const result = await callback(txClient);
+    await connection.commit();
     return result;
   } catch (error) {
-    await client.query('ROLLBACK');
+    await connection.rollback();
     throw error;
   } finally {
-    client.release();
+    connection.release();
   }
 };
 
 const testConnection = async () => {
-  const { rows } = await pool.query('SELECT NOW() AS server_time');
+  const [rows] = await pool.query('SELECT NOW() AS server_time');
   return rows[0];
 };
 

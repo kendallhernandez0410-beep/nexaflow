@@ -20,11 +20,10 @@ const env = {
 
   db: {
     host: process.env.DB_HOST || 'localhost',
-    port: toInt(process.env.DB_PORT, 5432),
-    database: process.env.DB_NAME || 'nexaflow_db',
-    user: process.env.DB_USER || 'postgres',
-    password: process.env.DB_PASSWORD || 'postgres',
-    ssl: process.env.DB_SSL === 'true',
+    port: toInt(process.env.DB_PORT, 3306),
+    database: process.env.DB_NAME || 'nexaflow',
+    user: process.env.DB_USER || 'root',
+    password: process.env.DB_PASSWORD || '1234',
   },
 
   auth: {

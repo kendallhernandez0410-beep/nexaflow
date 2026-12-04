@@ -1,112 +1,122 @@
 -- ============================================================================
--- NexaFlow ATS - Esquema PostgreSQL
+-- NexaFlow ATS - Esquema MySQL 8+ (utf8mb4)
 -- Cumplimiento Ley N.º 8968 (Protección de la Persona frente al Tratamiento
 -- de sus Datos Personales - Costa Rica)
 -- ============================================================================
 
-CREATE EXTENSION IF NOT EXISTS "pgcrypto";
+CREATE DATABASE IF NOT EXISTS nexaflow
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE nexaflow;
 
 -- 1. Usuarios (Candidatos, Reclutadores y Administradores)
 CREATE TABLE IF NOT EXISTS usuarios (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  id CHAR(36) PRIMARY KEY,
   nombre_completo VARCHAR(150) NOT NULL,
   correo VARCHAR(180) NOT NULL UNIQUE,
   password_hash VARCHAR(255) NOT NULL,
-  rol VARCHAR(30) NOT NULL CHECK (rol IN ('candidato', 'reclutador', 'admin')),
-  telefono VARCHAR(30),
-  cedula VARCHAR(30),
-  cv_texto TEXT,
-  habilidades JSONB DEFAULT '[]'::jsonb,
+  rol ENUM('candidato', 'reclutador', 'admin') NOT NULL DEFAULT 'candidato',
+  telefono VARCHAR(30) NULL,
+  cedula VARCHAR(30) NULL,
+  cv_texto LONGTEXT NULL,
+  habilidades JSON NULL,
   acepto_politica_privacidad BOOLEAN NOT NULL DEFAULT FALSE,
-  version_politica_privacidad VARCHAR(50),
-  fecha_aceptacion_politica TIMESTAMPTZ,
-  estado VARCHAR(20) NOT NULL DEFAULT 'activo' CHECK (estado IN ('activo', 'anonimizado', 'eliminado')),
-  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_usuarios_correo ON usuarios (correo);
-CREATE INDEX IF NOT EXISTS idx_usuarios_rol ON usuarios (rol);
+  version_politica_privacidad VARCHAR(50) NULL,
+  fecha_aceptacion_politica DATETIME NULL,
+  estado ENUM('activo', 'anonimizado', 'eliminado') NOT NULL DEFAULT 'activo',
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_usuarios_correo (correo),
+  INDEX idx_usuarios_rol (rol)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 2. Auditoría Legal (Ley N.º 8968 y Derechos ARCO)
 CREATE TABLE IF NOT EXISTS auditoria_legal (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  usuario_id UUID REFERENCES usuarios(id) ON DELETE SET NULL,
+  id CHAR(36) PRIMARY KEY,
+  usuario_id CHAR(36) NULL,
   accion VARCHAR(80) NOT NULL,
   ley_referencia VARCHAR(100) NOT NULL DEFAULT 'Ley N.º 8968 (Costa Rica)',
-  version_politica VARCHAR(50),
-  ip_origen VARCHAR(64),
-  user_agent TEXT,
-  detalles JSONB DEFAULT '{}'::jsonb,
-  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_auditoria_legal_usuario ON auditoria_legal (usuario_id);
-CREATE INDEX IF NOT EXISTS idx_auditoria_legal_accion ON auditoria_legal (accion);
+  version_politica VARCHAR(50) NULL,
+  ip_origen VARCHAR(64) NULL,
+  user_agent TEXT NULL,
+  detalles JSON NULL,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_auditoria_legal_usuario (usuario_id),
+  INDEX idx_auditoria_legal_accion (accion),
+  CONSTRAINT fk_auditoria_usuario
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 3. Vacantes
 CREATE TABLE IF NOT EXISTS vacantes (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  reclutador_id UUID REFERENCES usuarios(id) ON DELETE SET NULL,
+  id CHAR(36) PRIMARY KEY,
+  reclutador_id CHAR(36) NULL,
   titulo VARCHAR(180) NOT NULL,
   descripcion TEXT NOT NULL,
-  requisitos TEXT,
-  salario_min_crc NUMERIC(12, 2),
-  salario_max_crc NUMERIC(12, 2),
+  requisitos TEXT NULL,
+  salario_min_crc DECIMAL(12, 2) NULL,
+  salario_max_crc DECIMAL(12, 2) NULL,
   moneda VARCHAR(10) NOT NULL DEFAULT 'CRC',
-  ubicacion VARCHAR(150),
-  estado VARCHAR(30) NOT NULL DEFAULT 'abierta' CHECK (estado IN ('borrador', 'abierta', 'pausada', 'cerrada')),
-  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+  ubicacion VARCHAR(150) NULL,
+  estado ENUM('borrador', 'abierta', 'pausada', 'cerrada') NOT NULL DEFAULT 'abierta',
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  CONSTRAINT fk_vacantes_reclutador
+    FOREIGN KEY (reclutador_id) REFERENCES usuarios(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 4. Postulaciones (Kanban de selección)
 CREATE TABLE IF NOT EXISTS postulaciones (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  vacante_id UUID NOT NULL REFERENCES vacantes(id) ON DELETE CASCADE,
-  candidato_id UUID NOT NULL REFERENCES usuarios(id) ON DELETE CASCADE,
-  etapa_kanban VARCHAR(40) NOT NULL DEFAULT 'postulado'
-    CHECK (etapa_kanban IN ('postulado', 'revision_cv', 'prueba_tecnica', 'entrevista', 'oferta', 'contratado', 'descartado')),
-  puntaje_compatibilidad NUMERIC(5, 2),
-  cv_snapshot TEXT,
-  notas TEXT,
-  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  actualizado_en TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  UNIQUE (vacante_id, candidato_id)
-);
-
-CREATE INDEX IF NOT EXISTS idx_postulaciones_vacante ON postulaciones (vacante_id);
-CREATE INDEX IF NOT EXISTS idx_postulaciones_candidato ON postulaciones (candidato_id);
+  id CHAR(36) PRIMARY KEY,
+  vacante_id CHAR(36) NOT NULL,
+  candidato_id CHAR(36) NOT NULL,
+  etapa_kanban ENUM('postulado', 'revision_cv', 'prueba_tecnica', 'entrevista', 'oferta', 'contratado', 'descartado')
+    NOT NULL DEFAULT 'postulado',
+  puntaje_compatibilidad DECIMAL(5, 2) NULL,
+  cv_snapshot LONGTEXT NULL,
+  notas TEXT NULL,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  actualizado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_postulacion_vacante_candidato (vacante_id, candidato_id),
+  INDEX idx_postulaciones_vacante (vacante_id),
+  INDEX idx_postulaciones_candidato (candidato_id),
+  CONSTRAINT fk_postulaciones_vacante
+    FOREIGN KEY (vacante_id) REFERENCES vacantes(id) ON DELETE CASCADE,
+  CONSTRAINT fk_postulaciones_candidato
+    FOREIGN KEY (candidato_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 5. Bitácora de los 8 Agentes de IA
 CREATE TABLE IF NOT EXISTS bitacora_agentes_ia (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  usuario_id UUID REFERENCES usuarios(id) ON DELETE SET NULL,
+  id CHAR(36) PRIMARY KEY,
+  usuario_id CHAR(36) NULL,
   agente VARCHAR(80) NOT NULL,
   modelo VARCHAR(120) NOT NULL,
-  prompt_resumen TEXT,
-  entrada JSONB DEFAULT '{}'::jsonb,
-  salida JSONB DEFAULT '{}'::jsonb,
-  tokens_entrada INTEGER DEFAULT 0,
-  tokens_salida INTEGER DEFAULT 0,
-  tokens_totales INTEGER DEFAULT 0,
-  latencia_ms INTEGER DEFAULT 0,
-  estado VARCHAR(20) NOT NULL DEFAULT 'exito' CHECK (estado IN ('exito', 'error')),
-  error_mensaje TEXT,
-  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
-
-CREATE INDEX IF NOT EXISTS idx_bitacora_ia_agente ON bitacora_agentes_ia (agente);
-CREATE INDEX IF NOT EXISTS idx_bitacora_ia_usuario ON bitacora_agentes_ia (usuario_id);
+  prompt_resumen TEXT NULL,
+  entrada JSON NULL,
+  salida JSON NULL,
+  tokens_entrada INT NOT NULL DEFAULT 0,
+  tokens_salida INT NOT NULL DEFAULT 0,
+  tokens_totales INT NOT NULL DEFAULT 0,
+  latencia_ms INT NOT NULL DEFAULT 0,
+  estado ENUM('exito', 'error') NOT NULL DEFAULT 'exito',
+  error_mensaje TEXT NULL,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_bitacora_ia_agente (agente),
+  INDEX idx_bitacora_ia_usuario (usuario_id),
+  CONSTRAINT fk_bitacora_ia_usuario
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- 6. Registro de Webhooks n8n
 CREATE TABLE IF NOT EXISTS webhook_eventos (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  direccion VARCHAR(20) NOT NULL CHECK (direccion IN ('entrante', 'saliente')),
+  id CHAR(36) PRIMARY KEY,
+  direccion ENUM('entrante', 'saliente') NOT NULL,
   evento VARCHAR(100) NOT NULL,
   origen VARCHAR(100) NOT NULL DEFAULT 'n8n',
-  payload JSONB DEFAULT '{}'::jsonb,
+  payload JSON NULL,
   estado VARCHAR(30) NOT NULL DEFAULT 'procesado',
-  respuesta JSONB DEFAULT '{}'::jsonb,
-  creado_en TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+  respuesta JSON NULL,
+  creado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
