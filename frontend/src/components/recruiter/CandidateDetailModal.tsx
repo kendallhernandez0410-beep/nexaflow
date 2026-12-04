@@ -13,6 +13,7 @@ import {
 import axiosClient from '../../api/axiosClient';
 import { CandidateProfileRow } from '../../types';
 import { useToast } from '../../context/ToastContext';
+import { downloadCandidateCvPdf } from '../../utils/pdfDownload';
 
 interface CandidateDetailModalProps {
   candidate: CandidateProfileRow | null;
@@ -49,6 +50,8 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
   const [detectedSkills, setDetectedSkills] = useState<string[]>([]);
   const [summary, setSummary] = useState('');
 
+  const [downloadingCv, setDownloadingCv] = useState(false);
+
   useEffect(() => {
     if (!candidate) return;
     setScore(candidate.compatibilidadIa);
@@ -64,22 +67,23 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
   const tier = getAffinityTier(score);
 
-  const handleOpenPdf = () => {
-    if (candidate.urlCvPdf) {
-      const targetUrl = candidate.urlCvPdf.startsWith('http')
-        ? candidate.urlCvPdf
-        : `${API_ORIGIN}${candidate.urlCvPdf}`;
-      window.open(targetUrl, '_blank', 'noopener,noreferrer');
-      return;
+  const handleDownloadPdf = async () => {
+    setDownloadingCv(true);
+    try {
+      await downloadCandidateCvPdf(candidate, 'download');
+      toast.success('CV descargado', `Se descargó el PDF de ${candidate.nombre}.`);
+    } finally {
+      setDownloadingCv(false);
     }
+  };
 
-    const fallbackSlug = candidate.nombre
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .split(' ')
-      .slice(0, 2)
-      .join('_');
-    window.open(`${API_ORIGIN}/uploads/cv/CV_${fallbackSlug}.pdf`, '_blank', 'noopener,noreferrer');
+  const handlePreviewPdf = async () => {
+    setDownloadingCv(true);
+    try {
+      await downloadCandidateCvPdf(candidate, 'preview');
+    } finally {
+      setDownloadingCv(false);
+    }
   };
 
   const handleRecalculateAi = async () => {
@@ -209,13 +213,24 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                 <p className="text-sm font-bold text-nexa-slate">{candidate.vacanteTitulo}</p>
               </div>
             </div>
-            <button
-              type="button"
-              onClick={handleOpenPdf}
-              className="btn-secondary shrink-0 text-xs"
-            >
-              <FileDown className="h-4 w-4" /> Descargar CV (PDF)
-            </button>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={downloadingCv}
+                onClick={handlePreviewPdf}
+                className="btn-secondary shrink-0 text-xs"
+              >
+                Ver PDF
+              </button>
+              <button
+                type="button"
+                disabled={downloadingCv}
+                onClick={handleDownloadPdf}
+                className="btn-primary shrink-0 text-xs"
+              >
+                <FileDown className="h-4 w-4" /> Descargar CV (PDF)
+              </button>
+            </div>
           </div>
 
           {/* Habilidades técnicas */}

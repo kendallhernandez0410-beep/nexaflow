@@ -1,4 +1,5 @@
 %PDF-1.4
+%‚„œ”
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -6,45 +7,71 @@ endobj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 566 >>
+<< /Length 1098 >>
 stream
 BT
-/F1 14 Tf
-50 750 Td
+/F2 15 Tf
+1 0 0 1 50 745 Tm
 (NEXAFLOW COSTA RICA - CURRICULUM VITAE) Tj
-0 -20 Td
+/F2 13 Tf
+1 0 0 1 50 722 Tm
+(Esteban Mora Valverde) Tj
 /F1 11 Tf
-(Candidato: Esteban Mora Valverde) Tj
-0 -20 Td
-(Titular: Arquitecto Backend Node.js y Microservicios) Tj
-0 -20 Td
-(Contacto: San Jose, Escazu | esteban.mora@correo.cr | +506 8921-7743) Tj
-0 -20 Td
-(Habilidades Clave: Node.js, Express, MySQL, Redis, AWS, Docker, OWASP, Jest) Tj
-0 -20 Td
-(Resumen Profesional: 7 anos en microservicios de alta disponibilidad, SQL avanzado y seguridad OWASP.) Tj
-0 -20 Td
-(Cumplimiento: Datos tratados bajo Ley N. 8968 de Costa Rica.) Tj
-0 -20 Td
+1 0 0 1 50 701 Tm
+(Arquitecto Backend Node.js & Microservicios) Tj
+/F1 10 Tf
+1 0 0 1 50 682 Tm
+(San Jose, Escazu | esteban.mora@correo.cr | +506 8921-7743) Tj
+/F1 10 Tf
+1 0 0 1 50 664 Tm
+(--------------------------------------------------------------------------) Tj
+/F2 10 Tf
+1 0 0 1 50 646 Tm
+(Vacante aplicada: Desarrollador Full Stack Senior \(React / Node.js\) \(Ajuste IA: 91%\)) Tj
+/F2 11 Tf
+1 0 0 1 50 628 Tm
+(Habilidades Tecnicas:) Tj
+/F1 10 Tf
+1 0 0 1 50 609 Tm
+(Node.js, Express, MySQL, Redis, AWS, Docker, OWASP, Jest) Tj
+/F2 11 Tf
+1 0 0 1 50 591 Tm
+(Resumen Profesional:) Tj
+/F1 10 Tf
+1 0 0 1 50 572 Tm
+(Desarrollador Backend Senior con 7 anos en Node.js, Express, NestJS, MySQL y) Tj
+/F1 10 Tf
+1 0 0 1 50 554 Tm
+(Redis. Experto en optimizacion SQL, seguridad OWASP Top 10 y Jest.) Tj
+/F1 10 Tf
+1 0 0 1 50 536 Tm
+( ) Tj
+/F1 9 Tf
+1 0 0 1 50 518 Tm
+(Documento gestionado bajo la Ley N. 8968 de Proteccion de Datos Personales \(Costa Rica\).) Tj
 ET
 endstream
 endobj
 5 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
 xref
-0 6
-0000000000 65535 f
-0000000009 00000 n
-0000000058 00000 n
-0000000115 00000 n
-0000000241 00000 n
-0000000858 00000 n
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000001407 00000 n 
+0000001504 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 7 /Root 1 0 R >>
 startxref
-955
+1606
 %%EOF

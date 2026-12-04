@@ -32,6 +32,7 @@ router.delete('/vacantes/:id', roleMiddleware('reclutador', 'admin'), atsControl
 
 // Candidatos & Postulaciones
 router.get('/candidatos', roleMiddleware('reclutador', 'admin'), atsController.getCandidates);
+router.get('/candidatos/:id_postulacion/cv', roleMiddleware('reclutador', 'admin'), atsController.downloadCandidateCv);
 router.get('/postulaciones/mias', roleMiddleware('candidato', 'admin'), atsController.getMyApplications);
 router.patch(
   '/postulaciones/:id/etapa',

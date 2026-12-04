@@ -1,4 +1,8 @@
+const fs = require('fs');
+const path = require('path');
+const db = require('../config/db');
 const atsModel = require('../models/atsModel');
+const { buildCandidateCvPdf } = require('../utils/pdfBuilder');
 const { AppError } = require('../middlewares/errorHandler');
 
 const atsController = {
@@ -230,6 +234,74 @@ const atsController = {
     try {
       const data = await atsModel.updateUserStatus(Number(req.params.id), req.body.estado);
       return res.status(200).json({ ok: true, data });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  // Descargar / visualizar CV en PDF de una postulación (archivo real en disco o generado al vuelo desde MySQL)
+  async downloadCandidateCv(req, res, next) {
+    try {
+      const idPostulacion = Number(req.params.id_postulacion);
+      const { rows } = await db.query(
+        `
+        SELECT u.nombre, u.correo, c.telefono, c.ubicacion, c.titular,
+               c.resumen, c.habilidades_json, c.url_cv_pdf,
+               v.titulo AS vacante, p.puntaje_ia
+        FROM postulaciones p
+        INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
+        INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+        WHERE p.id_postulacion = ?
+        LIMIT 1
+        `,
+        [idPostulacion]
+      );
+
+      const rec = rows[0];
+      if (!rec) {
+        return next(new AppError('Candidato o postulación no encontrada.', 404, 'CV_NOT_FOUND'));
+      }
+
+      const safeFileName = `CV_${String(rec.nombre || 'Candidato')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-zA-Z0-9]+/g, '_')}.pdf`;
+
+      const disposition = req.query.download === '1' ? 'attachment' : 'inline';
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `${disposition}; filename="${safeFileName}"`);
+
+      if (rec.url_cv_pdf) {
+        const diskPath = path.resolve(__dirname, '../..', rec.url_cv_pdf.replace(/^\/+/, ''));
+        if (fs.existsSync(diskPath)) {
+          return res.status(200).send(fs.readFileSync(diskPath));
+        }
+      }
+
+      let habilidades = [];
+      if (Array.isArray(rec.habilidades_json)) habilidades = rec.habilidades_json;
+      else if (typeof rec.habilidades_json === 'string') {
+        try {
+          habilidades = JSON.parse(rec.habilidades_json);
+        } catch {
+          habilidades = [];
+        }
+      }
+
+      const pdfBuffer = buildCandidateCvPdf({
+        nombre: rec.nombre,
+        titular: rec.titular,
+        correo: rec.correo,
+        telefono: rec.telefono,
+        ubicacion: rec.ubicacion,
+        vacante: rec.vacante,
+        puntajeIa: rec.puntaje_ia,
+        habilidades,
+        resumen: rec.resumen,
+      });
+
+      return res.status(200).send(pdfBuffer);
     } catch (error) {
       return next(error);
     }

@@ -4,6 +4,7 @@ import { FileUp, Download, FileText, CheckCircle2, Briefcase } from 'lucide-reac
 import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
+import { buildFallbackPdfBlob } from '../../utils/pdfDownload';
 import { KanbanStage } from '../../types';
 
 const STAGES: KanbanStage[] = ['Postulados', 'Preselección', 'Entrevista', 'Oferta'];
@@ -47,10 +48,14 @@ const MyApplicationsPage: React.FC = () => {
       return;
     }
 
-    const blob = new Blob(
-      [`NexaFlow Costa Rica - Respaldo de CV: ${app.cvNombreArchivo || 'CV.pdf'}`],
-      { type: 'application/pdf' }
-    );
+    const blob = buildFallbackPdfBlob([
+      'NEXAFLOW COSTA RICA - RESUMEN DE POSTULACION',
+      `Vacante: ${app.vacanteTitulo}`,
+      `Empresa: ${app.empresa}`,
+      `Etapa actual: ${app.etapa} | Compatibilidad IA: ${app.compatibilidadIa}%`,
+      `Archivo CV: ${app.cvNombreArchivo || 'CV_NexaFlow.pdf'}`,
+      'Cumplimiento Ley N. 8968 de Costa Rica.',
+    ]);
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;

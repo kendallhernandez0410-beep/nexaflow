@@ -1,4 +1,5 @@
 %PDF-1.4
+%‚„œ”
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -6,45 +7,71 @@ endobj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 573 >>
+<< /Length 1097 >>
 stream
 BT
-/F1 14 Tf
-50 750 Td
+/F2 15 Tf
+1 0 0 1 50 745 Tm
 (NEXAFLOW COSTA RICA - CURRICULUM VITAE) Tj
-0 -20 Td
+/F2 13 Tf
+1 0 0 1 50 722 Tm
+(Paula Urena Fernandez) Tj
 /F1 11 Tf
-(Candidato: Paula Urena Fernandez) Tj
-0 -20 Td
-(Titular: QA Automation Engineer Cypress Playwright Jest) Tj
-0 -20 Td
-(Contacto: San Jose, Montes de Oca | paula.urena@correo.cr | +506 8799-5501) Tj
-0 -20 Td
-(Habilidades Clave: Playwright, Cypress, Jest, TypeScript, Postman, SQL, Scrum) Tj
-0 -20 Td
-(Resumen Profesional: 4 anos automatizando pruebas E2E, regresion de APIs REST y pruebas de carga.) Tj
-0 -20 Td
-(Cumplimiento: Datos tratados bajo Ley N. 8968 de Costa Rica.) Tj
-0 -20 Td
+1 0 0 1 50 701 Tm
+(QA Automation Engineer \(Cypress, Playwright & Jest\)) Tj
+/F1 10 Tf
+1 0 0 1 50 682 Tm
+(San Jose, Montes de Oca | paula.urena@correo.cr | +506 8799-5501) Tj
+/F1 10 Tf
+1 0 0 1 50 664 Tm
+(--------------------------------------------------------------------------) Tj
+/F2 10 Tf
+1 0 0 1 50 646 Tm
+(Vacante aplicada: QA Automation Engineer \(Playwright / Jest\) \(Ajuste IA: 93%\)) Tj
+/F2 11 Tf
+1 0 0 1 50 628 Tm
+(Habilidades Tecnicas:) Tj
+/F1 10 Tf
+1 0 0 1 50 609 Tm
+(Playwright, Cypress, Jest, TypeScript, Postman, SQL, Scrum) Tj
+/F2 11 Tf
+1 0 0 1 50 591 Tm
+(Resumen Profesional:) Tj
+/F1 10 Tf
+1 0 0 1 50 572 Tm
+(Ingeniera QA con 4 anos automatizando pruebas E2E con Playwright y Cypress,) Tj
+/F1 10 Tf
+1 0 0 1 50 554 Tm
+(pruebas de API con Supertest y pruebas de carga con k6.) Tj
+/F1 10 Tf
+1 0 0 1 50 536 Tm
+( ) Tj
+/F1 9 Tf
+1 0 0 1 50 518 Tm
+(Documento gestionado bajo la Ley N. 8968 de Proteccion de Datos Personales \(Costa Rica\).) Tj
 ET
 endstream
 endobj
 5 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
 xref
-0 6
-0000000000 65535 f
-0000000009 00000 n
-0000000058 00000 n
-0000000115 00000 n
-0000000241 00000 n
-0000000865 00000 n
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000001406 00000 n 
+0000001503 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 7 /Root 1 0 R >>
 startxref
-962
+1605
 %%EOF

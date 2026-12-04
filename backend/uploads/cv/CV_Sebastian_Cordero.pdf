@@ -1,4 +1,5 @@
 %PDF-1.4
+%‚„œ”
 1 0 obj
 << /Type /Catalog /Pages 2 0 R >>
 endobj
@@ -6,45 +7,71 @@ endobj
 << /Type /Pages /Kids [3 0 R] /Count 1 >>
 endobj
 3 0 obj
-<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R /F2 6 0 R >> >> >>
 endobj
 4 0 obj
-<< /Length 572 >>
+<< /Length 1067 >>
 stream
 BT
-/F1 14 Tf
-50 750 Td
+/F2 15 Tf
+1 0 0 1 50 745 Tm
 (NEXAFLOW COSTA RICA - CURRICULUM VITAE) Tj
-0 -20 Td
+/F2 13 Tf
+1 0 0 1 50 722 Tm
+(Sebastian Cordero Soto) Tj
 /F1 11 Tf
-(Candidato: Sebastian Cordero Soto) Tj
-0 -20 Td
-(Titular: Desarrollador Full Stack Junior JavaScript Node.js) Tj
-0 -20 Td
-(Contacto: San Jose, Curridabat | sebastian.cordero@correo.cr | +506 8810-6674) Tj
-0 -20 Td
-(Habilidades Clave: JavaScript, React, Node.js, MySQL, Git, CSS) Tj
-0 -20 Td
-(Resumen Profesional: Recien graduado de Ingenieria en Software con proyectos en React, Node.js y MySQL.) Tj
-0 -20 Td
-(Cumplimiento: Datos tratados bajo Ley N. 8968 de Costa Rica.) Tj
-0 -20 Td
+1 0 0 1 50 701 Tm
+(Desarrollador Full Stack Junior \(JavaScript / Node.js\)) Tj
+/F1 10 Tf
+1 0 0 1 50 682 Tm
+(San Jose, Curridabat | sebastian.cordero@correo.cr | +506 8810-6674) Tj
+/F1 10 Tf
+1 0 0 1 50 664 Tm
+(--------------------------------------------------------------------------) Tj
+/F2 10 Tf
+1 0 0 1 50 646 Tm
+(Vacante aplicada: Desarrollador Full Stack Senior \(React / Node.js\) \(Ajuste IA: 68%\)) Tj
+/F2 11 Tf
+1 0 0 1 50 628 Tm
+(Habilidades Tecnicas:) Tj
+/F1 10 Tf
+1 0 0 1 50 609 Tm
+(JavaScript, React, Node.js, MySQL, Git, CSS) Tj
+/F2 11 Tf
+1 0 0 1 50 591 Tm
+(Resumen Profesional:) Tj
+/F1 10 Tf
+1 0 0 1 50 572 Tm
+(Recien graduado de Ingenieria en Software con proyectos destacados en Node.js,) Tj
+/F1 10 Tf
+1 0 0 1 50 554 Tm
+(Express, React y MySQL.) Tj
+/F1 10 Tf
+1 0 0 1 50 536 Tm
+( ) Tj
+/F1 9 Tf
+1 0 0 1 50 518 Tm
+(Documento gestionado bajo la Ley N. 8968 de Proteccion de Datos Personales \(Costa Rica\).) Tj
 ET
 endstream
 endobj
 5 0 obj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
 endobj
+6 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
+endobj
 xref
-0 6
-0000000000 65535 f
-0000000009 00000 n
-0000000058 00000 n
-0000000115 00000 n
-0000000241 00000 n
-0000000864 00000 n
+0 7
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000121 00000 n 
+0000000257 00000 n 
+0000001376 00000 n 
+0000001473 00000 n 
 trailer
-<< /Size 6 /Root 1 0 R >>
+<< /Size 7 /Root 1 0 R >>
 startxref
-961
+1575
 %%EOF

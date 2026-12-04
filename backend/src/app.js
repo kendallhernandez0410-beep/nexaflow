@@ -12,8 +12,12 @@ const app = express();
 
 app.set('trust proxy', 1);
 
-// Seguridad HTTP y CORS
-app.use(helmet());
+// Seguridad HTTP y CORS (permitir descarga de CVs PDF cross-origin desde el frontend)
+app.use(
+  helmet({
+    crossOriginResourcePolicy: { policy: 'cross-origin' },
+  })
+);
 app.use(
   cors({
     origin: env.corsOrigin,
