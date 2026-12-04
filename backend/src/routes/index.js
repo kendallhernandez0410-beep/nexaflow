@@ -2,6 +2,8 @@ const express = require('express');
 const authRoutes = require('./authRoutes');
 const externalRoutes = require('./externalRoutes');
 const aiAgentsRoutes = require('./aiAgentsRoutes');
+const applicationRoutes = require('./applicationRoutes');
+const reportRoutes = require('./reportRoutes');
 
 const router = express.Router();
 
@@ -17,5 +19,8 @@ router.get('/health', (req, res) => {
 router.use('/auth', authRoutes);
 router.use('/external', externalRoutes);
 router.use('/agents', aiAgentsRoutes);
+router.use('/ai', aiAgentsRoutes);
+router.use('/postulaciones', applicationRoutes);
+router.use('/reportes', reportRoutes);
 
 module.exports = router;

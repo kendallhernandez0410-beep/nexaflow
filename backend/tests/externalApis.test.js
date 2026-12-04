@@ -41,11 +41,32 @@ describe('externalApis (BCCR, Ministerio de Hacienda y n8n)', () => {
       expect(result.fecha).toBe('04/12/2026');
     });
 
-    it('debe activar fallback automáticamente si el servicio del BCCR falla', async () => {
+    it('debe usar cache_db de MySQL si el servicio del BCCR falla o excede timeout', async () => {
       env.bccr.email = 'api@nexaflow.cr';
       env.bccr.token = 'token-bccr-valido';
 
       axios.get.mockRejectedValue(new Error('ETIMEDOUT'));
+      jobModel.getLatestBccrRate.mockResolvedValueOnce({
+        id: 3,
+        compra: 509.45,
+        venta: 517.8,
+        fecha_consulta: '2026-12-04T15:00:00.000Z',
+      });
+
+      const result = await externalApis.obtenerTipoCambioBCCR({ fecha: '04/12/2026' });
+
+      expect(result.fuente).toBe('cache_db');
+      expect(result.compra).toBe(509.45);
+      expect(result.venta).toBe(517.8);
+      expect(result.advertencia).toContain('ETIMEDOUT');
+    });
+
+    it('debe activar fallback de .env si fallan BCCR y MySQL', async () => {
+      env.bccr.email = 'api@nexaflow.cr';
+      env.bccr.token = 'token-bccr-valido';
+
+      axios.get.mockRejectedValue(new Error('ETIMEDOUT'));
+      jobModel.getLatestBccrRate.mockResolvedValueOnce(null);
 
       const result = await externalApis.getBccrExchangeRate({ fecha: '04/12/2026' });
 

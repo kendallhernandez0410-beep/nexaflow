@@ -4,10 +4,12 @@ const aiAgentsController = require('../controllers/aiAgentsController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const roleMiddleware = require('../middlewares/roleMiddleware');
 const validateMiddleware = require('../middlewares/validateMiddleware');
+const { aiLimiter } = require('../middlewares/rateLimitMiddleware');
 
 const router = express.Router();
 
-// Todos los agentes requieren autenticación JWT
+// Protección de cuota de IA (máx. 20 peticiones cada 10 minutos) y autenticación JWT
+router.use(aiLimiter);
 router.use(authMiddleware);
 
 // Agente 1: Analizador de CV (Candidatos, Reclutadores y Admin)
@@ -79,22 +81,11 @@ router.post(
 );
 
 // Agente 7: Reportero Analítico del Embudo (Reclutador / Admin)
-router.get(
-  '/analytics-metrics',
-  roleMiddleware('reclutador', 'admin'),
-  aiAgentsController.getAnalyticsMetrics
-);
-
 router.post(
   '/analytics-reporter',
   roleMiddleware('reclutador', 'admin'),
   validateMiddleware([
     body('periodo').optional().isString(),
-    body('tipoReporte')
-      .optional()
-      .isIn(['ejecutivo', 'candidatos', 'vacantes', 'cumplimiento'])
-      .withMessage('tipoReporte inválido (ejecutivo, candidatos, vacantes, cumplimiento).'),
-    body('instruccionPersonalizada').optional().isString().isLength({ max: 600 }),
     body('metricasEmbudo').optional().isArray(),
   ]),
   aiAgentsController.analyticsReport

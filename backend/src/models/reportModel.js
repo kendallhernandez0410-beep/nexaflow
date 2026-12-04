@@ -106,6 +106,26 @@ const reportModel = {
       tipoCambioBccr: bccrRes.rows[0] || null,
     };
   },
+
+  async getCsvReportRows() {
+    const sql = `
+      SELECT
+        v.titulo AS vacante,
+        v.area,
+        v.modalidad,
+        p.etapa_actual AS etapa,
+        COUNT(p.id_postulacion) AS total_postulaciones,
+        ROUND(AVG(p.puntaje_ia), 2) AS puntaje_promedio_ia,
+        MAX(p.puntaje_ia) AS puntaje_maximo_ia,
+        MIN(p.puntaje_ia) AS puntaje_minimo_ia
+      FROM postulaciones p
+      INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      GROUP BY v.id_vacante, v.titulo, v.area, v.modalidad, p.etapa_actual
+      ORDER BY v.titulo ASC, FIELD(p.etapa_actual, 'Postulados', 'Preselección', 'Entrevista', 'Oferta')
+    `;
+    const { rows } = await db.query(sql);
+    return rows;
+  },
 };
 
 module.exports = reportModel;

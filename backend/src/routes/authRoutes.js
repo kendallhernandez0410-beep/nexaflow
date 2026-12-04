@@ -3,12 +3,14 @@ const { body } = require('express-validator');
 const authController = require('../controllers/authController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const validateMiddleware = require('../middlewares/validateMiddleware');
+const { authLimiter } = require('../middlewares/rateLimitMiddleware');
 
 const router = express.Router();
 
 // Registro con aceptación obligatoria de Política de Privacidad (Ley N.º 8968)
 router.post(
   '/register',
+  authLimiter,
   validateMiddleware([
     body('nombreCompleto').trim().notEmpty().withMessage('El nombre completo es obligatorio.'),
     body('correo').isEmail().withMessage('Debe proporcionar un correo electrónico válido.'),
@@ -29,6 +31,7 @@ router.post(
 // Login dual específico por portal
 router.post(
   '/login/candidato',
+  authLimiter,
   validateMiddleware([
     body('correo').isEmail().withMessage('Correo electrónico inválido.'),
     body('password').notEmpty().withMessage('La contraseña es requerida.'),
@@ -38,6 +41,7 @@ router.post(
 
 router.post(
   '/login/reclutador-admin',
+  authLimiter,
   validateMiddleware([
     body('correo').isEmail().withMessage('Correo electrónico inválido.'),
     body('password').notEmpty().withMessage('La contraseña es requerida.'),
@@ -48,6 +52,7 @@ router.post(
 // Login dual unificado indicando tipoPortal en el body
 router.post(
   '/login',
+  authLimiter,
   validateMiddleware([
     body('correo').isEmail().withMessage('Correo electrónico inválido.'),
     body('password').notEmpty().withMessage('La contraseña es requerida.'),

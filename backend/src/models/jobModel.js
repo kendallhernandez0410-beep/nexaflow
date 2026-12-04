@@ -79,6 +79,82 @@ const jobModel = {
     return { id: insertResult.insertId, compra, venta };
   },
 
+  async getLatestBccrRate(client) {
+    const executor = getExecutor(client);
+    const { rows } = await executor.query(
+      `
+      SELECT id_registro AS id, compra, venta, fecha_consulta
+      FROM tipo_cambio_bccr
+      ORDER BY fecha_consulta DESC, id_registro DESC
+      LIMIT 1
+      `
+    );
+    return rows[0] || null;
+  },
+
+  async findCandidateByUserId(usuarioId, client) {
+    const executor = getExecutor(client);
+    const { rows } = await executor.query(
+      `
+      SELECT id_candidato, id_usuario, cedula, telefono, ubicacion, titular, resumen, url_cv_pdf
+      FROM candidatos
+      WHERE id_usuario = ?
+      LIMIT 1
+      `,
+      [usuarioId]
+    );
+    return rows[0] || null;
+  },
+
+  async updateCandidateCv({ idCandidato, urlCvPdf, resumen = null }, client) {
+    const executor = getExecutor(client);
+    await executor.query(
+      `
+      UPDATE candidatos
+      SET url_cv_pdf = ?,
+          resumen = COALESCE(?, resumen)
+      WHERE id_candidato = ?
+      `,
+      [urlCvPdf, resumen, idCandidato]
+    );
+  },
+
+  async upsertApplication(
+    { idCandidato, idVacante, puntajeIa = null, notasReclutador = null },
+    client
+  ) {
+    const executor = getExecutor(client);
+    await executor.query(
+      `
+      INSERT INTO postulaciones (id_candidato, id_vacante, etapa_actual, puntaje_ia, notas_reclutador)
+      VALUES (?, ?, 'Postulados', ?, ?)
+      ON DUPLICATE KEY UPDATE
+        puntaje_ia = VALUES(puntaje_ia),
+        notas_reclutador = COALESCE(VALUES(notas_reclutador), notas_reclutador)
+      `,
+      [idCandidato, idVacante, puntajeIa, notasReclutador]
+    );
+
+    const { rows } = await executor.query(
+      `
+      SELECT p.id_postulacion AS id,
+             p.id_candidato,
+             p.id_vacante,
+             v.titulo AS vacante_titulo,
+             p.etapa_actual,
+             p.puntaje_ia,
+             p.notas_reclutador,
+             p.fecha_envio
+      FROM postulaciones p
+      INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      WHERE p.id_candidato = ? AND p.id_vacante = ?
+      LIMIT 1
+      `,
+      [idCandidato, idVacante]
+    );
+    return rows[0] || null;
+  },
+
   async logWebhookEvent({ direccion, evento, origen = 'n8n', payload = {}, estado = 'procesado' }) {
     // Registro ligero en memoria/log compatible con el esquema 3FN
     return {
