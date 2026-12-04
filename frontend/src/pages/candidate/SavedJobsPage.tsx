@@ -1,10 +1,12 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { Bookmark, Send, Trash2 } from 'lucide-react';
+import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 
 const SavedJobsPage: React.FC = () => {
+  const navigate = useNavigate();
   const { jobs, savedJobIds, applications, toggleSaveJob, applyToJob } = useAppData();
   const toast = useToast();
 
@@ -20,13 +22,13 @@ const SavedJobsPage: React.FC = () => {
       </div>
 
       {savedJobs.length === 0 ? (
-        <div className="card-nexa py-12 text-center">
-          <Bookmark className="mx-auto h-10 w-10 text-indigo-300" />
-          <p className="mt-2 text-sm font-bold text-nexa-slate">No tienes vacantes guardadas</p>
-          <Link to="/vacantes" className="btn-primary mt-4">
-            Explorar vacantes
-          </Link>
-        </div>
+        <EmptyState
+          icon={<Bookmark className="h-6 w-6" />}
+          title="No tienes vacantes guardadas"
+          description="Guarda las ofertas que más te interesen para compararlas y postular cuando tengas tu CV listo."
+          actionLabel="Explorar vacantes"
+          onAction={() => navigate('/vacantes')}
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {savedJobs.map((job) => {

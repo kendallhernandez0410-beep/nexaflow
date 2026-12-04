@@ -1,5 +1,7 @@
 import React from 'react';
-import { FileUp, Download, FileText, CheckCircle2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { FileUp, Download, FileText, CheckCircle2, Briefcase } from 'lucide-react';
+import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import { KanbanStage } from '../../types';
@@ -8,6 +10,7 @@ const STAGES: KanbanStage[] = ['Postulados', 'Preselección', 'Entrevista', 'Ofe
 const MAX_PDF_BYTES = 5 * 1024 * 1024; // 5 MB
 
 const MyApplicationsPage: React.FC = () => {
+  const navigate = useNavigate();
   const { applications, uploadApplicationCv } = useAppData();
   const toast = useToast();
 
@@ -67,6 +70,15 @@ const MyApplicationsPage: React.FC = () => {
       </div>
 
       <div className="space-y-4">
+        {applications.length === 0 && (
+          <EmptyState
+            icon={<Briefcase className="h-6 w-6" />}
+            title="Aún no tienes postulaciones activas"
+            description="Explora las vacantes disponibles en Costa Rica, adjunta tu CV en PDF y da seguimiento en tiempo real a cada etapa."
+            actionLabel="Explorar vacantes"
+            onAction={() => navigate('/vacantes')}
+          />
+        )}
         {applications.map((app) => {
           const currentIdx = STAGES.indexOf(app.etapa);
           return (

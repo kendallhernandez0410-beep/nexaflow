@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ClipboardCheck, PlayCircle, CheckCircle2, X, Award } from 'lucide-react';
+import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import { TechEvaluation } from '../../types';
 
 const CandidateEvaluationsPage: React.FC = () => {
+  const navigate = useNavigate();
   const { evaluations, completeEvaluation } = useAppData();
   const toast = useToast();
 
@@ -39,6 +42,15 @@ const CandidateEvaluationsPage: React.FC = () => {
         </p>
       </div>
 
+      {evaluations.length === 0 ? (
+        <EmptyState
+          icon={<ClipboardCheck className="h-6 w-6" />}
+          title="No tienes evaluaciones técnicas pendientes"
+          description="Cuando avances en tus procesos, aquí aparecerán tus pruebas técnicas asignadas para resolver y obtener calificación inmediata."
+          actionLabel="Practicar con Coach IA"
+          onAction={() => navigate('/ayuda')}
+        />
+      ) : (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {evaluations.map((ev) => (
           <div key={ev.id} className="card-nexa flex flex-col justify-between gap-4">
@@ -87,6 +99,7 @@ const CandidateEvaluationsPage: React.FC = () => {
           </div>
         ))}
       </div>
+      )}
 
       {/* Modal interactivo de evaluación */}
       {activeEval && (

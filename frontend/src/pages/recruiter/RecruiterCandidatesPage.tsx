@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Sparkles, X } from 'lucide-react';
+import { Search, Sparkles, X, Users } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
+import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import { CandidateProfileRow } from '../../types';
@@ -99,6 +100,18 @@ const RecruiterCandidatesPage: React.FC = () => {
         </div>
       </div>
 
+      {filtered.length === 0 ? (
+        <EmptyState
+          icon={<Users className="h-6 w-6" />}
+          title="No se encontraron candidatos con estos criterios"
+          description="Prueba reduciendo el porcentaje mínimo de ajuste IA o limpiando el término de búsqueda para ver todos los perfiles registrados."
+          actionLabel="Limpiar filtros"
+          onAction={() => {
+            setSearch('');
+            setMinMatch(0);
+          }}
+        />
+      ) : (
       <div className="card-nexa overflow-x-auto p-0">
         <table className="w-full min-w-[680px] text-left text-sm">
           <thead className="border-b border-indigo-100 bg-nexa-soft text-xs uppercase text-nexa-deep">
@@ -144,6 +157,7 @@ const RecruiterCandidatesPage: React.FC = () => {
           </tbody>
         </table>
       </div>
+      )}
 
       {/* Modal detalle cvAnalyzerAgent */}
       {selected && (

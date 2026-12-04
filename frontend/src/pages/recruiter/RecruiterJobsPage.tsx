@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Plus, Sparkles, Trash2 } from 'lucide-react';
+import { Plus, Sparkles, Trash2, Briefcase } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
+import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import { JobModality, JobStatus } from '../../types';
@@ -178,6 +179,15 @@ const RecruiterJobsPage: React.FC = () => {
 
       {/* Listado CRUD */}
       <div className="space-y-3">
+        {jobs.length === 0 && (
+          <EmptyState
+            icon={<Briefcase className="h-6 w-6" />}
+            title="Aún no hay vacantes registradas"
+            description="Publica tu primera vacante desde el formulario superior o utiliza el asistente de redacción con IA para generar una descripción profesional."
+            actionLabel="Ir al formulario"
+            onAction={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          />
+        )}
         {jobs.map((job) => (
           <div
             key={job.id}

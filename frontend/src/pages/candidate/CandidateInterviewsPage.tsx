@@ -1,5 +1,7 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { CalendarDays, Video, Clock, User } from 'lucide-react';
+import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 
 const DAYS: Array<'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes'> = [
@@ -11,6 +13,7 @@ const DAYS: Array<'Lunes' | 'Martes' | 'Miércoles' | 'Jueves' | 'Viernes'> = [
 ];
 
 const CandidateInterviewsPage: React.FC = () => {
+  const navigate = useNavigate();
   const { interviews } = useAppData();
 
   return (
@@ -22,6 +25,15 @@ const CandidateInterviewsPage: React.FC = () => {
         </p>
       </div>
 
+      {interviews.length === 0 ? (
+        <EmptyState
+          icon={<CalendarDays className="h-6 w-6" />}
+          title="No tienes entrevistas programadas esta semana"
+          description="Cuando un reclutador agende una sesión contigo, aparecerá aquí organizada de Lunes a Viernes con el enlace a la sala virtual."
+          actionLabel="Ver mis postulaciones"
+          onAction={() => navigate('/mis-postulaciones')}
+        />
+      ) : (
       <div className="grid grid-cols-1 gap-4 md:grid-cols-5">
         {DAYS.map((day) => {
           const items = interviews.filter((i) => i.diaSemana === day);
@@ -76,6 +88,7 @@ const CandidateInterviewsPage: React.FC = () => {
           );
         })}
       </div>
+      )}
     </div>
   );
 };

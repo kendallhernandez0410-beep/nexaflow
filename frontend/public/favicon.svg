@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="nexaFlowGrad" x1="12" y1="50" x2="54" y2="12" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#4338CA" />
+      <stop offset="55%" stop-color="#6366F1" />
+      <stop offset="100%" stop-color="#818CF8" />
+    </linearGradient>
+    <linearGradient id="nexaFlowHighlight" x1="16" y1="16" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#EEF2FF" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#818CF8" stop-opacity="0.35" />
+    </linearGradient>
+  </defs>
+  <!-- Fondo redondeado en Índigo Profundo (#1E1B4B) -->
+  <rect width="64" height="64" rx="16" fill="#1E1B4B" />
+  <rect x="1" y="1" width="62" height="62" rx="15" stroke="#818CF8" stroke-opacity="0.22" stroke-width="1.5" />
+
+  <!-- Isotipo geométrico N fluida (#4338CA -> #818CF8) -->
+  <path
+    d="M15 47L23.5 20.5C24.8 16.5 29.8 15.6 32.3 19L41.5 31.8L46.2 17H53L44.5 43.5C43.2 47.5 38.2 48.4 35.7 45L26.5 32.2L21.8 47H15Z"
+    fill="url(#nexaFlowGrad)"
+  />
+  <!-- Cinta luminosa superior para profundidad fluida -->
+  <path
+    d="M23.5 20.5C24.8 16.5 29.8 15.6 32.3 19L41.5 31.8L38.4 36.2L27.5 21.2C26.4 19.7 24.4 20.1 23.5 20.5Z"
+    fill="url(#nexaFlowHighlight)"
+  />
+</svg>
