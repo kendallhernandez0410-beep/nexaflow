@@ -69,17 +69,16 @@ router.get('/me', authMiddleware, authController.getProfile);
 // Derechos ARCO (Ley N.º 8968)
 router.get('/arco/export', authMiddleware, authController.exportArcoData);
 
-router.delete(
-  '/arco/account',
-  authMiddleware,
-  validateMiddleware([
-    body('modo')
-      .optional()
-      .isIn(['anonimizar', 'eliminar'])
-      .withMessage("El modo debe ser 'anonimizar' o 'eliminar'."),
-    body('motivo').optional().isString().isLength({ max: 300 }),
-  ]),
-  authController.deleteOrAnonymizeAccount
-);
+const arcoDeleteValidation = validateMiddleware([
+  body('modo')
+    .optional()
+    .isIn(['anonimizar', 'eliminar'])
+    .withMessage("El modo debe ser 'anonimizar' o 'eliminar'."),
+  body('motivo').optional().isString().isLength({ max: 300 }),
+  body('password').optional().isString(),
+]);
+
+router.delete('/arco/account', authMiddleware, arcoDeleteValidation, authController.deleteOrAnonymizeAccount);
+router.delete('/arco/delete', authMiddleware, arcoDeleteValidation, authController.deleteOrAnonymizeAccount);
 
 module.exports = router;

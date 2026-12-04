@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { Scale, ShieldCheck, FileText } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext';
-import LegalModals, { LegalModalType } from '../../components/LegalModals';
+import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 
 const LegalAuditPage: React.FC = () => {
   const { legalAudits } = useAppData();
-  const [openModal, setOpenModal] = useState<LegalModalType>(null);
+  const [openModal, setOpenModal] = useState<LegalTabType | null>(null);
 
   return (
     <div className="space-y-6">
@@ -96,7 +96,11 @@ const LegalAuditPage: React.FC = () => {
         </table>
       </div>
 
-      <LegalModals openModal={openModal} onClose={() => setOpenModal(null)} />
+      <LegalModal
+        isOpen={openModal !== null}
+        initialTab={openModal || 'privacy'}
+        onClose={() => setOpenModal(null)}
+      />
     </div>
   );
 };

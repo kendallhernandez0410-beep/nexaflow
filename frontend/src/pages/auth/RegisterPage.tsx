@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UserPlus, ShieldCheck, ArrowLeft } from 'lucide-react';
 import BrandLogo from '../../components/BrandLogo';
-import LegalModals, { LegalModalType } from '../../components/LegalModals';
+import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
@@ -16,7 +16,7 @@ const RegisterPage: React.FC = () => {
   const [cedula, setCedula] = useState('');
   const [password, setPassword] = useState('');
   const [aceptoPoliticaPrivacidad, setAceptoPoliticaPrivacidad] = useState(false);
-  const [legalModal, setLegalModal] = useState<LegalModalType>(null);
+  const [legalModal, setLegalModal] = useState<LegalTabType | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -175,7 +175,11 @@ const RegisterPage: React.FC = () => {
         </form>
       </div>
 
-      <LegalModals openModal={legalModal} onClose={() => setLegalModal(null)} />
+      <LegalModal
+        isOpen={legalModal !== null}
+        initialTab={legalModal || 'privacy'}
+        onClose={() => setLegalModal(null)}
+      />
     </div>
   );
 };
