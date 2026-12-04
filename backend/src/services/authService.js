@@ -58,7 +58,8 @@ const authService = {
       );
     }
 
-    const existingUser = await userModel.findByEmail(correo);
+    const normalizedEmail = String(correo || '').trim().toLowerCase();
+    const existingUser = await userModel.findByEmail(normalizedEmail);
     if (existingUser) {
       throw new AppError(
         'Ya existe una cuenta registrada con ese correo electrónico.',
@@ -73,8 +74,8 @@ const authService = {
     const { user, legalAudit } = await db.withTransaction(async (client) => {
       const createdUser = await userModel.create(
         {
-          nombreCompleto,
-          correo,
+          nombreCompleto: String(nombreCompleto || '').trim(),
+          correo: normalizedEmail,
           passwordHash,
           rol: normalizedRole,
           telefono,
@@ -131,7 +132,8 @@ const authService = {
       );
     }
 
-    const user = await userModel.findByEmail(correo);
+    const normalizedEmail = String(correo || '').trim().toLowerCase();
+    const user = await userModel.findByEmail(normalizedEmail);
     if (!user) {
       throw new AppError('Credenciales inválidas.', 401, 'INVALID_CREDENTIALS');
     }

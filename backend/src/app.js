@@ -9,6 +9,8 @@ const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 // Seguridad HTTP y CORS
 app.use(helmet());
 app.use(
@@ -41,6 +43,16 @@ app.use(express.urlencoded({ extended: true }));
 if (env.nodeEnv !== 'test') {
   app.use(morgan('dev'));
 }
+
+// Ruta raíz informativa
+app.get('/', (req, res) => {
+  res.status(200).json({
+    ok: true,
+    servicio: 'NexaFlow Backend API',
+    version: '1.0.0',
+    health: '/api/v1/health',
+  });
+});
 
 // Rutas principales versionadas
 app.use('/api/v1', apiRoutes);

@@ -16,6 +16,15 @@ const startServer = async () => {
     console.log(`[NexaFlow] API corriendo en http://localhost:${env.port}/api/v1 (${env.nodeEnv})`);
   });
 
+  server.on('error', (error) => {
+    if (error.code === 'EADDRINUSE') {
+      console.error(`[NexaFlow] Error: el puerto ${env.port} ya está en uso.`);
+    } else {
+      console.error('[NexaFlow] Error al iniciar el servidor HTTP:', error.message);
+    }
+    process.exit(1);
+  });
+
   const gracefulShutdown = async (signal) => {
     console.log(`[NexaFlow] Señal ${signal} recibida. Cerrando servidor...`);
     server.close(async () => {

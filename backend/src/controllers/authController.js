@@ -2,10 +2,16 @@ const authService = require('../services/authService');
 const userModel = require('../models/userModel');
 const { AppError } = require('../middlewares/errorHandler');
 
-const extractClientMeta = (req) => ({
-  ipOrigen: req.ip || req.headers['x-forwarded-for'] || null,
-  userAgent: req.headers['user-agent'] || null,
-});
+const extractClientMeta = (req) => {
+  const forwarded = req.headers['x-forwarded-for'];
+  const forwardedIp =
+    typeof forwarded === 'string' ? forwarded.split(',')[0].trim() : null;
+
+  return {
+    ipOrigen: forwardedIp || req.ip || null,
+    userAgent: req.headers['user-agent'] || null,
+  };
+};
 
 const authController = {
   async register(req, res, next) {
