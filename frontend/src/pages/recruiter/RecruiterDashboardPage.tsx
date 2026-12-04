@@ -48,7 +48,7 @@ const RecruiterDashboardPage: React.FC = () => {
         <KpiCard
           label="Compatibilidad IA promedio"
           value={`${avgMatch}%`}
-          subtitle="Calculado con cvAnalyzerAgent"
+          subtitle="Evaluación automática de perfiles"
           icon={<Sparkles className="h-5 w-5" />}
         />
         <KpiCard

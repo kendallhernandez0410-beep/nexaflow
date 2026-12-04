@@ -58,7 +58,7 @@ const CandidateAiHelpPage: React.FC = () => {
         const formatted = `Puntaje actual estimado: ${r?.puntajeCvActual ?? 82}/100\n\nPuntos fuertes:\n• ${(r?.puntosFuertes || []).join('\n• ')}\n\nMejoras prioritarias:\n• ${(r?.mejorasPrioritarias || []).map((m: { seccion: string; recomendacion: string }) => `${m.seccion}: ${m.recomendacion}`).join('\n• ')}`;
         setHistory((prev) => [
           ...prev,
-          { id: `a-${Date.now()}`, role: 'assistant', agentLabel: 'careerCoachAgent', content: formatted },
+          { id: `a-${Date.now()}`, role: 'assistant', agentLabel: 'Coach de Carrera', content: formatted },
         ]);
       } else {
         const { data } = await axiosClient.post('/agents/interview-simulator', {
@@ -73,7 +73,7 @@ const CandidateAiHelpPage: React.FC = () => {
           {
             id: `a-${Date.now()}`,
             role: 'assistant',
-            agentLabel: 'interviewSimulatorAgent',
+            agentLabel: 'Simulador de Entrevista',
             content: formatted,
           },
         ]);
@@ -85,7 +85,15 @@ const CandidateAiHelpPage: React.FC = () => {
           : `Simulación para ${puesto} (modo local — configura AI_API_KEY en backend/.env para IA en vivo):\n• Técnica: ¿Cómo diseñarías autenticación JWT segura con control de roles en servidor?\n• Conductual (STAR): Cuéntame de una ocasión donde resolviste un cuello de botella crítico en producción.`;
       setHistory((prev) => [
         ...prev,
-        { id: `a-${Date.now()}`, role: 'assistant', agentLabel: `${mode} (respaldo)`, content: fallback },
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          agentLabel:
+            mode === 'careerCoachAgent'
+              ? 'Coach de Carrera (respaldo)'
+              : 'Simulador de Entrevista (respaldo)',
+          content: fallback,
+        },
       ]);
       toast.info('Respuesta en modo respaldo', 'Configura AI_API_KEY en backend/.env para respuestas en vivo.');
     } finally {
@@ -98,7 +106,7 @@ const CandidateAiHelpPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-nexa-slate">Centro de Ayuda & Coach IA</h1>
         <p className="text-sm text-slate-500">
-          Conectado a <code>careerCoachAgent</code> e <code>interviewSimulatorAgent</code>.
+          Recibe recomendaciones para mejorar tu CV y practica entrevistas técnicas y conductuales.
         </p>
       </div>
 
@@ -142,7 +150,10 @@ const CandidateAiHelpPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-nexa-soft/70 px-4 py-3">
           <div className="flex items-center gap-2">
             <Bot className="h-5 w-5 text-nexa-primary" />
-            <span className="text-xs font-bold text-nexa-deep">Agente activo: {mode}</span>
+            <span className="text-xs font-bold text-nexa-deep">
+              Modo activo:{' '}
+              {mode === 'careerCoachAgent' ? 'Coach de Carrera' : 'Simulador de Entrevista'}
+            </span>
           </div>
           <input
             type="text"
@@ -175,7 +186,7 @@ const CandidateAiHelpPage: React.FC = () => {
               </div>
             </div>
           ))}
-          {loading && <LoadingSpinner label="Consultando agente de IA..." />}
+          {loading && <LoadingSpinner label="Generando respuesta con IA..." />}
         </div>
 
         <form onSubmit={handleAskAgent} className="flex gap-2 border-t border-indigo-100 p-3">

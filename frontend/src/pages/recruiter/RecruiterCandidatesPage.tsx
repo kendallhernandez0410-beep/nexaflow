@@ -47,7 +47,7 @@ const RecruiterCandidatesPage: React.FC = () => {
         vacanteRequisitos: cand.habilidades.join(', '),
       });
       setAnalysis(data.data?.resultado);
-      toast.success('Análisis completado', 'Generado por cvAnalyzerAgent.');
+      toast.success('Análisis completado', 'Compatibilidad del CV evaluada con IA.');
     } catch {
       setAnalysis({
         porcentajeCompatibilidad: cand.compatibilidadIa,
@@ -70,8 +70,7 @@ const RecruiterCandidatesPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-nexa-slate">Candidatos y Ajuste IA</h1>
         <p className="text-sm text-slate-500">
-          Filtra candidatos por habilidad o porcentaje de compatibilidad y ejecuta{' '}
-          <code>cvAnalyzerAgent</code>.
+          Filtra candidatos por habilidad o porcentaje de compatibilidad y analiza su perfil con IA.
         </p>
       </div>
 
@@ -167,7 +166,7 @@ const RecruiterCandidatesPage: React.FC = () => {
             </div>
 
             <div className="mt-4 space-y-4">
-              {analyzing && <LoadingSpinner label="Ejecutando cvAnalyzerAgent..." />}
+              {analyzing && <LoadingSpinner label="Analizando CV y compatibilidad con IA..." />}
               {analysis && (
                 <>
                   <div className="flex items-center justify-between rounded-xl bg-nexa-soft p-4">

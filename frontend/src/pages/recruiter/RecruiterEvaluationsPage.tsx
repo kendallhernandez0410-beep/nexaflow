@@ -36,7 +36,7 @@ const RecruiterEvaluationsPage: React.FC = () => {
         origen: 'IA',
         preguntas,
       });
-      toast.success('Prueba generada con IA', 'Creada con techTestGeneratorAgent y asignada.');
+      toast.success('Prueba generada con IA', 'Cuestionario técnico creado y asignado.');
     } catch {
       const fallbackQuestions: TechQuestion[] = [
         {
@@ -86,7 +86,7 @@ const RecruiterEvaluationsPage: React.FC = () => {
       });
       toast.info(
         'Cuestionario creado en modo respaldo',
-        'Configura AI_API_KEY en backend/.env para usar techTestGeneratorAgent en vivo.'
+        'Configura AI_API_KEY en backend/.env para generar pruebas con IA en vivo.'
       );
     } finally {
       setGenerating(false);
@@ -125,8 +125,7 @@ const RecruiterEvaluationsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-nexa-slate">Gestión de Evaluaciones Técnicas</h1>
         <p className="text-sm text-slate-500">
-          Crea cuestionarios manuales o genera pruebas JSON automáticamente con{' '}
-          <code>techTestGeneratorAgent</code>.
+          Crea cuestionarios manuales o genera evaluaciones técnicas automáticamente con IA.
         </p>
       </div>
 
@@ -177,7 +176,7 @@ const RecruiterEvaluationsPage: React.FC = () => {
             onClick={handleGenerateAi}
             className="btn-primary"
           >
-            <Sparkles className="h-4 w-4" /> Generar con techTestGeneratorAgent
+            <Sparkles className="h-4 w-4" /> Generar Prueba con IA
           </button>
         </div>
       </div>

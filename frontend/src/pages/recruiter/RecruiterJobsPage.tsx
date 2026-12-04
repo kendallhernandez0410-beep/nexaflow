@@ -22,7 +22,7 @@ const RecruiterJobsPage: React.FC = () => {
 
   const handleDraftWithAi = async () => {
     if (!titulo.trim()) {
-      toast.warning('Indica el puesto', 'Escribe un título para que jobWriterAgent redacte la oferta.');
+      toast.warning('Indica el puesto', 'Escribe un título para redactar la oferta con IA.');
       return;
     }
 
@@ -40,14 +40,14 @@ const RecruiterJobsPage: React.FC = () => {
       setDescripcion(
         `${r?.resumenPuesto || ''}\n\nResponsabilidades:\n• ${(r?.responsabilidades || []).join('\n• ')}`
       );
-      toast.success('Oferta redactada con IA', 'Generada por jobWriterAgent y auditada en bitácora.');
+      toast.success('Oferta redactada con IA', 'Descripción generada y registrada en auditoría.');
     } catch {
       setDescripcion(
         `En NexaFlow Costa Rica buscamos un(a) ${titulo} en modalidad ${modalidad} (${ubicacion}). Liderarás proyectos de alto impacto colaborando con equipos multidisciplinarios, aplicando buenas prácticas de ingeniería y estándares de seguridad. Requisitos clave: ${requisitosText}.`
       );
       toast.info(
         'Borrador generado en modo respaldo',
-        'Configura AI_API_KEY en backend/.env para usar jobWriterAgent en vivo.'
+        'Configura AI_API_KEY en backend/.env para redacción con IA en vivo.'
       );
     } finally {
       setAiLoading(false);
@@ -84,8 +84,7 @@ const RecruiterJobsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-nexa-slate">Gestión de Vacantes</h1>
         <p className="text-sm text-slate-500">
-          Crea, pausa o cierra vacantes y redacta descripciones profesionales con{' '}
-          <code>jobWriterAgent</code>.
+          Crea, pausa o cierra vacantes y redacta descripciones profesionales con asistencia de IA.
         </p>
       </div>
 
@@ -100,11 +99,11 @@ const RecruiterJobsPage: React.FC = () => {
             className="btn-secondary text-xs"
           >
             <Sparkles className="h-4 w-4" />
-            {aiLoading ? 'Redactando con IA...' : 'Redactar oferta con IA (jobWriterAgent)'}
+            {aiLoading ? 'Redactando con IA...' : 'Redactar oferta con IA'}
           </button>
         </div>
 
-        {aiLoading && <LoadingSpinner label="Invocando jobWriterAgent..." />}
+        {aiLoading && <LoadingSpinner label="Redactando descripción de la vacante..." />}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <input

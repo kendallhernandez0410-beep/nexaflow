@@ -28,7 +28,7 @@ const AiCopilotPage: React.FC = () => {
     setSelectedIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
       if (prev.length >= 3) {
-        toast.warning('Máximo 3 candidatos', 'candidateComparatorAgent compara hasta 3 perfiles.');
+        toast.warning('Máximo 3 candidatos', 'Puedes comparar hasta 3 perfiles a la vez.');
         return prev;
       }
       return [...prev, id];
@@ -56,7 +56,7 @@ const AiCopilotPage: React.FC = () => {
         })),
       });
       setOutput(JSON.stringify(data.data?.resultado, null, 2));
-      toast.success('Comparativa completada', 'Generada por candidateComparatorAgent.');
+      toast.success('Comparativa completada', 'Análisis de candidatos listo.');
     } catch {
       const winner = [...chosen].sort((a, b) => b.compatibilidadIa - a.compatibilidadIa)[0];
       setOutput(
@@ -85,7 +85,7 @@ const AiCopilotPage: React.FC = () => {
         ubicacion: 'Costa Rica',
       });
       setOutput(JSON.stringify(data.data?.resultado, null, 2));
-      toast.success('Oferta redactada', 'Generada por jobWriterAgent.');
+      toast.success('Oferta redactada', 'Descripción profesional generada con éxito.');
     } catch {
       setOutput(
         `Título optimizado: ${puestoDraft}\n\nResumen: Únete a NexaFlow Costa Rica para diseñar soluciones escalables y seguras.\nRequisitos indispensables: ${reqDraft}.\nModalidad inclusiva y libre de sesgos.`
@@ -112,7 +112,7 @@ const AiCopilotPage: React.FC = () => {
         versionPolitica: 'v1.0-ley-8968',
         ip: '127.0.0.1',
       });
-      toast.success('Auditoría finalizada', 'Ejecutada por complianceAuditorAgent.');
+      toast.success('Auditoría finalizada', 'Revisión de cumplimiento Ley N.º 8968 completada.');
     } catch {
       setOutput(
         `Auditoría Ley N.º 8968 y Sesgos (respaldo local):\n• Cumple Ley 8968: NO\n• Libre de sesgos: NO\n• Riesgo: ALTO\n• Hallazgos detectados:\n  1. Restricción de edad ("menor de 28 años") → Sesgo discriminatorio.\n  2. Estado civil ("soltero") y fotografía → Dato personal innecesario bajo Ley N.º 8968.\n• Texto sugerido: "Buscamos profesional en desarrollo de software para puesto en San José con experiencia comprobada en el stack requerido."`
@@ -128,8 +128,7 @@ const AiCopilotPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-extrabold text-nexa-slate">Copiloto IA de Reclutamiento</h1>
         <p className="text-sm text-slate-500">
-          Accesos rápidos a <code>candidateComparatorAgent</code>, <code>jobWriterAgent</code> y{' '}
-          <code>complianceAuditorAgent</code>.
+          Compara candidatos, redacta ofertas profesionales y audita el cumplimiento legal con IA.
         </p>
       </div>
 
@@ -214,7 +213,7 @@ const AiCopilotPage: React.FC = () => {
               })}
             </div>
             <button type="button" disabled={loading} onClick={runCompare} className="btn-primary">
-              <Sparkles className="h-4 w-4" /> Ejecutar candidateComparatorAgent
+              <Sparkles className="h-4 w-4" /> Comparar Candidatos
             </button>
           </>
         )}
@@ -236,7 +235,7 @@ const AiCopilotPage: React.FC = () => {
               className="input-field"
             />
             <button type="button" disabled={loading} onClick={runJobWriter} className="btn-primary">
-              <Sparkles className="h-4 w-4" /> Ejecutar jobWriterAgent
+              <Sparkles className="h-4 w-4" /> Redactar Oferta con IA
             </button>
           </>
         )}
@@ -256,12 +255,12 @@ const AiCopilotPage: React.FC = () => {
               onClick={runCompliance}
               className="btn-primary"
             >
-              <ShieldAlert className="h-4 w-4" /> Ejecutar complianceAuditorAgent
+              <ShieldAlert className="h-4 w-4" /> Auditar Cumplimiento Legal
             </button>
           </>
         )}
 
-        {loading && <LoadingSpinner label="Consultando agente de IA..." />}
+        {loading && <LoadingSpinner label="Analizando con inteligencia artificial..." />}
 
         {output && (
           <pre className="max-h-96 overflow-auto whitespace-pre-wrap rounded-xl bg-nexa-deep p-4 text-xs leading-relaxed text-indigo-100">
