@@ -115,7 +115,7 @@ INSERT INTO empresas (
   (3, 'Pacífico FinTech CR S.A.', '3-101-654390', 'Inscrito - Al día (No moroso, No omiso)', NOW()),
   (4, 'CloudTico Ingeniería S.R.L.', '3-102-812045', 'Inscrito - Al día (No moroso, No omiso)', NOW());
 
--- 5. Seis vacantes activas
+-- 5. Doce vacantes activas en diversas áreas y provincias de Costa Rica
 INSERT INTO vacantes (
   id_vacante, id_empresa, titulo, descripcion, area, modalidad, ubicacion,
   salario_min, salario_max, moneda, estado
@@ -149,6 +149,36 @@ INSERT INTO vacantes (
     6, 3, 'QA Automation Engineer (Playwright / Jest)',
     'Diseña estrategias de automatización E2E, pruebas de regresión de APIs REST y aseguramiento de calidad en entregas continuas.',
     'Calidad de Software', 'Híbrido', 'San José, Santa Ana', 1450000.00, 1950000.00, 'CRC', 'Activa'
+  ),
+  (
+    7, 2, 'Desarrollador Mobile Senior (React Native / Flutter)',
+    'Construye aplicaciones móviles de alto rendimiento para iOS y Android conectadas a APIs REST seguras, notificaciones push y biometría.',
+    'Ingeniería Móvil', 'Remoto', 'Costa Rica (100% Remoto)', 1750000.00, 2300000.00, 'CRC', 'Activa'
+  ),
+  (
+    8, 1, 'Product Manager Digital (B2B SaaS)',
+    'Define el roadmap de producto, prioriza historias de usuario junto a ingeniería y UX, y analiza métricas de retención y adopción.',
+    'Diseño y Producto', 'Híbrido', 'San José, Escazú', 2200000.00, 2900000.00, 'CRC', 'Activa'
+  ),
+  (
+    9, 4, 'Especialista en Inteligencia Artificial & LLMs',
+    'Diseña arquitectura de agentes de IA, evaluación de prompts, RAG sobre bases corporativas y monitoreo de costos y latencia.',
+    'Datos e IA', 'Remoto', 'Costa Rica (100% Remoto)', 2300000.00, 3100000.00, 'CRC', 'Activa'
+  ),
+  (
+    10, 3, 'Analista Financiero & Cumplimiento Tributario CR',
+    'Gestiona conciliaciones multidivisa (CRC/USD con BCCR), facturación electrónica Ministerio de Hacienda y reportería ejecutiva.',
+    'Finanzas y Contabilidad', 'Híbrido', 'Heredia, Belén', 1400000.00, 1850000.00, 'CRC', 'Activa'
+  ),
+  (
+    11, 1, 'Especialista en Talento Humano & People Analytics',
+    'Lidera procesos de atracción de talento TI, optimiza tasas de conversión del embudo Kanban y gestiona bienestar organizacional.',
+    'Talento Humano', 'Híbrido', 'Alajuela, Coyol', 1250000.00, 1650000.00, 'CRC', 'Activa'
+  ),
+  (
+    12, 4, 'Ingeniero de Soporte Cloud & Linux (Nivel 2)',
+    'Atiende incidentes de infraestructura Linux, bases de datos MySQL, certificados SSL y monitoreo 24/7 en entornos empresariales.',
+    'Infraestructura & Cloud', 'Presencial', 'Cartago, Zona Franca', 1150000.00, 1550000.00, 'CRC', 'Activa'
   );
 
 -- 6. Postulaciones distribuidas en las 4 etapas del embudo Kanban (14 postulaciones)
