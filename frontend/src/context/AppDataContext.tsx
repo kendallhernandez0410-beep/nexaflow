@@ -428,6 +428,10 @@ interface AppDataContextValue {
   updateJobStatus: (jobId: string, estado: JobStatus) => void;
   deleteJob: (jobId: string) => void;
   moveCandidateStage: (candidateId: string, etapa: KanbanStage) => void;
+  updateCandidateAiDiagnosis: (
+    candidateId: string,
+    patch: { compatibilidadIa: number; habilidades?: string[]; resumenAjuste?: string }
+  ) => void;
   addInterview: (interview: Omit<InterviewItem, 'id'>) => void;
   updateInterviewStatus: (id: string, estado: InterviewItem['estado']) => void;
   addEvaluation: (evaluation: Omit<TechEvaluation, 'id'>) => void;
@@ -606,6 +610,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 id: String(c.postulacion_id),
                 nombre: String(c.nombre || ''),
                 correo: String(c.correo || ''),
+                telefono: c.telefono ? String(c.telefono) : undefined,
                 puestoObjetivo: String(c.puesto_objetivo || ''),
                 vacanteId: String(c.vacante_id),
                 vacanteTitulo: String(c.vacante_titulo || ''),
@@ -614,6 +619,8 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
                 etapa: (c.etapa as KanbanStage) || 'Postulados',
                 habilidades: Array.isArray(c.habilidades) ? (c.habilidades as string[]) : [],
                 cvTexto: String(c.cv_texto || ''),
+                urlCvPdf: c.url_cv_pdf ? String(c.url_cv_pdf) : undefined,
+                resumenAjuste: c.resumen_ajuste ? String(c.resumen_ajuste) : undefined,
               }))
             );
           }
@@ -747,6 +754,27 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
     }
   };
 
+  const updateCandidateAiDiagnosis = (
+    candidateId: string,
+    patch: { compatibilidadIa: number; habilidades?: string[]; resumenAjuste?: string }
+  ) => {
+    setCandidates((prev) =>
+      prev.map((c) =>
+        c.id === candidateId
+          ? {
+              ...c,
+              compatibilidadIa: patch.compatibilidadIa,
+              habilidades:
+                patch.habilidades && patch.habilidades.length > 0
+                  ? patch.habilidades
+                  : c.habilidades,
+              resumenAjuste: patch.resumenAjuste ?? c.resumenAjuste,
+            }
+          : c
+      )
+    );
+  };
+
   const addInterview = (interview: Omit<InterviewItem, 'id'>) => {
     setInterviews((prev) => [...prev, { ...interview, id: `int-${Date.now()}` }]);
     if (isLiveApiSession) {
@@ -845,6 +873,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
         updateJobStatus,
         deleteJob,
         moveCandidateStage,
+        updateCandidateAiDiagnosis,
         addInterview,
         updateInterviewStatus,
         addEvaluation,

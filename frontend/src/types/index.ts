@@ -94,6 +94,7 @@ export interface CandidateProfileRow {
   id: string;
   nombre: string;
   correo: string;
+  telefono?: string;
   puestoObjetivo: string;
   vacanteId: string;
   vacanteTitulo: string;
@@ -102,6 +103,8 @@ export interface CandidateProfileRow {
   etapa: KanbanStage;
   habilidades: string[];
   cvTexto: string;
+  urlCvPdf?: string;
+  resumenAjuste?: string;
 }
 
 export interface LegalAuditEntry {

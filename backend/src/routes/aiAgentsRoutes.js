@@ -101,6 +101,13 @@ router.post(
   aiAgentsController.auditCompliance
 );
 
+// Recalcular ajuste IA de una postulación en MySQL (Reclutador / Admin)
+router.post(
+  '/analizar-candidato/:id_postulacion',
+  roleMiddleware('reclutador', 'admin'),
+  aiAgentsController.analyzeCandidateApplication
+);
+
 // Bitácora de uso de Agentes de IA
 router.get('/audit-logs', roleMiddleware('reclutador', 'admin'), aiAgentsController.getAiAuditLogs);
 

@@ -98,6 +98,7 @@ const atsModel = {
              u.nombre,
              u.correo,
              c.titular AS puesto_objetivo,
+             c.telefono,
              c.ubicacion,
              c.resumen AS cv_texto,
              c.habilidades_json,
@@ -105,7 +106,8 @@ const atsModel = {
              v.id_vacante AS vacante_id,
              v.titulo AS vacante_titulo,
              p.etapa_actual AS etapa,
-             COALESCE(p.puntaje_ia, 80) AS compatibilidad_ia
+             COALESCE(p.puntaje_ia, 80) AS compatibilidad_ia,
+             p.notas_reclutador AS resumen_ajuste
       FROM postulaciones p
       INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
       INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
