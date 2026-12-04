@@ -1,3 +1,4 @@
+const path = require('path');
 const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
@@ -43,6 +44,9 @@ app.use(express.urlencoded({ extended: true }));
 if (env.nodeEnv !== 'test') {
   app.use(morgan('dev'));
 }
+
+// Archivos estáticos de CVs en PDF de prueba
+app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
 
 // Ruta raíz informativa
 app.get('/', (req, res) => {
