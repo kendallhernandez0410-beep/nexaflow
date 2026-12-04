@@ -1,0 +1,52 @@
+const express = require('express');
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const env = require('./config/env');
+const apiRoutes = require('./routes');
+const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
+
+const app = express();
+
+// Seguridad HTTP y CORS
+app.use(helmet());
+app.use(
+  cors({
+    origin: env.corsOrigin,
+    credentials: true,
+  })
+);
+
+// Limitador básico de peticiones para mitigar abuso y fuerza bruta
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: {
+      code: 'TOO_MANY_REQUESTS',
+      message: 'Demasiadas solicitudes desde esta IP, intenta nuevamente más tarde.',
+    },
+  },
+});
+app.use('/api', limiter);
+
+// Parsers y logging
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: true }));
+
+if (env.nodeEnv !== 'test') {
+  app.use(morgan('dev'));
+}
+
+// Rutas principales versionadas
+app.use('/api/v1', apiRoutes);
+
+// Manejo centralizado de 404 y errores
+app.use(notFoundHandler);
+app.use(errorHandler);
+
+module.exports = app;

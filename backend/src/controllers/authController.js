@@ -1,0 +1,154 @@
+const authService = require('../services/authService');
+const userModel = require('../models/userModel');
+const { AppError } = require('../middlewares/errorHandler');
+
+const extractClientMeta = (req) => ({
+  ipOrigen: req.ip || req.headers['x-forwarded-for'] || null,
+  userAgent: req.headers['user-agent'] || null,
+});
+
+const authController = {
+  async register(req, res, next) {
+    try {
+      const { ipOrigen, userAgent } = extractClientMeta(req);
+      const result = await authService.register({
+        nombreCompleto: req.body.nombreCompleto,
+        correo: req.body.correo,
+        password: req.body.password,
+        rol: req.body.rol || 'candidato',
+        telefono: req.body.telefono,
+        cedula: req.body.cedula,
+        aceptoPoliticaPrivacidad: req.body.aceptoPoliticaPrivacidad,
+        ipOrigen,
+        userAgent,
+      });
+
+      return res.status(201).json({
+        ok: true,
+        mensaje: 'Usuario registrado exitosamente con consentimiento Ley N.º 8968.',
+        data: result,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async loginCandidate(req, res, next) {
+    try {
+      const result = await authService.login({
+        correo: req.body.correo,
+        password: req.body.password,
+        tipoPortal: 'candidato',
+      });
+
+      return res.status(200).json({
+        ok: true,
+        mensaje: 'Inicio de sesión exitoso (Portal Candidato).',
+        data: result,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async loginRecruiterAdmin(req, res, next) {
+    try {
+      const result = await authService.login({
+        correo: req.body.correo,
+        password: req.body.password,
+        tipoPortal: 'reclutador-admin',
+      });
+
+      return res.status(200).json({
+        ok: true,
+        mensaje: 'Inicio de sesión exitoso (Portal Reclutador/Admin).',
+        data: result,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async loginDual(req, res, next) {
+    try {
+      const result = await authService.login({
+        correo: req.body.correo,
+        password: req.body.password,
+        tipoPortal: req.body.tipoPortal,
+      });
+
+      return res.status(200).json({
+        ok: true,
+        mensaje: `Inicio de sesión exitoso (${req.body.tipoPortal}).`,
+        data: result,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async getProfile(req, res, next) {
+    try {
+      const user = await userModel.findById(req.user.id);
+      if (!user) {
+        return next(new AppError('Usuario no encontrado.', 404, 'USER_NOT_FOUND'));
+      }
+
+      return res.status(200).json({
+        ok: true,
+        data: user,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async exportArcoData(req, res, next) {
+    try {
+      const { ipOrigen, userAgent } = extractClientMeta(req);
+      const dossier = await authService.exportArcoDossier({
+        usuarioId: req.user.id,
+        ipOrigen,
+        userAgent,
+      });
+
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="nexaflow-expediente-arco-${req.user.id}.json"`
+      );
+
+      return res.status(200).json({
+        ok: true,
+        data: dossier,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async deleteOrAnonymizeAccount(req, res, next) {
+    try {
+      const { ipOrigen, userAgent } = extractClientMeta(req);
+      const result = await authService.deleteOrAnonymizeAccount({
+        usuarioId: req.user.id,
+        modo: req.body.modo || 'anonimizar',
+        motivo: req.body.motivo,
+        ipOrigen,
+        userAgent,
+      });
+
+      return res.status(200).json({
+        ok: true,
+        mensaje:
+          result.modo === 'eliminar'
+            ? 'Cuenta eliminada definitivamente conforme a derechos ARCO.'
+            : 'Cuenta anonimizada exitosamente conforme a derechos ARCO.',
+        data: result,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+};
+
+module.exports = authController;
