@@ -80,6 +80,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const logout = useCallback(
     (silent = false) => {
+      const currentToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+      if (currentToken && !currentToken.startsWith('demo-jwt-')) {
+        axiosClient
+          .post('/auth/logout', {}, { headers: { Authorization: `Bearer ${currentToken}` } })
+          .catch(() => {});
+      }
       localStorage.removeItem(TOKEN_STORAGE_KEY);
       localStorage.removeItem(USER_STORAGE_KEY);
       setToken(null);

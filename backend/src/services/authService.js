@@ -1,9 +1,11 @@
+const { randomUUID } = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const env = require('../config/env');
 const userModel = require('../models/userModel');
 const legalAuditModel = require('../models/legalAuditModel');
+const tokenRevocationModel = require('../models/tokenRevocationModel');
 const { AppError } = require('../middlewares/errorHandler');
 
 const ALLOWED_ROLES = ['candidato', 'reclutador', 'admin'];
@@ -16,8 +18,8 @@ const PORTAL_ROLE_MAP = {
 const signAccessToken = (user, tipoPortal) =>
   jwt.sign(
     {
+      jti: randomUUID(),
       sub: user.id,
-      correo: user.correo,
       rol: user.rol,
       tipoPortal,
     },
@@ -49,14 +51,8 @@ const authService = {
       );
     }
 
-    const normalizedRole = String(rol).toLowerCase();
-    if (!ALLOWED_ROLES.includes(normalizedRole)) {
-      throw new AppError(
-        `Rol inválido. Roles permitidos: ${ALLOWED_ROLES.join(', ')}.`,
-        400,
-        'INVALID_ROLE'
-      );
-    }
+    // Registro público SIEMPRE asigna el rol 'candidato' en el servidor (evita escalación de privilegios)
+    const normalizedRole = 'candidato';
 
     const normalizedEmail = String(correo || '').trim().toLowerCase();
     const existingUser = await userModel.findByEmail(normalizedEmail);
@@ -211,11 +207,23 @@ const authService = {
   },
 
   /**
+   * Cierre de sesión real: revoca el jti del token en MySQL (`tokens_revocados`).
+   */
+  async logout({ jti, usuarioId, exp }) {
+    if (jti) {
+      const expiraEn = exp ? new Date(exp * 1000) : new Date(Date.now() + 8 * 3600 * 1000);
+      await tokenRevocationModel.revoke({ jti, usuarioId, expiraEn });
+    }
+    return { revocado: true };
+  },
+
+  /**
    * Derecho ARCO (Cancelación / Oposición):
-   * Anonimiza o elimina definitivamente la cuenta del usuario con registro de auditoría.
+   * Valida contraseña con bcrypt y anonimiza o elimina definitivamente la cuenta con auditoría.
    */
   async deleteOrAnonymizeAccount({
     usuarioId,
+    password,
     modo = 'anonimizar',
     motivo = 'Solicitud del titular (Derechos ARCO)',
     ipOrigen = null,
@@ -230,9 +238,26 @@ const authService = {
       );
     }
 
-    const existing = await userModel.findById(usuarioId);
+    const existing = await userModel.findAuthById(usuarioId);
     if (!existing) {
       throw new AppError('Usuario no encontrado.', 404, 'USER_NOT_FOUND');
+    }
+
+    if (!password) {
+      throw new AppError(
+        'Debe confirmar su contraseña actual para ejecutar la baja definitiva ARCO.',
+        400,
+        'PASSWORD_CONFIRMATION_REQUIRED'
+      );
+    }
+
+    const validPassword = await bcrypt.compare(password, existing.password_hash);
+    if (!validPassword) {
+      throw new AppError(
+        'La contraseña de confirmación es incorrecta.',
+        401,
+        'INVALID_PASSWORD'
+      );
     }
 
     return db.withTransaction(async (client) => {

@@ -13,21 +13,32 @@ const toFloat = (value, fallback) => {
   return Number.isNaN(parsed) ? fallback : parsed;
 };
 
+const nodeEnv = process.env.NODE_ENV || 'development';
+const isProd = nodeEnv === 'production';
+
+if (isProd && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
+  throw new Error(
+    '[Seguridad Crítica] JWT_SECRET es obligatorio en producción y debe tener al menos 32 caracteres.'
+  );
+}
+
 const env = {
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   port: toInt(process.env.PORT, 4000),
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  corsOrigin: process.env.CORS_ORIGIN || (isProd ? 'https://nexaflow.cr' : 'http://localhost:5173'),
 
   db: {
     host: process.env.DB_HOST || 'localhost',
     port: toInt(process.env.DB_PORT, 3306),
     database: process.env.DB_NAME || 'nexaflow',
     user: process.env.DB_USER || 'root',
-    password: process.env.DB_PASSWORD || '1234',
+    password: process.env.DB_PASSWORD ?? (isProd ? '' : '1234'),
   },
 
   auth: {
-    jwtSecret: process.env.JWT_SECRET || 'nexaflow-dev-secret-change-in-production',
+    jwtSecret:
+      process.env.JWT_SECRET ||
+      (isProd ? '' : 'nexaflow-dev-secret-solo-desarrollo-local'),
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
     bcryptSaltRounds: toInt(process.env.BCRYPT_SALT_ROUNDS, 12),
   },
@@ -64,8 +75,8 @@ const env = {
 
   n8n: {
     baseUrl: process.env.N8N_WEBHOOK_BASE_URL || '',
-    cvProcessingPath: process.env.N8N_WEBHOOK_CV_PROCESSING || '/nexaflow-cv-processing',
-    kanbanUpdatePath: process.env.N8N_WEBHOOK_KANBAN_UPDATE || '/nexaflow-kanban-update',
+    cvProcessingPath: process.env.N8N_WEBHOOK_CV_PROCESSING || '/nexaflow-nueva-postulacion',
+    kanbanUpdatePath: process.env.N8N_WEBHOOK_KANBAN_UPDATE || '/nexaflow-cambio-etapa',
     dailySyncPath: process.env.N8N_WEBHOOK_DAILY_SYNC || '/nexaflow-daily-sync',
     webhookSecret: process.env.N8N_WEBHOOK_SECRET || '',
   },

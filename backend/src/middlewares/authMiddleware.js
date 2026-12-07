@@ -1,12 +1,16 @@
 const jwt = require('jsonwebtoken');
 const env = require('../config/env');
+const userModel = require('../models/userModel');
+const tokenRevocationModel = require('../models/tokenRevocationModel');
 const { AppError } = require('./errorHandler');
 
 /**
- * Middleware de autenticación JWT.
- * Verifica el header Authorization: Bearer <token> e inyecta req.user.
+ * Middleware de autenticación JWT con:
+ * 1. Verificación de firma y expiración.
+ * 2. Validación de revocación real en MySQL (`tokens_revocados`).
+ * 3. Revalidación de rol y estado actual del usuario en MySQL (`usuarios`).
  */
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
   const authHeader = req.headers.authorization;
 
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
@@ -32,11 +36,43 @@ const authMiddleware = (req, res, next) => {
       return next(new AppError('Payload del token inválido.', 401, 'INVALID_TOKEN_PAYLOAD'));
     }
 
+    // 1. Verificar revocación real de sesión (logout)
+    if (decoded.jti) {
+      const revoked = await tokenRevocationModel.isRevoked(decoded.jti);
+      if (revoked) {
+        return next(
+          new AppError(
+            'La sesión fue cerrada y el token ha sido revocado.',
+            401,
+            'TOKEN_REVOKED'
+          )
+        );
+      }
+    }
+
+    // 2. Revalidar rol y estado activo desde la base de datos
+    const dbUser = await userModel.findById(decoded.sub);
+    if (!dbUser) {
+      return next(new AppError('Usuario no encontrado o eliminado.', 401, 'USER_NOT_FOUND'));
+    }
+
+    if (dbUser.estado && dbUser.estado !== 'activo') {
+      return next(
+        new AppError(
+          'La cuenta se encuentra suspendida o inactiva.',
+          403,
+          'ACCOUNT_INACTIVE'
+        )
+      );
+    }
+
     req.user = {
-      id: decoded.sub,
-      correo: decoded.correo,
-      rol: decoded.rol,
+      id: dbUser.id,
+      correo: dbUser.correo || decoded.correo,
+      rol: dbUser.rol || decoded.rol,
       tipoPortal: decoded.tipoPortal || null,
+      jti: decoded.jti || null,
+      exp: decoded.exp || null,
     };
 
     return next();

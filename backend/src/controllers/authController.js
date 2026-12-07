@@ -21,7 +21,6 @@ const authController = {
         nombreCompleto: req.body.nombreCompleto,
         correo: req.body.correo,
         password: req.body.password,
-        rol: req.body.rol || 'candidato',
         telefono: req.body.telefono,
         cedula: req.body.cedula,
         aceptoPoliticaPrivacidad: req.body.aceptoPoliticaPrivacidad,
@@ -132,11 +131,28 @@ const authController = {
     }
   },
 
+  async logout(req, res, next) {
+    try {
+      await authService.logout({
+        jti: req.user.jti,
+        usuarioId: req.user.id,
+        exp: req.user.exp,
+      });
+      return res.status(200).json({
+        ok: true,
+        mensaje: 'Sesión cerrada y token revocado en el servidor.',
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   async deleteOrAnonymizeAccount(req, res, next) {
     try {
       const { ipOrigen, userAgent } = extractClientMeta(req);
       const result = await authService.deleteOrAnonymizeAccount({
         usuarioId: req.user.id,
+        password: req.body.password,
         modo: req.body.modo || 'anonimizar',
         motivo: req.body.motivo,
         ipOrigen,

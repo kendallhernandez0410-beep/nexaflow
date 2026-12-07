@@ -1,9 +1,7 @@
 -- ============================================================================
 -- NexaFlow Costa Rica — Datos Iniciales Completos (Seed MySQL 8.0+)
 -- 10 Candidatos con CVs completos + 2 Staff (Reclutador y Admin)
--- Contraseña de prueba para todos los usuarios: Nexa2026*
--- Hash bcrypt real (12 rondas):
---   $2b$12$DDDLJkG5v.ROm0XaMMAce.RdCxWxPqTFBiKk8PuhR.8pnNivjoWyi
+-- Las claves se almacenan únicamente como hashes bcrypt (12 rondas).
 -- ============================================================================
 
 USE nexaflow;
@@ -14,7 +12,7 @@ INSERT INTO roles (id_rol, nombre) VALUES
   (2, 'reclutador'),
   (3, 'admin');
 
--- 2. Usuarios de prueba (clave para todos: Nexa2026*)
+-- 2. Usuarios iniciales (hashes bcrypt de 12 rondas; sin claves en texto plano)
 INSERT INTO usuarios (id_usuario, id_rol, nombre, correo, hash_clave, estado) VALUES
   -- Staff principal
   (1, 1, 'Laura María Solís Méndez', 'laura.solis@correo.cr', '$2b$12$DDDLJkG5v.ROm0XaMMAce.RdCxWxPqTFBiKk8PuhR.8pnNivjoWyi', 'activo'),

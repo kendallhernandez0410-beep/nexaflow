@@ -12,6 +12,7 @@ USE nexaflow;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS tokens_revocados;
 DROP TABLE IF EXISTS webhook_eventos;
 DROP TABLE IF EXISTS tipo_cambio_bccr;
 DROP TABLE IF EXISTS bitacora_agentes_ia;
@@ -290,4 +291,19 @@ CREATE TABLE tipo_cambio_bccr (
   venta DECIMAL(10, 2) NOT NULL,
   fecha_consulta TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_tipo_cambio_fecha (fecha_consulta)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 15. tokens_revocados (invalidación real de JWT al cerrar sesión)
+-- ----------------------------------------------------------------------------
+CREATE TABLE tokens_revocados (
+  jti CHAR(36) PRIMARY KEY,
+  id_usuario INT NULL,
+  expira_en DATETIME NOT NULL,
+  revocado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_tokens_revocados_expira (expira_en),
+  CONSTRAINT fk_tokens_revocados_usuario
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

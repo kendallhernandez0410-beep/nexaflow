@@ -56,6 +56,23 @@ const userModel = {
     return rows[0] || null;
   },
 
+  async findAuthById(id, client) {
+    const sql = `
+      SELECT u.id_usuario AS id,
+             u.nombre AS nombre_completo,
+             u.correo,
+             u.hash_clave AS password_hash,
+             r.nombre AS rol,
+             u.estado
+      FROM usuarios u
+      INNER JOIN roles r ON r.id_rol = u.id_rol
+      WHERE u.id_usuario = ?
+      LIMIT 1
+    `;
+    const { rows } = await getExecutor(client).query(sql, [id]);
+    return rows[0] || null;
+  },
+
   async create(
     {
       nombreCompleto,

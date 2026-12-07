@@ -11,12 +11,14 @@ describe('externalApis (BCCR, Ministerio de Hacienda y n8n)', () => {
   const originalBccrToken = env.bccr.token;
   const originalN8nBase = env.n8n.baseUrl;
   const originalN8nSecret = env.n8n.webhookSecret;
+  const originalN8nKanbanPath = env.n8n.kanbanUpdatePath;
 
   afterEach(() => {
     env.bccr.email = originalBccrEmail;
     env.bccr.token = originalBccrToken;
     env.n8n.baseUrl = originalN8nBase;
     env.n8n.webhookSecret = originalN8nSecret;
+    env.n8n.kanbanUpdatePath = originalN8nKanbanPath;
     jest.clearAllMocks();
   });
 
@@ -124,6 +126,7 @@ describe('externalApis (BCCR, Ministerio de Hacienda y n8n)', () => {
     it('debe disparar un evento saliente hacia n8n y registrar auditoría', async () => {
       env.n8n.baseUrl = 'https://n8n.nexaflow.cr/webhook';
       env.n8n.webhookSecret = 'secreto-n8n';
+      env.n8n.kanbanUpdatePath = '/nexaflow-cambio-etapa';
 
       axios.post.mockResolvedValueOnce({ status: 200, data: { accepted: true } });
       jobModel.logWebhookEvent.mockResolvedValueOnce({ id: 'wh-1' });
@@ -134,7 +137,7 @@ describe('externalApis (BCCR, Ministerio de Hacienda y n8n)', () => {
       });
 
       expect(axios.post).toHaveBeenCalledWith(
-        expect.stringContaining('https://n8n.nexaflow.cr/webhook/nexaflow-kanban-update'),
+        expect.stringContaining('https://n8n.nexaflow.cr/webhook/nexaflow-cambio-etapa'),
         expect.objectContaining({ evento: 'kanban_update' }),
         expect.objectContaining({
           headers: expect.objectContaining({ 'x-nexaflow-webhook-secret': 'secreto-n8n' }),
@@ -170,6 +173,21 @@ describe('externalApis (BCCR, Ministerio de Hacienda y n8n)', () => {
           evento: 'daily_sync',
           payload: {},
           providedSecret: 'secreto-malo',
+        })
+      ).rejects.toMatchObject({
+        statusCode: 401,
+        code: 'INVALID_WEBHOOK_SECRET',
+      });
+    });
+
+    it('debe fallar cerrado con 401 si N8N_WEBHOOK_SECRET no está configurado', async () => {
+      env.n8n.webhookSecret = '';
+
+      await expect(
+        externalApis.processIncomingN8nWebhook({
+          evento: 'daily_sync',
+          payload: {},
+          providedSecret: '',
         })
       ).rejects.toMatchObject({
         statusCode: 401,

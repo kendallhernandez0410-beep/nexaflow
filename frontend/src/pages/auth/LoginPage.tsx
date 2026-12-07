@@ -25,10 +25,13 @@ const LoginPage: React.FC = () => {
   ) => {
     setPortal(targetPortal);
     setCorreo(email);
-    setPassword('Nexa2026*');
+    setPassword('');
     setAceptoLegal(true);
     setLoadedProfileLabel(label);
-    toast.info('Credenciales autocompletadas', `Perfil cargado: ${label}. Haz clic en "Iniciar sesión".`);
+    toast.info(
+      'Correo precargado',
+      `Perfil seleccionado: ${label}. Ingresa tu contraseña para iniciar sesión.`
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {

@@ -305,8 +305,12 @@ const triggerN8nEvent = async (evento, payload = {}) => {
 };
 
 const processIncomingN8nWebhook = async ({ evento, payload = {}, providedSecret = '' }) => {
-  if (env.n8n.webhookSecret && providedSecret !== env.n8n.webhookSecret) {
-    throw new AppError('Firma/secreto de webhook n8n inválido.', 401, 'INVALID_WEBHOOK_SECRET');
+  if (!env.n8n.webhookSecret || providedSecret !== env.n8n.webhookSecret) {
+    throw new AppError(
+      'Firma/secreto de webhook n8n no configurado o inválido.',
+      401,
+      'INVALID_WEBHOOK_SECRET'
+    );
   }
 
   const supportedIncoming = ['cv_processing', 'kanban_update', 'daily_sync'];

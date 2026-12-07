@@ -17,10 +17,6 @@ router.post(
     body('password')
       .isLength({ min: 8 })
       .withMessage('La contraseña debe tener al menos 8 caracteres.'),
-    body('rol')
-      .optional()
-      .isIn(['candidato', 'reclutador', 'admin'])
-      .withMessage('Rol inválido (candidato, reclutador, admin).'),
     body('aceptoPoliticaPrivacidad')
       .custom((value) => value === true)
       .withMessage('Debe aceptar explícitamente la Política de Privacidad (Ley N.º 8968).'),
@@ -63,19 +59,20 @@ router.post(
   authController.loginDual
 );
 
-// Perfil autenticado
+// Perfil autenticado y cierre de sesión con revocación real de JWT
 router.get('/me', authMiddleware, authController.getProfile);
+router.post('/logout', authMiddleware, authController.logout);
 
 // Derechos ARCO (Ley N.º 8968)
 router.get('/arco/export', authMiddleware, authController.exportArcoData);
 
 const arcoDeleteValidation = validateMiddleware([
+  body('password').notEmpty().withMessage('Debe confirmar su contraseña actual.'),
   body('modo')
     .optional()
     .isIn(['anonimizar', 'eliminar'])
     .withMessage("El modo debe ser 'anonimizar' o 'eliminar'."),
   body('motivo').optional().isString().isLength({ max: 300 }),
-  body('password').optional().isString(),
 ]);
 
 router.delete('/arco/account', authMiddleware, arcoDeleteValidation, authController.deleteOrAnonymizeAccount);

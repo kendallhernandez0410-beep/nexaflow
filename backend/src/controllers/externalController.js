@@ -62,8 +62,14 @@ const externalController = {
   async updateCvScoreFromN8n(req, res, next) {
     try {
       const secret = req.headers['x-nexaflow-webhook-secret'] || '';
-      if (env.n8n.webhookSecret && secret !== env.n8n.webhookSecret) {
-        return next(new AppError('Secreto de webhook n8n inválido.', 401, 'INVALID_WEBHOOK_SECRET'));
+      if (!env.n8n.webhookSecret || secret !== env.n8n.webhookSecret) {
+        return next(
+          new AppError(
+            'Secreto de webhook n8n no configurado o inválido.',
+            401,
+            'INVALID_WEBHOOK_SECRET'
+          )
+        );
       }
 
       const { id_postulacion, puntaje_ia, notas_reclutador = null } = req.body;
@@ -90,8 +96,14 @@ const externalController = {
   async syncBccrAndRetentionFromN8n(req, res, next) {
     try {
       const secret = req.headers['x-nexaflow-webhook-secret'] || '';
-      if (env.n8n.webhookSecret && secret !== env.n8n.webhookSecret) {
-        return next(new AppError('Secreto de webhook n8n inválido.', 401, 'INVALID_WEBHOOK_SECRET'));
+      if (!env.n8n.webhookSecret || secret !== env.n8n.webhookSecret) {
+        return next(
+          new AppError(
+            'Secreto de webhook n8n no configurado o inválido.',
+            401,
+            'INVALID_WEBHOOK_SECRET'
+          )
+        );
       }
 
       let tipoCambio;
