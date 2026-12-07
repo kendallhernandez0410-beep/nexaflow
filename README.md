@@ -164,15 +164,9 @@ cd backend && npm test
 
 ---
 
-## Credenciales de Prueba (Seed MySQL)
+## Usuarios Iniciales (Entorno Local)
 
-Todos los usuarios iniciales cargados por `backend/database/seed.sql` utilizan un hash `bcrypt` real de la contraseña **`Nexa2026*`**:
-
-| Rol | Nombre | Correo Electrónico | Contraseña | Portal en `/ingresar` |
-|---|---|---|---|---|
-| **Candidato** | Laura María Solís Méndez | `laura.solis@correo.cr` | `Nexa2026*` | Soy Candidato |
-| **Reclutador** | Carlos Rivera | `c.rivera@nexaflow-cr.app` | `Nexa2026*` | Soy Reclutador |
-| **Administrador** | Valeria Jiménez | `v.jimenez@nexaflow-cr.app` | `Nexa2026*` | Soy Reclutador |
+Por buenas prácticas de seguridad, no se publican correos ni contraseñas en la documentación del repositorio. Los usuarios iniciales de demostración (`candidato`, `reclutador` y `admin`) se cargan localmente al ejecutar `backend/database/seed.sql` con contraseñas cifradas mediante `bcrypt`.
 
 ---
 
