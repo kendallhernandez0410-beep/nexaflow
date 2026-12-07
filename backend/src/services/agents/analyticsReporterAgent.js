@@ -1,4 +1,4 @@
-const { executeAgent } = require('./aiClient');
+const { runAgent } = require('../aiClient');
 
 /**
  * Agente 7: analyticsReporterAgent
@@ -26,14 +26,15 @@ Contexto adicional: ${contextoAdicional || 'N/A'}
 Métricas del embudo de selección:
 ${JSON.stringify(metricasEmbudo, null, 2)}`;
 
-  return executeAgent({
-    agentName: 'analyticsReporterAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'analyticsReporterAgent',
+    proveedorPreferido: 'gemini',
     systemPrompt,
     userPrompt,
-    inputPayload: { periodo, metricasEmbudo },
-    expectJson: true,
+    jsonMode: true,
     temperature: 0.3,
+    inputPayload: { periodo, metricasEmbudo },
   });
 };
 

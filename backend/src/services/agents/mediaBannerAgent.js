@@ -1,6 +1,5 @@
-const env = require('../../config/env');
 const aiAuditModel = require('../../models/aiAuditModel');
-const { executeAgent } = require('./aiClient');
+const { runAgent, hasAnyAiProvider } = require('../aiClient');
 
 const escapeXml = (str) =>
   String(str || '')
@@ -147,11 +146,12 @@ const runMediaBannerAgent = async ({
   let modeloUsado = 'nexaflow-brand-studio-v1';
   let bitacoraId = null;
 
-  if (env.ai.apiKey) {
+  if (hasAnyAiProvider()) {
     try {
-      const aiRes = await executeAgent({
-        agentName: 'mediaBannerAgent',
-        usuarioId,
+      const aiRes = await runAgent({
+        id_usuario: usuarioId,
+        nombre_agente: 'mediaBannerAgent',
+        proveedorPreferido: 'openrouter',
         systemPrompt: `Eres un director creativo de Employer Branding para NexaFlow Costa Rica.
 Genera un copy publicitario breve y atractivo para un banner de LinkedIn (1200x628px), libre de sesgos discriminatorios.
 Devuelve ÚNICAMENTE un JSON válido:
@@ -162,7 +162,7 @@ Devuelve ÚNICAMENTE un JSON válido:
 }`,
         userPrompt: `Vacante: ${titulo}\nÁrea: ${area}\nModalidad: ${modalidad}\nUbicación: ${ubicacion}\nSalario: ${salario || 'Competitivo'}`,
         inputPayload: { titulo, modalidad, ubicacion, area, salario },
-        expectJson: true,
+        jsonMode: true,
         temperature: 0.6,
       });
       if (aiRes.resultado?.headline) {

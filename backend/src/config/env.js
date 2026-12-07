@@ -38,8 +38,11 @@ const env = {
 
   ai: {
     apiKey: process.env.OPENROUTER_API_KEY || process.env.AI_API_KEY || '',
+    geminiApiKey: process.env.GEMINI_API_KEY || '',
+    openrouterApiKey: process.env.OPENROUTER_API_KEY || process.env.AI_API_KEY || '',
+    groqApiKey: process.env.GROQ_API_KEY || '',
     baseURL: process.env.AI_BASE_URL || 'https://openrouter.ai/api/v1',
-    model: process.env.AI_MODEL || 'google/gemini-2.0-flash-001',
+    model: process.env.AI_MODEL || 'openrouter/free',
     appUrl: process.env.AI_APP_URL || 'https://nexaflow.cr',
     appName: process.env.AI_APP_NAME || 'NexaFlow ATS',
   },

@@ -1,4 +1,4 @@
-const { executeAgent } = require('./aiClient');
+const { runAgent } = require('../aiClient');
 
 /**
  * Agente 8: complianceAuditorAgent
@@ -26,14 +26,15 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
 Texto a auditar:
 ${texto}`;
 
-  return executeAgent({
-    agentName: 'complianceAuditorAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'complianceAuditorAgent',
+    proveedorPreferido: 'openrouter',
     systemPrompt,
     userPrompt,
-    inputPayload: { tipoDocumento, longitudTexto: texto.length },
-    expectJson: true,
+    jsonMode: true,
     temperature: 0.1,
+    inputPayload: { tipoDocumento, longitudTexto: texto.length },
   });
 };
 

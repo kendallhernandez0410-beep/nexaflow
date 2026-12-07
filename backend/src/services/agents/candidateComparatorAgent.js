@@ -1,4 +1,4 @@
-const { executeAgent } = require('./aiClient');
+const { runAgent } = require('../aiClient');
 const { AppError } = require('../../middlewares/errorHandler');
 
 /**
@@ -45,18 +45,19 @@ Requisitos: ${vacanteRequisitos}
 Candidatos a comparar:
 ${JSON.stringify(candidatos, null, 2)}`;
 
-  return executeAgent({
-    agentName: 'candidateComparatorAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'candidateComparatorAgent',
+    proveedorPreferido: 'groq',
     systemPrompt,
     userPrompt,
+    jsonMode: true,
+    temperature: 0.2,
     inputPayload: {
       vacanteTitulo,
       cantidadCandidatos: candidatos.length,
       candidatoIds: candidatos.map((c) => c.id || c.nombre),
     },
-    expectJson: true,
-    temperature: 0.2,
   });
 };
 

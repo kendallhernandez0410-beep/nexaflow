@@ -1,4 +1,4 @@
-const { executeAgent } = require('./aiClient');
+const { runAgent } = require('../aiClient');
 
 /**
  * Agente 4: techTestGeneratorAgent
@@ -37,14 +37,15 @@ Nivel de experiencia: ${nivel}
 Tecnologías clave: ${Array.isArray(tecnologias) ? tecnologias.join(', ') : tecnologias}
 Cantidad exacta de preguntas: ${safeCount}`;
 
-  return executeAgent({
-    agentName: 'techTestGeneratorAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'techTestGeneratorAgent',
+    proveedorPreferido: 'gemini',
     systemPrompt,
     userPrompt,
-    inputPayload: { puesto, nivel, tecnologias, cantidadPreguntas: safeCount },
-    expectJson: true,
+    jsonMode: true,
     temperature: 0.4,
+    inputPayload: { puesto, nivel, tecnologias, cantidadPreguntas: safeCount },
   });
 };
 

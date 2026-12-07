@@ -1,12 +1,11 @@
-const env = require('../../config/env');
 const aiAuditModel = require('../../models/aiAuditModel');
 const haciendaService = require('../haciendaService');
-const { getOpenAIClient, parseJsonResponse } = require('./aiClient');
+const { runAgent, hasAnyAiProvider } = require('../aiClient');
 
 /**
- * Agente de Visión Artificial: documentVisionAgent
- * Extrae cédula física/jurídica y nombre de una imagen (cédula o constancia de Hacienda)
- * mediante modelo multimodal (OpenRouter / Gemini) y encadena la validación en vivo ante Hacienda CR.
+ * Agente 9 (Visión Artificial): documentVisionAgent
+ * Extrae cédula física/jurídica y nombre de una imagen mediante `runAgent` (Gemini 2.0 Flash -> OpenRouter fallback)
+ * y encadena la validación en vivo ante el Ministerio de Hacienda CR.
  */
 const runDocumentVisionAgent = async ({
   imageBuffer,
@@ -16,56 +15,43 @@ const runDocumentVisionAgent = async ({
 }) => {
   const startedAt = Date.now();
   let extraccion = { cedula: '', nombre: '' };
-  let modeloUsado = env.ai.model;
-  let origenVision = 'multimodal_llm';
+  let modeloUsado = 'nexaflow-vision-fallback-v1';
+  let proveedorUsado = 'local';
+  let origenVision = 'respaldo_ocr_local';
+  let bitacoraId = null;
 
-  if (env.ai.apiKey) {
+  if (hasAnyAiProvider()) {
     try {
-      const client = getOpenAIClient();
       const base64Image = imageBuffer.toString('base64');
-      const dataUrl = `data:${mimeType};base64,${base64Image}`;
-
-      const completion = await client.chat.completions.create({
-        model: env.ai.model,
+      const aiRes = await runAgent({
+        id_usuario: usuarioId,
+        nombre_agente: 'documentVisionAgent',
+        proveedorPreferido: 'gemini',
+        systemPrompt:
+          'Eres un especialista en OCR y documentos tributarios de Costa Rica. Extrae el número de cédula física, jurídica o DIMEX (solo dígitos, 9 a 12 caracteres) y el nombre completo o razón social visible en la imagen. Devuelve ÚNICAMENTE JSON válido: { "cedula": string, "nombre": string }.',
+        userPrompt:
+          'Extrae la cédula (solo dígitos) y el nombre o razón social de este documento costarricense en JSON.',
+        imageBase64: base64Image,
+        imageMimeType: mimeType,
+        jsonMode: true,
         temperature: 0.1,
-        messages: [
-          {
-            role: 'system',
-            content:
-              'Eres un especialista en OCR y documentos tributarios de Costa Rica. Extrae el número de cédula física, jurídica o DIMEX (solo dígitos, 9 a 12 caracteres) y el nombre completo o razón social visible en la imagen. Devuelve ÚNICAMENTE JSON válido: { "cedula": string, "nombre": string }.',
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'Extrae la cédula (solo dígitos) y el nombre/razón social de este documento costarricense en formato JSON.',
-              },
-              {
-                type: 'image_url',
-                image_url: { url: dataUrl },
-              },
-            ],
-          },
-        ],
+        inputPayload: { fileName, mimeType, bytes: imageBuffer.length },
       });
 
-      const raw = completion.choices?.[0]?.message?.content || '{}';
-      const parsed = parseJsonResponse(raw);
       extraccion = {
-        cedula: String(parsed.cedula || '').replace(/\D/g, ''),
-        nombre: String(parsed.nombre || '').trim(),
+        cedula: String(aiRes.resultado?.cedula || '').replace(/\D/g, ''),
+        nombre: String(aiRes.resultado?.nombre || '').trim(),
       };
+      modeloUsado = aiRes.modelo;
+      proveedorUsado = aiRes.proveedor;
+      origenVision = 'multimodal_llm';
+      bitacoraId = aiRes.bitacoraId;
     } catch (_) {
       origenVision = 'respaldo_ocr_local';
-      modeloUsado = 'nexaflow-vision-fallback-v1';
     }
-  } else {
-    origenVision = 'respaldo_ocr_local';
-    modeloUsado = 'nexaflow-vision-fallback-v1';
   }
 
-  // Si no se extrajo cédula vía LLM (o no hay API key), intentar extraer dígitos del nombre de archivo o usar cédula válida de ejemplo
+  // Respaldo OCR si no hubo proveedor multimodal disponible
   if (!extraccion.cedula || extraccion.cedula.length < 9) {
     const digitsInName = String(fileName || '').replace(/\D/g, '');
     extraccion = {
@@ -74,7 +60,6 @@ const runDocumentVisionAgent = async ({
     };
   }
 
-  // Encadenar consulta real al Ministerio de Hacienda CR
   let contribuyenteHacienda = null;
   let errorHacienda = null;
   try {
@@ -88,28 +73,31 @@ const runDocumentVisionAgent = async ({
 
   const latenciaMs = Date.now() - startedAt;
 
-  let auditLog = null;
-  try {
-    auditLog = await aiAuditModel.logUsage({
-      usuarioId,
-      agente: 'documentVisionAgent',
-      modelo: modeloUsado,
-      promptResumen: `Escaneo de documento (${fileName}) -> cédula ${extraccion.cedula}`,
-      entrada: { fileName, mimeType, bytes: imageBuffer.length },
-      salida: { extraccion, contribuyenteEncontrado: Boolean(contribuyenteHacienda) },
-      latenciaMs,
-      estado: 'exito',
-    });
-  } catch (_) {
-    // Silenciar fallo secundario de bitácora
+  if (!bitacoraId) {
+    try {
+      const log = await aiAuditModel.logUsage({
+        usuarioId,
+        agente: 'documentVisionAgent',
+        modelo: modeloUsado,
+        promptResumen: `Escaneo de documento (${fileName}) -> cédula ${extraccion.cedula}`,
+        entrada: { fileName, mimeType, bytes: imageBuffer.length },
+        salida: { extraccion, contribuyenteEncontrado: Boolean(contribuyenteHacienda) },
+        latenciaMs,
+        estado: 'exito',
+      });
+      bitacoraId = log ? log.id : null;
+    } catch (_) {
+      // Silenciar fallo secundario
+    }
   }
 
   return {
     agente: 'documentVisionAgent',
+    proveedor: proveedorUsado,
     modelo: modeloUsado,
     origenVision,
     latenciaMs,
-    bitacoraId: auditLog ? auditLog.id : null,
+    bitacoraId,
     extraccion,
     contribuyenteHacienda,
     ...(errorHacienda ? { advertenciaHacienda: errorHacienda } : {}),

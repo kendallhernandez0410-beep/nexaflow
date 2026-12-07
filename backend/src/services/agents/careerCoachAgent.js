@@ -1,4 +1,4 @@
-const { executeAgent } = require('./aiClient');
+const { runAgent } = require('../aiClient');
 
 /**
  * Agente 5: careerCoachAgent
@@ -29,14 +29,15 @@ Habilidades declaradas: ${Array.isArray(habilidadesActuales) ? habilidadesActual
 CV actual:
 ${cvTexto}`;
 
-  return executeAgent({
-    agentName: 'careerCoachAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'careerCoachAgent',
+    proveedorPreferido: 'openrouter',
     systemPrompt,
     userPrompt,
-    inputPayload: { objetivoProfesional, cvLongitud: cvTexto.length },
-    expectJson: true,
+    jsonMode: true,
     temperature: 0.4,
+    inputPayload: { objetivoProfesional, cvLongitud: cvTexto.length },
   });
 };
 

@@ -1,4 +1,4 @@
-const { executeAgent } = require('./aiClient');
+const { runAgent } = require('../aiClient');
 
 /**
  * Agente 2: jobWriterAgent
@@ -32,14 +32,15 @@ Rango salarial: ${rangoSalarial || 'Competitivo según experiencia'}
 Requisitos básicos:
 ${Array.isArray(requisitosBasicos) ? requisitosBasicos.join(', ') : requisitosBasicos}`;
 
-  return executeAgent({
-    agentName: 'jobWriterAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'jobWriterAgent',
+    proveedorPreferido: 'gemini',
     systemPrompt,
     userPrompt,
-    inputPayload: { puesto, modalidad, ubicacion, rangoSalarial, requisitosBasicos },
-    expectJson: true,
+    jsonMode: true,
     temperature: 0.5,
+    inputPayload: { puesto, modalidad, ubicacion, rangoSalarial, requisitosBasicos },
   });
 };
 

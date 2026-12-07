@@ -1,4 +1,4 @@
-const { executeAgent } = require('./aiClient');
+const { runAgent } = require('../aiClient');
 
 /**
  * Agente 1: cvAnalyzerAgent
@@ -23,14 +23,15 @@ ${vacanteRequisitos}
 Texto del CV del candidato:
 ${cvTexto}`;
 
-  return executeAgent({
-    agentName: 'cvAnalyzerAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'cvAnalyzerAgent',
+    proveedorPreferido: 'groq',
     systemPrompt,
     userPrompt,
-    inputPayload: { vacanteTitulo, vacanteRequisitos, cvLongitud: cvTexto.length },
-    expectJson: true,
+    jsonMode: true,
     temperature: 0.2,
+    inputPayload: { vacanteTitulo, vacanteRequisitos, cvLongitud: cvTexto.length },
   });
 };
 

@@ -1,6 +1,5 @@
-const env = require('../../config/env');
 const aiAuditModel = require('../../models/aiAuditModel');
-const { executeAgent } = require('./aiClient');
+const { runAgent, hasAnyAiProvider } = require('../aiClient');
 
 const VOICE_QUESTION_BANK = [
   '¿Cómo estructurarías la autenticación y el control de permisos por rol en una aplicación crítica para el puesto?',
@@ -72,7 +71,7 @@ const runInterviewSimulatorAgent = async ({
   const answerText = respuestaTranscrita || respuestaPreviaCandidato;
 
   // Respaldo inteligente en modo voz si no hay API Key configurada (siempre registra bitácora)
-  if (modoVoz && !env.ai.apiKey) {
+  if (modoVoz && !hasAnyAiProvider()) {
     const startedAt = Date.now();
     const resultado = buildVoiceFallback({
       puesto,
@@ -140,11 +139,14 @@ ${historySummary}
 
 Respuesta transcrita del candidato: ${answerText || 'El candidato está iniciando la entrevista, formula la primera pregunta.'}`;
 
-  return executeAgent({
-    agentName: 'interviewSimulatorAgent',
-    usuarioId,
+  return runAgent({
+    id_usuario: usuarioId,
+    nombre_agente: 'interviewSimulatorAgent',
+    proveedorPreferido: 'groq',
     systemPrompt,
     userPrompt,
+    jsonMode: true,
+    temperature: 0.45,
     inputPayload: {
       puesto,
       nivel,
@@ -152,8 +154,6 @@ Respuesta transcrita del candidato: ${answerText || 'El candidato está iniciand
       turnosHistorial: Array.isArray(historialEntrevista) ? historialEntrevista.length : 0,
       tieneRespuestaPrevia: Boolean(answerText),
     },
-    expectJson: true,
-    temperature: 0.45,
   });
 };
 

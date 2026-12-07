@@ -14,7 +14,7 @@ jest.mock('../src/models/aiAuditModel');
 
 const env = require('../src/config/env');
 const aiAuditModel = require('../src/models/aiAuditModel');
-const { resetClientCache } = require('../src/services/agents/aiClient');
+const { resetClientCache, runAgent } = require('../src/services/aiClient');
 const agents = require('../src/services/agents');
 
 const mockCompletionJson = (payload) => {
@@ -252,8 +252,50 @@ describe('Los 8 Agentes de IA (OpenAI SDK + bitacora_agentes_ia)', () => {
       expect.objectContaining({
         agente: 'complianceAuditorAgent',
         estado: 'error',
-        errorMensaje: 'Rate limit exceeded',
+        errorMensaje: expect.stringContaining('Rate limit exceeded'),
       })
     );
+  });
+
+  it('Failover 429: debe cambiar automáticamente de Gemini (429) a OpenRouter y registrar el proveedor ganador', async () => {
+    const prevGemini = env.ai.geminiApiKey;
+    const prevOpenRouter = env.ai.openrouterApiKey;
+    env.ai.geminiApiKey = 'test-gemini-key';
+    env.ai.openrouterApiKey = 'test-openrouter-key';
+    resetClientCache();
+
+    const rateLimitErr = new Error('Quota exceeded');
+    rateLimitErr.status = 429;
+
+    mockCreateCompletion
+      .mockRejectedValueOnce(rateLimitErr)
+      .mockResolvedValueOnce({
+        choices: [{ message: { content: JSON.stringify({ ok: true, fuente: 'openrouter' }) } }],
+        usage: { prompt_tokens: 50, completion_tokens: 40, total_tokens: 90 },
+      });
+    aiAuditModel.logUsage.mockResolvedValueOnce({ id: 'log-failover-1' });
+
+    const res = await runAgent({
+      id_usuario: 2,
+      nombre_agente: 'jobWriterAgent',
+      proveedorPreferido: 'gemini',
+      systemPrompt: 'Devuelve JSON',
+      userPrompt: 'Prueba failover 429',
+      jsonMode: true,
+    });
+
+    expect(res.proveedor).toBe('openrouter');
+    expect(res.modelo).toBe('openrouter:openrouter/free');
+    expect(res.resultado.ok).toBe(true);
+    expect(aiAuditModel.logUsage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        agente: 'jobWriterAgent',
+        modelo: 'openrouter:openrouter/free',
+        estado: 'exito',
+      })
+    );
+
+    env.ai.geminiApiKey = prevGemini;
+    env.ai.openrouterApiKey = prevOpenRouter;
   });
 });
