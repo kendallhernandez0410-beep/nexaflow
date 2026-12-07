@@ -1,4 +1,4 @@
-const { randomUUID } = require('crypto');
+const { randomUUID, randomBytes } = require('crypto');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
@@ -6,6 +6,8 @@ const env = require('../config/env');
 const userModel = require('../models/userModel');
 const legalAuditModel = require('../models/legalAuditModel');
 const tokenRevocationModel = require('../models/tokenRevocationModel');
+const passwordResetModel = require('../models/passwordResetModel');
+const mailService = require('./mailService');
 const { AppError } = require('../middlewares/errorHandler');
 
 const ALLOWED_ROLES = ['candidato', 'reclutador', 'admin'];
@@ -260,44 +262,108 @@ const authService = {
       );
     }
 
-    return db.withTransaction(async (client) => {
-      const accion =
-        normalizedMode === 'eliminar'
-          ? 'ARCO_ELIMINACION_DEFINITIVA'
-          : 'ARCO_ANONIMIZACION';
+      const resultadoTransaccion = await db.withTransaction(async (client) => {
+        const accion =
+          normalizedMode === 'eliminar'
+            ? 'ARCO_ELIMINACION_DEFINITIVA'
+            : 'ARCO_ANONIMIZACION';
 
-      const auditEntry = await legalAuditModel.record(
-        {
-          usuarioId: normalizedMode === 'eliminar' ? null : usuarioId,
-          accion,
-          leyReferencia: 'Ley N.º 8968 - Derechos ARCO (Cancelación)',
-          versionPolitica: env.legal.privacyPolicyVersion,
-          ipOrigen,
-          userAgent,
-          detalles: {
-            usuario_id_referencia: usuarioId,
-            modo: normalizedMode,
-            motivo,
-            ejecutado_en: new Date().toISOString(),
+        const auditEntry = await legalAuditModel.record(
+          {
+            usuarioId: normalizedMode === 'eliminar' ? null : usuarioId,
+            accion,
+            leyReferencia: 'Ley N.º 8968 - Derechos ARCO (Cancelación)',
+            versionPolitica: env.legal.privacyPolicyVersion,
+            ipOrigen,
+            userAgent,
+            detalles: {
+              usuario_id_referencia: usuarioId,
+              modo: normalizedMode,
+              motivo,
+              ejecutado_en: new Date().toISOString(),
+            },
           },
-        },
-        client
-      );
+          client
+        );
 
-      let resultado;
-      if (normalizedMode === 'eliminar') {
-        resultado = await userModel.hardDeleteAccount(usuarioId, client);
-      } else {
-        resultado = await userModel.anonymizeAccount(usuarioId, client);
-      }
+        let resultado;
+        if (normalizedMode === 'eliminar') {
+          resultado = await userModel.hardDeleteAccount(usuarioId, client);
+        } else {
+          resultado = await userModel.anonymizeAccount(usuarioId, client);
+        }
+
+        return {
+          modo: normalizedMode,
+          usuarioId,
+          resultado,
+          auditoriaLegal: auditEntry,
+        };
+      });
+
+      const notificacionCorreo = await mailService.sendArcoDeletionNotice({
+        to: existing.correo,
+        nombre: existing.nombre_completo,
+        modo: normalizedMode,
+        auditoriaId: resultadoTransaccion.auditoriaLegal?.id,
+      });
 
       return {
-        modo: normalizedMode,
-        usuarioId,
-        resultado,
-        auditoriaLegal: auditEntry,
+        ...resultadoTransaccion,
+        notificacionCorreo,
       };
+    },
+
+  /**
+   * Solicitud de recuperación de contraseña por correo SMTP.
+   * Nunca revela si el correo existe ni devuelve el token en la respuesta HTTP.
+   */
+  async requestPasswordReset({ correo }) {
+    const user = await userModel.findByEmail(correo);
+    if (!user || user.estado !== 'activo') {
+      return {
+        procesado: true,
+        notificacionCorreo: { enviado: false, motivo: 'SILENT_RESPONSE' },
+      };
+    }
+
+    const rawToken = randomBytes(32).toString('hex');
+    await passwordResetModel.createToken({
+      usuarioId: user.id,
+      rawToken,
+      expiresInMinutes: 30,
     });
+
+    const notificacionCorreo = await mailService.sendPasswordResetEmail({
+      to: user.correo,
+      nombre: user.nombre_completo,
+      resetToken: rawToken,
+    });
+
+    return {
+      procesado: true,
+      notificacionCorreo,
+    };
+  },
+
+  /**
+   * Restablecimiento de contraseña validando token SHA-256 no expirado y de un solo uso.
+   */
+  async resetPassword({ token, newPassword }) {
+    const record = await passwordResetModel.findValidToken(token);
+    if (!record) {
+      throw new AppError(
+        'El enlace o código de recuperación es inválido o ya expiró.',
+        400,
+        'INVALID_OR_EXPIRED_RESET_TOKEN'
+      );
+    }
+
+    const newHash = await bcrypt.hash(newPassword, env.auth.bcryptSaltRounds);
+    await userModel.updatePasswordHash(record.id_usuario, newHash);
+    await passwordResetModel.markAsUsed(record.id_token);
+
+    return { restablecida: true };
   },
 };
 

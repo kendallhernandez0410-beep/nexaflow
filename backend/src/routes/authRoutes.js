@@ -63,6 +63,28 @@ router.post(
 router.get('/me', authMiddleware, authController.getProfile);
 router.post('/logout', authMiddleware, authController.logout);
 
+// Recuperación segura de contraseña por correo SMTP (rate-limited, sin revelar si el correo existe)
+router.post(
+  '/forgot-password',
+  authLimiter,
+  validateMiddleware([
+    body('correo').isEmail().withMessage('Debe proporcionar un correo electrónico válido.'),
+  ]),
+  authController.forgotPassword
+);
+
+router.post(
+  '/reset-password',
+  authLimiter,
+  validateMiddleware([
+    body('token').trim().isLength({ min: 16 }).withMessage('Token de recuperación inválido.'),
+    body('newPassword')
+      .isLength({ min: 8 })
+      .withMessage('La nueva contraseña debe tener al menos 8 caracteres.'),
+  ]),
+  authController.resetPassword
+);
+
 // Derechos ARCO (Ley N.º 8968)
 router.get('/arco/export', authMiddleware, authController.exportArcoData);
 

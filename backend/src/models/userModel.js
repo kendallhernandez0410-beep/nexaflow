@@ -73,6 +73,13 @@ const userModel = {
     return rows[0] || null;
   },
 
+  async updatePasswordHash(id, passwordHash, client) {
+    await getExecutor(client).query(
+      'UPDATE usuarios SET hash_clave = ? WHERE id_usuario = ?',
+      [passwordHash, id]
+    );
+  },
+
   async create(
     {
       nombreCompleto,

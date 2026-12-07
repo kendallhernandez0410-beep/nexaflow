@@ -567,7 +567,7 @@ const AppDataContext = createContext<AppDataContextValue | undefined>(undefined)
 
 export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, token } = useAuth();
-  const isLiveApiSession = Boolean(token && !token.startsWith('demo-jwt-'));
+  const isLiveApiSession = Boolean(token);
 
   const [jobs, setJobs] = useState<JobVacancy[]>(INITIAL_JOBS);
   const [savedJobIds, setSavedJobIds] = useState<string[]>(['vac-1', 'vac-3']);

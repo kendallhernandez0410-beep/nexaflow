@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight, Sparkles, CheckCircle2, KeyRound, X } from 'lucide-react';
+import axiosClient from '../../api/axiosClient';
 import BrandLogo from '../../components/BrandLogo';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
@@ -15,8 +16,61 @@ const LoginPage: React.FC = () => {
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [aceptoLegal, setAceptoLegal] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [legalModal, setLegalModal] = useState<LegalTabType | null>(null);
   const [loadedProfileLabel, setLoadedProfileLabel] = useState<string | null>(null);
+  const [recoveryOpen, setRecoveryOpen] = useState(false);
+  const [recoveryStep, setRecoveryStep] = useState<'request' | 'reset'>('request');
+  const [recoveryEmail, setRecoveryEmail] = useState('');
+  const [resetToken, setResetToken] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [recoveryLoading, setRecoveryLoading] = useState(false);
+
+  useEffect(() => {
+    const tokenFromUrl = searchParams.get('resetToken');
+    if (tokenFromUrl) {
+      setResetToken(tokenFromUrl);
+      setRecoveryStep('reset');
+      setRecoveryOpen(true);
+    }
+  }, [searchParams]);
+
+  const handleRequestReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoveryLoading(true);
+    try {
+      const { data } = await axiosClient.post('/auth/forgot-password', { correo: recoveryEmail });
+      toast.info(
+        'Solicitud procesada',
+        data.mensaje || 'Si el correo existe, enviamos las instrucciones de recuperación.'
+      );
+      setRecoveryStep('reset');
+    } catch {
+      toast.error('Error al solicitar recuperación', 'Verifica el correo e intenta nuevamente.');
+    } finally {
+      setRecoveryLoading(false);
+    }
+  };
+
+  const handleConfirmReset = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setRecoveryLoading(true);
+    try {
+      const { data } = await axiosClient.post('/auth/reset-password', {
+        token: resetToken,
+        newPassword,
+      });
+      toast.success('Contraseña actualizada', data.mensaje || 'Ya puedes iniciar sesión.');
+      setRecoveryOpen(false);
+      setResetToken('');
+      setNewPassword('');
+      setSearchParams({});
+    } catch {
+      toast.error('No se pudo restablecer', 'Verifica que el código sea válido y no haya expirado.');
+    } finally {
+      setRecoveryLoading(false);
+    }
+  };
 
   const autofillDemoAccount = (
     targetPortal: PortalType,
@@ -65,7 +119,7 @@ const LoginPage: React.FC = () => {
             Conectamos talento, impulsamos futuro.
           </h1>
           <p className="max-w-md text-sm leading-relaxed text-indigo-100/80">
-            Plataforma inteligente de atracción y selección de talento con 8 agentes de IA,
+            Plataforma inteligente de atracción y selección de talento con 10 agentes de IA,
             derechos ARCO integrados y conexión en vivo con BCCR y Ministerio de Hacienda.
           </p>
         </div>
@@ -193,6 +247,20 @@ const LoginPage: React.FC = () => {
               {isLoading ? 'Verificando credenciales...' : 'Iniciar sesión'}
               <ArrowRight className="h-4 w-4" />
             </button>
+
+            <div className="text-right">
+              <button
+                type="button"
+                onClick={() => {
+                  setRecoveryEmail(correo);
+                  setRecoveryStep('request');
+                  setRecoveryOpen(true);
+                }}
+                className="text-xs font-semibold text-nexa-primary hover:text-nexa-glow"
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+            </div>
           </form>
 
           {/* Entorno de Pruebas — Autocompletar credenciales reales del seed */}
@@ -268,6 +336,88 @@ const LoginPage: React.FC = () => {
         initialTab={legalModal || 'privacy'}
         onClose={() => setLegalModal(null)}
       />
+
+      {recoveryOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-indigo-100 bg-white p-6 shadow-2xl">
+            <div className="mb-4 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-nexa-deep">
+                <KeyRound className="h-5 w-5 text-nexa-primary" />
+                <h3 className="text-base font-extrabold">Recuperar contraseña</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setRecoveryOpen(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {recoveryStep === 'request' ? (
+              <form onSubmit={handleRequestReset} className="space-y-4">
+                <p className="text-xs text-slate-600">
+                  Ingresa tu correo registrado. Te enviaremos un enlace seguro con vigencia de 30 minutos.
+                </p>
+                <input
+                  type="email"
+                  required
+                  value={recoveryEmail}
+                  onChange={(e) => setRecoveryEmail(e.target.value)}
+                  placeholder="tu.correo@ejemplo.cr"
+                  className="input-field"
+                />
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setRecoveryStep('reset')}
+                    className="btn-secondary flex-1 text-xs"
+                  >
+                    Ya tengo código
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={recoveryLoading}
+                    className="btn-primary flex-1 text-xs"
+                  >
+                    {recoveryLoading ? 'Enviando...' : 'Enviar enlace'}
+                  </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleConfirmReset} className="space-y-3">
+                <p className="text-xs text-slate-600">
+                  Ingresa el código recibido por correo y define tu nueva contraseña (mínimo 8 caracteres).
+                </p>
+                <input
+                  type="text"
+                  required
+                  value={resetToken}
+                  onChange={(e) => setResetToken(e.target.value)}
+                  placeholder="Código de recuperación"
+                  className="input-field font-mono text-xs"
+                />
+                <input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="Nueva contraseña (mín. 8 caracteres)"
+                  className="input-field"
+                />
+                <button
+                  type="submit"
+                  disabled={recoveryLoading}
+                  className="btn-primary w-full text-xs"
+                >
+                  {recoveryLoading ? 'Actualizando...' : 'Restablecer contraseña'}
+                </button>
+              </form>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

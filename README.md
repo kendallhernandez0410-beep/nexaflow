@@ -2,7 +2,7 @@
 
 > **"Conectamos talento, impulsamos futuro."**
 
-Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada para el mercado laboral costarricense. Combina arquitectura por capas en **Node.js + Express**, interfaz moderna en **React + TypeScript + Tailwind CSS**, base de datos normalizada en **MySQL 8.0 (3FN)**, control de acceso basado en roles (**RBAC**), **8 agentes de Inteligencia Artificial**, integraciones en vivo con el **Banco Central de Costa Rica (BCCR)** y el **Ministerio de Hacienda**, automatizaciones con **n8n** y gobernanza de datos personales bajo la **Ley N.º 8968 de Costa Rica**.
+Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada para el mercado laboral costarricense. Combina arquitectura por capas en **Node.js + Express**, interfaz moderna en **React + TypeScript + Tailwind CSS**, base de datos normalizada en **MySQL 8.0 (3FN)**, control de acceso basado en roles (**RBAC**), **10 agentes de Inteligencia Artificial (incluyendo voz, visión documental y diseño de banners)**, integraciones en vivo con el **Banco Central de Costa Rica (BCCR)** y el **Ministerio de Hacienda**, automatizaciones con **n8n**, correo SMTP transaccional y gobernanza de datos personales bajo la **Ley N.º 8968 de Costa Rica**.
 
 ---
 
@@ -12,11 +12,11 @@ Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada 
 |---|---|
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS (Libro de Marca: `#1E1B4B`, `#4338CA`, `#818CF8`, `#EEF2FF`, `#0F172A`), React Router v6, Context API, Axios con interceptores JWT, Lucide Icons |
 | **Backend** | Node.js, Express (arquitectura por capas: `config`, `models`, `middlewares`, `services`, `controllers`, `routes`), `pdf-parse` + `multer` (lectura real de CVs en PDF) |
-| **Base de Datos** | MySQL 8.0+ (`mysql2/promise`, motor `InnoDB`, `utf8mb4_unicode_ci`), esquema normalizado en Tercera Forma Normal (3FN) con 14 tablas y consultas SQL parametrizadas |
-| **Seguridad y Cumplimiento** | JWT con expiración automática, `bcrypt` (12 rondas), RBAC en servidor (`candidato`, `reclutador`, `admin`), `helmet`, `express-rate-limit` (`authLimiter` y `aiLimiter`), Ley N.º 8968 y Derechos ARCO |
-| **Inteligencia Artificial** | OpenAI SDK compatible con OpenRouter / Google Gemini, 8 agentes especializados con trazabilidad en `bitacora_agentes_ia` |
-| **Integraciones y Automatización** | API Web Service BCCR (compra/venta CRC/USD con caché resiliente en MySQL `cache_db`), API Pública Ministerio de Hacienda CR, 3 workflows exportados en **n8n** |
-| **Pruebas Unitarias** | Jest + Supertest (6 suites, 32 pruebas unitarias automatizadas) |
+| **Base de Datos** | MySQL 8.0+ (`mysql2/promise`, motor `InnoDB`, `utf8mb4_unicode_ci`), esquema normalizado en Tercera Forma Normal (3FN) con **16 tablas** y consultas SQL parametrizadas |
+| **Seguridad y Cumplimiento** | JWT con revocación real en BD (`tokens_revocados`), revalidación viva de rol/estado, `bcrypt` (12 rondas), recuperación de clave con tokens SHA-256 por SMTP, RBAC en servidor, `helmet`, `express-rate-limit` (`authLimiter` y `aiLimiter`), `maskPii` en prompts IA, Ley N.º 8968 y Derechos ARCO |
+| **Inteligencia Artificial** | OpenAI SDK con failover automático entre **Google AI Studio (Gemini/Gemma)**, **OpenRouter** y **Groq Cloud**, **10 agentes especializados** con trazabilidad en `bitacora_agentes_ia` |
+| **Integraciones y Automatización** | API Web Service BCCR (compra/venta CRC/USD con caché resiliente en MySQL `cache_db`), 4 endpoints públicos del Ministerio de Hacienda CR, 3 workflows exportados en **n8n** (*fail-closed*) |
+| **Pruebas Unitarias** | Jest + Supertest (**8 suites, 46+ pruebas unitarias automatizadas**) |
 
 ---
 
@@ -63,7 +63,11 @@ Nexaflow/
 │   ├── WF-01-procesamiento-cv-ia.json
 │   ├── WF-02-notificaciones-kanban.json
 │   └── WF-03-bccr-y-auditoria-ley8968.json
-└── docs/                             # Documentación adicional y entregables del programa FWD CR
+└── docs/                             # Documentación formal del proyecto FWD Costa Rica
+    ├── Anteproyecto-y-Cronograma.md  # Portada, objetivos, RF, RNF, HU, pantallas y cronograma
+    ├── DER-y-Diccionario-de-Datos.md # Diagrama ER (Mermaid) y diccionario de las 16 tablas 3FN
+    ├── Agentes-IA-y-APIs-Externas.md # Ficha técnica de los 10 agentes IA, BCCR y Hacienda CR
+    └── Libro-de-Marca-NexaFlow.md    # Concepto, logos, paleta HEX/RGB/CMYK, tipografía y usos
 ```
 
 ---
@@ -137,10 +141,16 @@ Abre en tu navegador `http://localhost:5173/ingresar`.
 | `DB_NAME` | Nombre de la base de datos (`nexaflow`). |
 | `JWT_SECRET` | Clave secreta criptográfica para firmar y verificar tokens JWT. |
 | `JWT_EXPIRES_IN` | Tiempo de expiración de la sesión JWT (ej. `8h`). |
-| `OPENROUTER_API_KEY` | Llave de API de OpenRouter (o proveedor compatible OpenAI/Gemini) para los 8 agentes de IA. |
+| `GEMINI_API_KEY` | Llave gratuita de Google AI Studio (Gemma / Gemini Visión) para failover de IA. |
+| `OPENROUTER_API_KEY` | Llave de API de OpenRouter (`openrouter/free`) para los 10 agentes de IA. |
+| `GROQ_API_KEY` | Llave gratuita de Groq Cloud (`llama-3.3-70b-versatile`) para failover de IA. |
 | `BCCR_TOKEN` | Token de suscripción para el Web Service de Indicadores Económicos del BCCR. |
 | `BCCR_EMAIL` | Correo electrónico registrado ante el BCCR para consultas del tipo de cambio. |
 | `N8N_WEBHOOK_BASE_URL` | URL base del servidor n8n para disparar webhooks salientes de automatización. |
+| `N8N_WEBHOOK_SECRET` | Secreto obligatorio (*fail-closed*) para autenticar webhooks entrantes/salientes de n8n. |
+| `SMTP_HOST` / `SMTP_PORT` | Host y puerto del servidor SMTP para recuperación de contraseña y avisos ARCO. |
+| `SMTP_USER` / `SMTP_PASS` | Credenciales SMTP y remitente (`SMTP_FROM`) para correos transaccionales reales. |
+| `FRONTEND_URL` | URL pública del frontend usada para construir enlaces de recuperación de contraseña. |
 
 > Nunca subas archivos `.env` con credenciales reales al repositorio. Usa siempre `.env.example` como plantilla.
 
@@ -154,13 +164,15 @@ Ejecuta la suite completa con un único comando:
 cd backend && npm test
 ```
 
-**Módulos cubiertos (6 suites — 32 pruebas unitarias):**
-- `tests/authMiddleware.test.js`: rechazo por token ausente, inválido o expirado (`401`) e inyección correcta de `req.user`.
+**Módulos cubiertos (8 suites):**
+- `tests/authMiddleware.test.js`: token ausente/inválido/expirado/revocado (`401`), cuenta suspendida (`403`) y revalidación viva en BD.
 - `tests/roleMiddleware.test.js`: validación de permisos RBAC en servidor (`401` / `403` / acceso autorizado).
 - `tests/validateMiddleware.test.js`: validación de inputs con `express-validator` y respuestas estructuradas `422`.
 - `tests/authController.test.js`: registro con consentimiento obligatorio Ley N.º 8968, login dual por portal, exportación ARCO JSON y anonimización/eliminación de cuenta.
-- `tests/externalApis.test.js`: mocks de BCCR (XML real, fallback resiliente `cache_db` en MySQL y fallback `.env`), Ministerio de Hacienda CR (cédula válida, formato inválido, `404`) y webhooks entrantes/salientes de n8n.
-- `tests/aiAgents.test.js`: mocks del SDK de OpenAI/OpenRouter para los 8 agentes de IA y verificación de registro en `bitacora_agentes_ia` (tanto en éxito como en error).
+- `tests/externalApis.test.js`: mocks de BCCR (XML real, fallback resiliente `cache_db` en MySQL y fallback `.env`), Ministerio de Hacienda CR y webhooks n8n (*fail-closed*).
+- `tests/haciendaService.test.js`: pruebas unitarias de los 4 endpoints públicos de Hacienda CR.
+- `tests/aiAgents.test.js`: mocks multi-proveedor para los agentes de IA y verificación de registro en `bitacora_agentes_ia`.
+- `tests/mailService.test.js`: pruebas de envío SMTP real (mock Nodemailer), comportamiento honesto sin SMTP y enlaces de recuperación/ARCO.
 
 ---
 

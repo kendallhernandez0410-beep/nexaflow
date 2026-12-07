@@ -49,8 +49,8 @@ if (env.nodeEnv !== 'test') {
   app.use(morgan('dev'));
 }
 
-// Archivos estáticos de CVs en PDF de prueba
-app.use('/uploads', express.static(path.resolve(__dirname, '../uploads')));
+// Nota de seguridad: los CVs PDF NO se exponen como estáticos públicos en /uploads;
+// se sirven únicamente vía GET /api/candidatos/:id_postulacion/cv (autenticado por rol).
 
 // Ruta raíz informativa
 app.get('/', (req, res) => {

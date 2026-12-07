@@ -307,3 +307,22 @@ CREATE TABLE tokens_revocados (
     ON UPDATE CASCADE
     ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 16. tokens_recuperacion (restablecimiento seguro de contraseña por correo SMTP)
+-- ----------------------------------------------------------------------------
+CREATE TABLE tokens_recuperacion (
+  id_token INT AUTO_INCREMENT PRIMARY KEY,
+  id_usuario INT NOT NULL,
+  token_hash CHAR(64) NOT NULL,
+  expira_en DATETIME NOT NULL,
+  usado TINYINT(1) NOT NULL DEFAULT 0,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY uq_tokens_recuperacion_hash (token_hash),
+  INDEX idx_tokens_recuperacion_usuario (id_usuario),
+  INDEX idx_tokens_recuperacion_expira (expira_en),
+  CONSTRAINT fk_tokens_recuperacion_usuario
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

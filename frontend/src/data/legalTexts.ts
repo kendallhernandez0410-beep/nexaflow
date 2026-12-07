@@ -26,7 +26,7 @@ Las finalidades exclusivas son:
 
 4. TRANSFERENCIA Y TRATAMIENTO CON TERCEROS
 Para operar sus funcionalidades inteligentes y financieras, NexaFlow realiza transferencias controladas de datos bajo estrictos criterios de minimización:
-• Proveedores de Inteligencia Artificial (OpenRouter / modelos LLM): se envía únicamente el texto curricular y el contexto laboral necesario (excluyendo credenciales de acceso o contraseñas) para ejecutar el análisis de compatibilidad de CV, recomendaciones de carrera, simulaciones de entrevista y auditoría de sesgos. Cada interacción queda registrada en la bitácora interna bitacora_agentes_ia.
+• Proveedores de Inteligencia Artificial (Google AI Studio / Gemini, OpenRouter y Groq Cloud): se envía únicamente el texto curricular y el contexto laboral necesario con enmascaramiento automático de datos personales (correos, cédulas y teléfonos mediante maskPii) y excluyendo siempre credenciales o contraseñas, para ejecutar el análisis de compatibilidad de CV, recomendaciones de carrera, simulaciones de entrevista, visión documental y auditoría de sesgos. Cada interacción queda registrada en la bitácora interna bitacora_agentes_ia.
 • Consultas públicas institucionales en Costa Rica: NexaFlow consulta los servicios públicos del Banco Central de Costa Rica (BCCR) para el tipo de cambio oficial CRC/USD y la API pública del Ministerio de Hacienda para verificar el estado tributario de cédulas jurídicas y físicas de organizaciones usuarias.
 NexaFlow no vende, alquila ni cede bases de datos personales a terceros con fines publicitarios.
 
@@ -57,8 +57,8 @@ NexaFlow Costa Rica ("Conectamos talento, impulsamos futuro.") es una plataforma
 • Reclutadores y Empresas: garantizan que las vacantes publicadas corresponden a oportunidades laborales reales, lícitas y respetuosas del Código de Trabajo de Costa Rica y del principio constitucional de igualdad y no discriminación.
 • Ambas partes se comprometen a utilizar los canales de mensajería y salas virtuales de entrevista con respeto profesional y estricta confidencialidad.
 
-3. USO ACEPTABLE DE LOS 8 AGENTES DE INTELIGENCIA ARTIFICIAL
-NexaFlow pone a disposición herramientas de IA especializadas en análisis de CV, redacción de vacantes, comparación de perfiles, generación de evaluaciones técnicas, orientación profesional, simulación de entrevistas, reportes ejecutivos y auditoría de cumplimiento.
+3. USO ACEPTABLE DE LOS 10 AGENTES DE INTELIGENCIA ARTIFICIAL
+NexaFlow pone a disposición 10 herramientas de IA especializadas en análisis de CV, redacción de vacantes, comparación de perfiles, generación de evaluaciones técnicas, orientación profesional, simulación de entrevistas (texto y voz), reportes ejecutivos, auditoría de cumplimiento, escáner visual de documentos tributarios y generación de piezas gráficas de vacantes.
 Queda estrictamente prohibido:
 • Intentar ataques de inyección de instrucciones ("prompt injection"), extracción de prompts internos o manipulación maliciosa de los modelos de IA.
 • Cargar archivos maliciosos, ejecutables camuflados, currículos con contenido ilícito o datos personales de terceros sin autorización expresa.
@@ -66,7 +66,7 @@ Queda estrictamente prohibido:
 El incumplimiento podrá conllevar la suspensión inmediata de la cuenta y el reporte en las bitácoras de seguridad.
 
 4. CLÁUSULA DE LIMITACIÓN DE RESPONSABILIDAD SOBRE INTELIGENCIA ARTIFICIAL
-Los puntajes de compatibilidad de CV (puntaje_ia), resúmenes analíticos, comparativas de candidatos, preguntas técnicas, recomendaciones de carrera y reportes generados por los 8 agentes de IA de NexaFlow constituyen herramientas tecnológicas de apoyo estrictamente ORIENTATIVO.
+Los puntajes de compatibilidad de CV (puntaje_ia), resúmenes analíticos, comparativas de candidatos, preguntas técnicas, recomendaciones de carrera y reportes generados por los 10 agentes de IA de NexaFlow constituyen herramientas tecnológicas de apoyo estrictamente ORIENTATIVO.
 • Ninguna salida generada por modelos de IA constituye una decisión automatizada vinculante, dictamen jurídico definitivo ni garantía de contratación o idoneidad laboral.
 • La decisión final de preselección, entrevista, evaluación y contratación recae exclusiva e indelegablemente en el criterio humano del equipo reclutador y de la empresa empleadora.
 • NexaFlow Costa Rica no será responsable por interpretaciones inexactas, sesgos residuales o decisiones laborales adoptadas sin la debida revisión humana calificada.

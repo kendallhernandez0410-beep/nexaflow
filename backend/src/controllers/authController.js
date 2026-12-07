@@ -171,6 +171,42 @@ const authController = {
       return next(error);
     }
   },
+
+  async forgotPassword(req, res, next) {
+    try {
+      const result = await authService.requestPasswordReset({
+        correo: req.body.correo,
+      });
+
+      return res.status(200).json({
+        ok: true,
+        mensaje:
+          'Si el correo existe en NexaFlow, se ha enviado un enlace de recuperación (válido por 30 minutos).',
+        data: {
+          enviado: Boolean(result.notificacionCorreo?.enviado),
+          motivo: result.notificacionCorreo?.motivo || null,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  async resetPassword(req, res, next) {
+    try {
+      await authService.resetPassword({
+        token: req.body.token,
+        newPassword: req.body.newPassword,
+      });
+
+      return res.status(200).json({
+        ok: true,
+        mensaje: 'Contraseña restablecida exitosamente. Ya puedes iniciar sesión.',
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
 };
 
 module.exports = authController;

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import axiosClient, { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../api/axiosClient';
-import { AuthUser, PortalType, UserRole } from '../types';
+import { AuthUser, PortalType } from '../types';
 import { useToast } from './ToastContext';
 
 interface RegisterPayload {
@@ -19,7 +19,6 @@ interface AuthContextValue {
   isAuthenticated: boolean;
   isLoading: boolean;
   login: (correo: string, password: string, tipoPortal: PortalType) => Promise<void>;
-  loginDemo: (rol: UserRole) => void;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: (silent?: boolean) => void;
   updateUserProfile: (patch: Partial<AuthUser>) => void;
@@ -39,7 +38,6 @@ const decodeJwtExp = (token: string): number | null => {
 };
 
 const isTokenExpired = (token: string): boolean => {
-  if (token.startsWith('demo-jwt-')) return false;
   const exp = decodeJwtExp(token);
   if (!exp) return false;
   return Date.now() >= exp * 1000;
@@ -81,7 +79,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = useCallback(
     (silent = false) => {
       const currentToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-      if (currentToken && !currentToken.startsWith('demo-jwt-')) {
+      if (currentToken) {
         axiosClient
           .post('/auth/logout', {}, { headers: { Authorization: `Bearer ${currentToken}` } })
           .catch(() => {});
@@ -115,7 +113,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, [navigate, toast]);
 
   useEffect(() => {
-    if (!token || token.startsWith('demo-jwt-')) return;
+    if (!token) return;
     const exp = decodeJwtExp(token);
     if (!exp) return;
 
@@ -164,46 +162,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     } finally {
       setIsLoading(false);
     }
-  };
-
-  const loginDemo = (rol: UserRole) => {
-    const demoUser: AuthUser =
-      rol === 'candidato'
-        ? {
-            id: 'demo-cand-01',
-            nombre_completo: 'Sofía Mora Jiménez',
-            correo: 'sofia.mora@nexaflow.cr',
-            rol: 'candidato',
-            titular: 'Desarrolladora Full Stack (React & Node.js)',
-            telefono: '+506 8845-2210',
-            ubicacion: 'Heredia, Costa Rica',
-            cedula: '1-1654-0892',
-            habilidades: ['React', 'TypeScript', 'Node.js', 'PostgreSQL', 'Tailwind CSS'],
-            cv_texto:
-              'Ingeniera en Sistemas con 4 años de experiencia en React, TypeScript, Node.js, Express y PostgreSQL. Lideré migración a microservicios y automatización con n8n.',
-            perfilPublico: true,
-            estado: 'activo',
-          }
-        : {
-            id: 'demo-rec-01',
-            nombre_completo: 'Kendall Hernández',
-            correo: 'kendall.hernandez@nexaflow.cr',
-            rol,
-            titular: 'Lead Talent Acquisition & People Analytics',
-            telefono: '+506 8712-4490',
-            ubicacion: 'San José, Costa Rica',
-            cedula: '1-1542-0331',
-            habilidades: ['Reclutamiento TI', 'People Analytics', 'Ley N.º 8968'],
-            perfilPublico: true,
-            estado: 'activo',
-          };
-
-    persistSession(`demo-jwt-${rol}-${Date.now()}`, demoUser);
-    toast.success(
-      'Modo demostración activo',
-      `Accediste al portal ${rol === 'candidato' ? 'Candidato' : 'Reclutador / Admin'}.`
-    );
-    navigate(rol === 'candidato' ? '/inicio' : '/panel/resumen', { replace: true });
   };
 
   const register = async (payload: RegisterPayload) => {
@@ -257,7 +215,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isAuthenticated: Boolean(token && user),
         isLoading,
         login,
-        loginDemo,
         register,
         logout,
         updateUserProfile,
