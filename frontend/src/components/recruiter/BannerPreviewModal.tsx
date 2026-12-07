@@ -1,0 +1,152 @@
+import React, { useState } from 'react';
+import { X, Download, Sparkles, CheckCircle2 } from 'lucide-react';
+import { useToast } from '../../context/ToastContext';
+
+export interface GeneratedBannerData {
+  titulo: string;
+  copy: {
+    headline: string;
+    bullets: string[];
+    callToAction: string;
+  };
+  svgMarkup: string;
+}
+
+interface BannerPreviewModalProps {
+  banner: GeneratedBannerData | null;
+  onClose: () => void;
+}
+
+const BannerPreviewModal: React.FC<BannerPreviewModalProps> = ({ banner, onClose }) => {
+  const toast = useToast();
+  const [exporting, setExporting] = useState(false);
+
+  if (!banner) return null;
+
+  const handleDownloadPng = () => {
+    setExporting(true);
+    try {
+      const svgBlob = new Blob([banner.svgMarkup], { type: 'image/svg+xml;charset=utf-8' });
+      const svgUrl = URL.createObjectURL(svgBlob);
+      const img = new Image();
+
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 1200;
+        canvas.height = 628;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, 1200, 628);
+          canvas.toBlob(
+            (pngBlob) => {
+              if (pngBlob) {
+                const pngUrl = URL.createObjectURL(pngBlob);
+                const link = document.createElement('a');
+                const safeSlug = banner.titulo
+                  .normalize('NFD')
+                  .replace(/[\u0300-\u036f]/g, '')
+                  .replace(/[^a-zA-Z0-9]+/g, '_')
+                  .slice(0, 40);
+                link.href = pngUrl;
+                link.download = `NexaFlow_Banner_${safeSlug}_1200x628.png`;
+                link.click();
+                URL.revokeObjectURL(pngUrl);
+                toast.success('Banner descargado en PNG', 'Resolución 1200×628px lista para LinkedIn.');
+              }
+              URL.revokeObjectURL(svgUrl);
+              setExporting(false);
+            },
+            'image/png',
+            1.0
+          );
+        } else {
+          URL.revokeObjectURL(svgUrl);
+          setExporting(false);
+        }
+      };
+
+      img.onerror = () => {
+        URL.revokeObjectURL(svgUrl);
+        setExporting(false);
+        toast.error('Error al renderizar PNG', 'Intenta nuevamente.');
+      };
+
+      img.src = svgUrl;
+    } catch {
+      setExporting(false);
+      toast.error('No se pudo exportar el PNG');
+    }
+  };
+
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-nexa-deep/75 p-4 backdrop-blur-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Vista previa de Banner Social"
+    >
+      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-2xl">
+        <div className="flex items-center justify-between bg-nexa-deep px-6 py-4 text-white">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-5 w-5 text-nexa-glow" />
+            <div>
+              <h2 className="text-base font-extrabold">
+                Banner Social Generado — {banner.titulo}
+              </h2>
+              <p className="text-xs text-indigo-200">
+                Formato LinkedIn y Redes Sociales · 1200×628px · Libro de Marca NexaFlow
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg p-1.5 text-indigo-200 hover:bg-white/10 hover:text-white"
+            aria-label="Cerrar vista previa"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+
+        <div className="space-y-4 overflow-y-auto p-6">
+          {/* Vista previa SVG responsiva 1200x628 */}
+          <div
+            className="overflow-hidden rounded-xl border border-indigo-200 shadow-lg [&_svg]:h-auto [&_svg]:w-full"
+            dangerouslySetInnerHTML={{ __html: banner.svgMarkup }}
+          />
+
+          {/* Copy generado listo para copiar en LinkedIn */}
+          <div className="rounded-xl border border-indigo-100 bg-nexa-soft/60 p-4 text-xs text-nexa-deep">
+            <p className="font-extrabold">Copy sugerido para publicación:</p>
+            <p className="mt-1 font-semibold">{banner.copy.headline}</p>
+            <ul className="mt-2 space-y-1">
+              {banner.copy.bullets.map((b) => (
+                <li key={b} className="flex items-center gap-1.5">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-nexa-primary" />
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50 px-6 py-3.5">
+          <button type="button" onClick={onClose} className="btn-secondary text-xs">
+            Cerrar
+          </button>
+          <button
+            type="button"
+            disabled={exporting}
+            onClick={handleDownloadPng}
+            className="btn-primary text-xs"
+          >
+            <Download className="h-4 w-4" />
+            {exporting ? 'Exportando PNG...' : 'Descargar PNG (1200×628)'}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default BannerPreviewModal;

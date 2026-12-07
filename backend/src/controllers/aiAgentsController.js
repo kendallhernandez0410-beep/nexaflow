@@ -254,6 +254,50 @@ const aiAgentsController = {
     }
   },
 
+  // Visión Artificial: Escáner de documentos tributarios (JPG/PNG/WebP -> Hacienda CR)
+  async scanDocument(req, res, next) {
+    try {
+      if (!req.file || !req.file.buffer) {
+        return next(
+          new AppError(
+            'Debe adjuntar una imagen del documento (campo "documento", JPG/PNG/WebP máx. 5 MB).',
+            400,
+            'DOCUMENT_IMAGE_REQUIRED'
+          )
+        );
+      }
+
+      const data = await agents.runDocumentVisionAgent({
+        imageBuffer: req.file.buffer,
+        mimeType: req.file.mimetype,
+        fileName: req.file.originalname,
+        usuarioId: req.user.id,
+      });
+
+      return res.status(200).json({ ok: true, data });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  // Generador Multimedia: Banner gráfico 1200x628px para vacantes
+  async generateJobBanner(req, res, next) {
+    try {
+      const data = await agents.runMediaBannerAgent({
+        titulo: req.body.titulo,
+        modalidad: req.body.modalidad,
+        ubicacion: req.body.ubicacion,
+        area: req.body.area,
+        salario: req.body.salario,
+        usuarioId: req.user.id,
+      });
+
+      return res.status(200).json({ ok: true, data });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   // Consulta de bitácora de uso de agentes IA (solo reclutador/admin)
   async getAiAuditLogs(req, res, next) {
     try {

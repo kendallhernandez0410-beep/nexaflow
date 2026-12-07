@@ -5,6 +5,7 @@ const authMiddleware = require('../middlewares/authMiddleware');
 const roleMiddleware = require('../middlewares/roleMiddleware');
 const validateMiddleware = require('../middlewares/validateMiddleware');
 const { aiLimiter } = require('../middlewares/rateLimitMiddleware');
+const { uploadDocumentImage } = require('../middlewares/uploadImageMiddleware');
 
 const router = express.Router();
 
@@ -106,6 +107,24 @@ router.post(
   '/analizar-candidato/:id_postulacion',
   roleMiddleware('reclutador', 'admin'),
   aiAgentsController.analyzeCandidateApplication
+);
+
+// Visión Artificial: Escáner de documentos tributarios (Reclutador / Admin)
+router.post(
+  '/escanear-documento',
+  roleMiddleware('reclutador', 'admin'),
+  uploadDocumentImage,
+  aiAgentsController.scanDocument
+);
+
+// Generador de Contenido Multimedia: Banner gráfico 1200x628px (Reclutador / Admin)
+router.post(
+  '/generar-banner',
+  roleMiddleware('reclutador', 'admin'),
+  validateMiddleware([
+    body('titulo').trim().notEmpty().withMessage('El título de la vacante es obligatorio.'),
+  ]),
+  aiAgentsController.generateJobBanner
 );
 
 // Bitácora de uso de Agentes de IA

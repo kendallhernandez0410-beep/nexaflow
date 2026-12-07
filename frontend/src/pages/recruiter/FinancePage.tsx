@@ -8,7 +8,10 @@ import {
   Tag,
   FileBadge2,
   Building2,
+  ScanLine,
+  Upload,
 } from 'lucide-react';
+import axiosClient from '../../api/axiosClient';
 import haciendaApi, {
   HaciendaCabysResponse,
   HaciendaContribuyente,
@@ -35,10 +38,14 @@ const FinancePage: React.FC = () => {
   // Pestaña activa de consultas Hacienda
   const [activeTab, setActiveTab] = useState<HaciendaTab>('contribuyente');
 
-  // 2. Contribuyente / Cédula
+  // 2. Contribuyente / Cédula + Escáner de Visión IA
   const [cedula, setCedula] = useState('');
   const [contribuyente, setContribuyente] = useState<HaciendaContribuyente | null>(null);
   const [loadingContribuyente, setLoadingContribuyente] = useState(false);
+  const [scanningDoc, setScanningDoc] = useState(false);
+  const [visionSummary, setVisionSummary] = useState<{ cedula: string; nombre: string } | null>(
+    null
+  );
 
   // 3. Códigos CABYS
   const [cabysMode, setCabysMode] = useState<'q' | 'codigo'>('q');
@@ -95,6 +102,56 @@ const FinancePage: React.FC = () => {
       );
     } finally {
       setLoadingContribuyente(false);
+    }
+  };
+
+  const handleScanDocument = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Imagen muy pesada', 'La foto del documento no debe superar los 5 MB.');
+      e.target.value = '';
+      return;
+    }
+
+    setScanningDoc(true);
+    setVisionSummary(null);
+    setContribuyente(null);
+
+    try {
+      const formData = new FormData();
+      formData.append('documento', file);
+
+      const { data } = await axiosClient.post('/ai/escanear-documento', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      const payload = data.data;
+      if (payload?.extraccion?.cedula) {
+        setCedula(payload.extraccion.cedula);
+        setVisionSummary(payload.extraccion);
+      }
+      if (payload?.contribuyenteHacienda) {
+        setContribuyente(payload.contribuyenteHacienda);
+        toast.success(
+          'Documento escaneado y validado',
+          `${payload.contribuyenteHacienda.nombre || payload.extraccion.cedula} verificado ante Hacienda.`
+        );
+      } else {
+        toast.info(
+          'Cédula extraída del documento',
+          `Se detectó ${payload?.extraccion?.cedula || 'documento'}; puedes consultar manualmente.`
+        );
+      }
+    } catch (err) {
+      toast.error(
+        'Error al escanear documento',
+        getApiErrorMessage(err, 'No se pudo procesar la imagen del documento.')
+      );
+    } finally {
+      setScanningDoc(false);
+      e.target.value = '';
     }
   };
 
@@ -279,12 +336,44 @@ const FinancePage: React.FC = () => {
             />
             <button
               type="submit"
-              disabled={loadingContribuyente}
+              disabled={loadingContribuyente || scanningDoc}
               className="btn-primary shrink-0"
             >
               <Search className="h-4 w-4" /> Consultar Cédula
             </button>
           </form>
+
+          {/* Dropzone / Botón de Visión Artificial (Escáner de Cédula o Constancia Hacienda) */}
+          <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-indigo-200 bg-nexa-soft/60 px-4 py-4 text-center transition-colors hover:border-nexa-primary hover:bg-nexa-soft">
+            <div className="flex items-center gap-2 text-xs font-bold text-nexa-primary">
+              <ScanLine className="h-4 w-4" />
+              <Upload className="h-4 w-4" />
+              <span>Subir foto de cédula o constancia Hacienda (JPG, PNG, WebP · máx. 5 MB)</span>
+            </div>
+            <p className="text-[11px] text-slate-500">
+              Extrae automáticamente la cédula con Visión IA y valida al contribuyente en un solo
+              clic.
+            </p>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              disabled={scanningDoc}
+              onChange={handleScanDocument}
+              className="hidden"
+            />
+          </label>
+
+          {scanningDoc && (
+            <LoadingSpinner label="Analizando imagen con Visión IA y validando ante Hacienda CR..." />
+          )}
+
+          {visionSummary && (
+            <div className="rounded-xl border border-indigo-200 bg-nexa-soft px-3.5 py-2.5 text-xs text-nexa-deep">
+              <strong>Lectura visual detectada:</strong> Cédula{' '}
+              <span className="font-mono font-bold">{visionSummary.cedula}</span> ·{' '}
+              {visionSummary.nombre}
+            </div>
+          )}
 
           {loadingContribuyente && <LoadingSpinner label="Consultando contribuyente en Hacienda..." />}
 

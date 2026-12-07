@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
-import { Plus, Sparkles, Trash2, Briefcase } from 'lucide-react';
+import { Plus, Sparkles, Trash2, Briefcase, Image as ImageIcon } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import EmptyState from '../../components/ui/EmptyState';
+import BannerPreviewModal, {
+  GeneratedBannerData,
+} from '../../components/recruiter/BannerPreviewModal';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import { JobModality, JobStatus } from '../../types';
@@ -20,6 +23,39 @@ const RecruiterJobsPage: React.FC = () => {
   const [requisitosText, setRequisitosText] = useState('React, TypeScript, Node.js, PostgreSQL');
   const [descripcion, setDescripcion] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [bannerLoadingId, setBannerLoadingId] = useState<string | null>(null);
+  const [activeBanner, setActiveBanner] = useState<GeneratedBannerData | null>(null);
+
+  const handleGenerateBanner = async (job: (typeof jobs)[number]) => {
+    setBannerLoadingId(job.id);
+    const salarioTexto =
+      job.salarioMinCrc > 0
+        ? `₡${job.salarioMinCrc.toLocaleString('es-CR')} - ₡${job.salarioMaxCrc.toLocaleString('es-CR')}`
+        : '';
+
+    try {
+      const { data } = await axiosClient.post('/ai/generar-banner', {
+        titulo: job.titulo,
+        modalidad: job.modalidad,
+        ubicacion: job.ubicacion,
+        area: job.area,
+        salario: salarioTexto,
+      });
+      setActiveBanner({
+        titulo: job.titulo,
+        copy: data.data.copy,
+        svgMarkup: data.data.svgMarkup,
+      });
+      toast.success('Banner social generado', 'Pieza 1200×628px lista para descargar en PNG.');
+    } catch {
+      toast.error(
+        'No se pudo generar el banner',
+        'Asegúrate de tener la sesión activa contra el backend.'
+      );
+    } finally {
+      setBannerLoadingId(null);
+    }
+  };
 
   const handleDraftWithAi = async () => {
     if (!titulo.trim()) {
@@ -213,7 +249,17 @@ const RecruiterJobsPage: React.FC = () => {
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={bannerLoadingId === job.id}
+                onClick={() => handleGenerateBanner(job)}
+                className="btn-secondary px-3 py-1.5 text-xs"
+              >
+                <ImageIcon className="h-3.5 w-3.5" />
+                {bannerLoadingId === job.id ? 'Generando...' : 'Generar Banner Social'}
+              </button>
+
               <select
                 value={job.estado}
                 onChange={(e) => {
@@ -242,6 +288,8 @@ const RecruiterJobsPage: React.FC = () => {
           </div>
         ))}
       </div>
+
+      <BannerPreviewModal banner={activeBanner} onClose={() => setActiveBanner(null)} />
     </div>
   );
 };
