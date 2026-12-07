@@ -51,6 +51,8 @@ const getProviderClient = (providerName) => {
       new OpenAI({
         apiKey,
         baseURL: cfg.baseURL,
+        timeout: 12000,
+        maxRetries: 0,
         ...(cfg.extraHeaders ? { defaultHeaders: cfg.extraHeaders() } : {}),
       })
     );
