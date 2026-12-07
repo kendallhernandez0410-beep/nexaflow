@@ -1,6 +1,34 @@
 const authService = require('../services/authService');
 const userModel = require('../models/userModel');
+const env = require('../config/env');
 const { AppError } = require('../middlewares/errorHandler');
+
+const AUTH_COOKIE_NAME = 'nexaflow_token';
+
+const getAuthCookieOptions = () => ({
+  httpOnly: true,
+  secure: env.nodeEnv === 'production',
+  sameSite: 'lax',
+  maxAge: 8 * 60 * 60 * 1000,
+  path: '/',
+});
+
+const setAuthCookie = (res, token) => {
+  if (token && typeof res.cookie === 'function') {
+    res.cookie(AUTH_COOKIE_NAME, token, getAuthCookieOptions());
+  }
+};
+
+const clearAuthCookie = (res) => {
+  if (typeof res.clearCookie === 'function') {
+    res.clearCookie(AUTH_COOKIE_NAME, {
+      httpOnly: true,
+      secure: env.nodeEnv === 'production',
+      sameSite: 'lax',
+      path: '/',
+    });
+  }
+};
 
 const extractClientMeta = (req) => {
   const forwarded = req.headers['x-forwarded-for'];
@@ -28,6 +56,8 @@ const authController = {
         userAgent,
       });
 
+      setAuthCookie(res, result.token);
+
       return res.status(201).json({
         ok: true,
         mensaje: 'Usuario registrado exitosamente con consentimiento Ley N.º 8968.',
@@ -45,6 +75,8 @@ const authController = {
         password: req.body.password,
         tipoPortal: 'candidato',
       });
+
+      setAuthCookie(res, result.token);
 
       return res.status(200).json({
         ok: true,
@@ -64,6 +96,8 @@ const authController = {
         tipoPortal: 'reclutador-admin',
       });
 
+      setAuthCookie(res, result.token);
+
       return res.status(200).json({
         ok: true,
         mensaje: 'Inicio de sesión exitoso (Portal Reclutador/Admin).',
@@ -81,6 +115,8 @@ const authController = {
         password: req.body.password,
         tipoPortal: req.body.tipoPortal,
       });
+
+      setAuthCookie(res, result.token);
 
       return res.status(200).json({
         ok: true,
@@ -138,6 +174,7 @@ const authController = {
         usuarioId: req.user.id,
         exp: req.user.exp,
       });
+      clearAuthCookie(res);
       return res.status(200).json({
         ok: true,
         mensaje: 'Sesión cerrada y token revocado en el servidor.',
@@ -158,6 +195,8 @@ const authController = {
         ipOrigen,
         userAgent,
       });
+
+      clearAuthCookie(res);
 
       return res.status(200).json({
         ok: true,

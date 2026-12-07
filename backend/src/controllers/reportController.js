@@ -57,6 +57,22 @@ const reportController = {
       return next(error);
     }
   },
+
+  /**
+   * GET /api/reportes/ia-monitor
+   * Métricas en vivo y bitácora reciente de los 10 agentes de IA y failover multi-proveedor.
+   */
+  async getAiMonitor(req, res, next) {
+    try {
+      const data = await reportModel.getAiMonitorMetrics();
+      return res.status(200).json({
+        ok: true,
+        data,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
 };
 
 module.exports = reportController;

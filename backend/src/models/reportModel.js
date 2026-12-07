@@ -126,6 +126,60 @@ const reportModel = {
     const { rows } = await db.query(sql);
     return rows;
   },
+
+  async getAiMonitorMetrics() {
+    const [totalsRes, byAgentRes, byProviderRes, recentRes] = await Promise.all([
+      db.query(`
+        SELECT
+          COUNT(*) AS total_ejecuciones,
+          COUNT(DISTINCT nombre_agente) AS agentes_activos,
+          COUNT(DISTINCT SUBSTRING_INDEX(modelo_usado, ':', 1)) AS proveedores_activos
+        FROM bitacora_agentes_ia
+      `),
+      db.query(`
+        SELECT
+          nombre_agente,
+          COUNT(*) AS total,
+          MAX(fecha_ejecucion) AS ultima_ejecucion
+        FROM bitacora_agentes_ia
+        GROUP BY nombre_agente
+        ORDER BY total DESC, ultima_ejecucion DESC
+      `),
+      db.query(`
+        SELECT
+          SUBSTRING_INDEX(modelo_usado, ':', 1) AS proveedor,
+          modelo_usado,
+          COUNT(*) AS total
+        FROM bitacora_agentes_ia
+        GROUP BY proveedor, modelo_usado
+        ORDER BY total DESC
+      `),
+      db.query(`
+        SELECT
+          b.id_log,
+          b.nombre_agente,
+          b.modelo_usado,
+          COALESCE(u.nombre, 'Sistema') AS usuario,
+          b.entrada_resumen,
+          b.fecha_ejecucion
+        FROM bitacora_agentes_ia b
+        LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario
+        ORDER BY b.fecha_ejecucion DESC
+        LIMIT 20
+      `),
+    ]);
+
+    return {
+      resumen: totalsRes.rows[0] || {
+        total_ejecuciones: 0,
+        agentes_activos: 0,
+        proveedores_activos: 0,
+      },
+      porAgente: byAgentRes.rows,
+      porProveedor: byProviderRes.rows,
+      recientes: recentRes.rows,
+    };
+  },
 };
 
 module.exports = reportModel;

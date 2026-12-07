@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import axiosClient, { TOKEN_STORAGE_KEY, USER_STORAGE_KEY } from '../api/axiosClient';
+import axiosClient, { USER_STORAGE_KEY } from '../api/axiosClient';
 import { AuthUser, PortalType } from '../types';
 import { useToast } from './ToastContext';
 
@@ -37,25 +37,9 @@ const decodeJwtExp = (token: string): number | null => {
   }
 };
 
-const isTokenExpired = (token: string): boolean => {
-  const exp = decodeJwtExp(token);
-  if (!exp) return false;
-  return Date.now() >= exp * 1000;
-};
-
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
   const toast = useToast();
-
-  const [token, setToken] = useState<string | null>(() => {
-    const saved = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (saved && isTokenExpired(saved)) {
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
-      localStorage.removeItem(USER_STORAGE_KEY);
-      return null;
-    }
-    return saved;
-  });
 
   const [user, setUser] = useState<AuthUser | null>(() => {
     const raw = localStorage.getItem(USER_STORAGE_KEY);
@@ -67,24 +51,48 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   });
 
+  // El JWT nunca se almacena en localStorage; viaja en cookie httpOnly administrada por el servidor
+  const [token, setToken] = useState<string | null>(() => (user ? 'httpOnly-cookie' : null));
   const [isLoading, setIsLoading] = useState(false);
 
+  // Revalidar cookie httpOnly contra /auth/me al recargar la página
+  useEffect(() => {
+    let active = true;
+    const verifySession = async () => {
+      if (!localStorage.getItem(USER_STORAGE_KEY)) return;
+      try {
+        const { data } = await axiosClient.get('/auth/me');
+        if (active && data?.ok && data.data) {
+          setToken('httpOnly-cookie');
+          setUser((prev) => {
+            const merged = { ...(prev || {}), ...data.data } as AuthUser;
+            localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(merged));
+            return merged;
+          });
+        }
+      } catch {
+        if (active) {
+          localStorage.removeItem(USER_STORAGE_KEY);
+          setToken(null);
+          setUser(null);
+        }
+      }
+    };
+    verifySession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const persistSession = useCallback((nextToken: string, nextUser: AuthUser) => {
-    localStorage.setItem(TOKEN_STORAGE_KEY, nextToken);
     localStorage.setItem(USER_STORAGE_KEY, JSON.stringify(nextUser));
-    setToken(nextToken);
+    setToken(nextToken || 'httpOnly-cookie');
     setUser(nextUser);
   }, []);
 
   const logout = useCallback(
     (silent = false) => {
-      const currentToken = localStorage.getItem(TOKEN_STORAGE_KEY);
-      if (currentToken) {
-        axiosClient
-          .post('/auth/logout', {}, { headers: { Authorization: `Bearer ${currentToken}` } })
-          .catch(() => {});
-      }
-      localStorage.removeItem(TOKEN_STORAGE_KEY);
+      axiosClient.post('/auth/logout').catch(() => {});
       localStorage.removeItem(USER_STORAGE_KEY);
       setToken(null);
       setUser(null);

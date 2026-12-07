@@ -11,22 +11,21 @@ const { AppError } = require('./errorHandler');
  * 3. Revalidación de rol y estado actual del usuario en MySQL (`usuarios`).
  */
 const authMiddleware = async (req, res, next) => {
-  const authHeader = req.headers.authorization;
+  const cookieToken = req.cookies?.nexaflow_token;
+  const authHeader = req.headers?.authorization;
+  const bearerToken =
+    authHeader && authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : null;
 
-  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+  const token = cookieToken || bearerToken;
+
+  if (!token) {
     return next(
       new AppError(
-        'Token de autenticación requerido en el encabezado Authorization (Bearer).',
+        'Token de autenticación requerido (cookie httpOnly o encabezado Authorization Bearer).',
         401,
         'AUTH_TOKEN_MISSING'
       )
     );
-  }
-
-  const token = authHeader.slice(7).trim();
-
-  if (!token) {
-    return next(new AppError('Token de autenticación vacío.', 401, 'AUTH_TOKEN_EMPTY'));
   }
 
   try {

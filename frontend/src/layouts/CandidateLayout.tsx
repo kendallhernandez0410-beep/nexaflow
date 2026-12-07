@@ -16,6 +16,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
+import NotificationBell from '../components/NotificationBell';
 import { useAuth } from '../context/AuthContext';
 
 const CANDIDATE_NAV = [
@@ -127,6 +128,7 @@ const CandidateLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2.5">
+            <NotificationBell portal="candidato" />
             <span className="hidden rounded-full bg-nexa-soft px-3 py-1 text-xs font-semibold text-nexa-primary sm:inline-flex">
               {user?.nombre_completo}
             </span>

@@ -134,4 +134,26 @@ describe('authMiddleware', () => {
       exp: expect.any(Number),
     });
   });
+
+  it('debe autenticar correctamente cuando el JWT llega en cookie httpOnly nexaflow_token', async () => {
+    const validToken = jwt.sign(
+      {
+        jti: 'jti-cookie',
+        sub: 'uuid-123',
+        rol: 'reclutador',
+        tipoPortal: 'reclutador-admin',
+      },
+      env.auth.jwtSecret,
+      { expiresIn: '1h' }
+    );
+    const req = { headers: {}, cookies: { nexaflow_token: validToken } };
+    const res = {};
+    const next = jest.fn();
+
+    await authMiddleware(req, res, next);
+
+    expect(next).toHaveBeenCalledWith();
+    expect(req.user.id).toBe('uuid-123');
+    expect(req.user.jti).toBe('jti-cookie');
+  });
 });
