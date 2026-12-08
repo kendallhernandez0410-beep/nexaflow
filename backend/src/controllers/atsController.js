@@ -238,11 +238,67 @@ const atsController = {
 
   async createMessage(req, res, next) {
     try {
+      const idReceptor = Number(req.body.idReceptor);
+      const idPostulacion = Number(req.body.idPostulacion);
+      const contenido = String(req.body.contenido || '').trim();
+
+      if (!Number.isInteger(idReceptor) || idReceptor <= 0) {
+        return next(new AppError('idReceptor válido es obligatorio.', 400, 'INVALID_RECEPTOR'));
+      }
+      if (!Number.isInteger(idPostulacion) || idPostulacion <= 0) {
+        return next(new AppError('idPostulacion válido es obligatorio.', 400, 'INVALID_APPLICATION_ID'));
+      }
+      if (!contenido || contenido.length > 2000) {
+        return next(
+          new AppError('El contenido del mensaje debe tener entre 1 y 2000 caracteres.', 400, 'INVALID_MESSAGE_CONTENT')
+        );
+      }
+
+      const { application, receptor } = await atsModel.getMessageContext(idPostulacion, idReceptor);
+      if (!application) {
+        return next(new AppError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND'));
+      }
+      if (!receptor || receptor.estado !== 'activo') {
+        return next(new AppError('Receptor inválido o inactivo.', 400, 'INVALID_RECEPTOR'));
+      }
+
+      if (req.user.rol === 'candidato') {
+        if (Number(application.candidato_usuario_id) !== Number(req.user.id)) {
+          return next(
+            new AppError('No puedes enviar mensajes sobre una postulación ajena.', 403, 'FORBIDDEN_APPLICATION')
+          );
+        }
+        const isStaffReceptor = receptor.rol === 'reclutador' || receptor.rol === 'admin';
+        if (!isStaffReceptor || Number(receptor.id_empresa) !== Number(application.vacante_empresa_id)) {
+          return next(
+            new AppError(
+              'El receptor debe ser un reclutador o administrador de la empresa dueña de la vacante.',
+              403,
+              'INVALID_RECEPTOR_SCOPE'
+            )
+          );
+        }
+      } else {
+        const idEmpresa = requireStaffCompany(req);
+        if (Number(application.vacante_empresa_id) !== Number(idEmpresa)) {
+          return next(new AppError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND'));
+        }
+        if (Number(receptor.id_usuario) !== Number(application.candidato_usuario_id)) {
+          return next(
+            new AppError(
+              'Solo puedes escribir al candidato titular de esa postulación.',
+              403,
+              'INVALID_RECEPTOR_SCOPE'
+            )
+          );
+        }
+      }
+
       const data = await atsModel.createMessage({
         idEmisor: req.user.id,
-        idReceptor: Number(req.body.idReceptor) || (req.user.rol === 'candidato' ? 2 : 1),
-        idPostulacion: req.body.idPostulacion ? Number(req.body.idPostulacion) : 1,
-        contenido: req.body.contenido,
+        idReceptor,
+        idPostulacion,
+        contenido,
       });
       return res.status(201).json({ ok: true, data });
     } catch (error) {

@@ -399,7 +399,43 @@ const atsModel = {
     return rows;
   },
 
-  async createMessage({ idEmisor, idReceptor = 2, idPostulacion = null, contenido }) {
+  async getMessageContext(idPostulacion, idReceptor) {
+    const [appRes, recRes] = await Promise.all([
+      db.query(
+        `
+        SELECT p.id_postulacion,
+               c.id_usuario AS candidato_usuario_id,
+               v.id_empresa AS vacante_empresa_id
+        FROM postulaciones p
+        INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+        WHERE p.id_postulacion = ?
+        LIMIT 1
+        `,
+        [idPostulacion]
+      ),
+      db.query(
+        `
+        SELECT u.id_usuario, u.id_empresa, r.nombre AS rol, u.estado
+        FROM usuarios u
+        INNER JOIN roles r ON r.id_rol = u.id_rol
+        WHERE u.id_usuario = ?
+        LIMIT 1
+        `,
+        [idReceptor]
+      ),
+    ]);
+
+    return {
+      application: appRes.rows[0] || null,
+      receptor: recRes.rows[0] || null,
+    };
+  },
+
+  async createMessage({ idEmisor, idReceptor, idPostulacion, contenido }) {
+    if (!idReceptor || !idPostulacion) {
+      throw new Error('idReceptor e idPostulacion son obligatorios.');
+    }
     const { rows: insertRes } = await db.query(
       `
       INSERT INTO mensajes (id_emisor, id_receptor, id_postulacion, contenido, leido)
@@ -407,7 +443,7 @@ const atsModel = {
       `,
       [idEmisor, idReceptor, idPostulacion, contenido]
     );
-    return { id: insertRes.insertId, contenido };
+    return { id: insertRes.insertId, idReceptor, idPostulacion, contenido };
   },
 
   // ---------------- AUDITORÍA LEGAL & USUARIOS ----------------

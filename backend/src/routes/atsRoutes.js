@@ -61,7 +61,16 @@ router.post('/evaluaciones/:id/responder', roleMiddleware('candidato', 'admin'),
 router.get('/mensajes', atsController.getMessages);
 router.post(
   '/mensajes',
-  validateMiddleware([body('contenido').trim().notEmpty().withMessage('Contenido obligatorio.')]),
+  validateMiddleware([
+    body('idReceptor').isInt({ min: 1 }).withMessage('idReceptor debe ser un entero positivo.'),
+    body('idPostulacion').isInt({ min: 1 }).withMessage('idPostulacion debe ser un entero positivo.'),
+    body('contenido')
+      .trim()
+      .notEmpty()
+      .withMessage('Contenido obligatorio.')
+      .isLength({ max: 2000 })
+      .withMessage('El mensaje no puede superar los 2000 caracteres.'),
+  ]),
   atsController.createMessage
 );
 
