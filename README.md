@@ -16,7 +16,7 @@ Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada 
 | **Seguridad y Cumplimiento** | JWT con revocación real en BD (`tokens_revocados`), revalidación viva de rol/estado, `bcrypt` (12 rondas), recuperación de clave con tokens SHA-256 por SMTP, RBAC en servidor, `helmet`, `express-rate-limit` (`authLimiter` y `aiLimiter`), `maskPii` en prompts IA, Ley N.º 8968 y Derechos ARCO |
 | **Inteligencia Artificial** | OpenAI SDK con failover automático entre **Google AI Studio (Gemini/Gemma)**, **OpenRouter** y **Groq Cloud**, **10 agentes especializados** con trazabilidad en `bitacora_agentes_ia` |
 | **Integraciones y Automatización** | API Web Service BCCR (compra/venta CRC/USD con caché resiliente en MySQL `cache_db`), 4 endpoints públicos del Ministerio de Hacienda CR, 3 workflows exportados en **n8n** (*fail-closed*) |
-| **Pruebas Unitarias** | Jest + Supertest (**8 suites, 46+ pruebas unitarias automatizadas**) |
+| **Pruebas Unitarias** | Jest + Supertest (**14 suites, 73 pruebas unitarias automatizadas**) |
 
 ---
 
@@ -164,11 +164,17 @@ Ejecuta la suite completa con un único comando:
 cd backend && npm test
 ```
 
-**Módulos cubiertos (8 suites):**
-- `tests/authMiddleware.test.js`: token ausente/inválido/expirado/revocado (`401`), cuenta suspendida (`403`) y revalidación viva en BD.
+**Módulos cubiertos (14 suites — 73 pruebas unitarias):**
+- `tests/authMiddleware.test.js`: token ausente/inválido/expirado/revocado (`401`), cookie `httpOnly`, cuenta suspendida (`403`) y revalidación viva de rol/`idEmpresa` en BD.
 - `tests/roleMiddleware.test.js`: validación de permisos RBAC en servidor (`401` / `403` / acceso autorizado).
 - `tests/validateMiddleware.test.js`: validación de inputs con `express-validator` y respuestas estructuradas `422`.
 - `tests/authController.test.js`: registro con consentimiento obligatorio Ley N.º 8968, login dual por portal, exportación ARCO JSON y anonimización/eliminación de cuenta.
+- `tests/tenantIsolation.test.js`: aislamiento multi-tenant por empresa (Empresa A vs. Empresa B en vacantes, candidatos, CV PDF, entrevistas y usuarios).
+- `tests/messagesSecurity.test.js`: validación estricta de `idReceptor`, `idPostulacion` y pertenencia por empresa en mensajería.
+- `tests/evaluationsSecurity.test.js`: verificación de asignación, bloqueo de reenvío (`409`) y cálculo de puntaje en servidor.
+- `tests/routesHardening.test.js`: respuesta `404` real en rutas desconocidas y validación `param().isInt()` en `:id`.
+- `tests/reportController.test.js`: exportación CSV con BOM UTF-8 y monitor en vivo de agentes IA.
+- `tests/maskPii.test.js`: enmascaramiento de cédulas, correos y teléfonos CR antes de enviar prompts a LLMs.
 - `tests/externalApis.test.js`: mocks de BCCR (XML real, fallback resiliente `cache_db` en MySQL y fallback `.env`), Ministerio de Hacienda CR y webhooks n8n (*fail-closed*).
 - `tests/haciendaService.test.js`: pruebas unitarias de los 4 endpoints públicos de Hacienda CR.
 - `tests/aiAgents.test.js`: mocks multi-proveedor para los agentes de IA y verificación de registro en `bitacora_agentes_ia`.
