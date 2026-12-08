@@ -187,6 +187,8 @@ No se almacenan contraseñas en texto plano en el repositorio ni en el frontend.
 node backend/database/seedUsers.js
 ```
 
+> **Nota sobre archivos PDF de prueba (`backend/uploads/cv/*.pdf`):** Los 10 archivos PDF incluidos en `backend/uploads/cv/` contienen únicamente **datos sintéticos y ficticios** generados para pruebas de desarrollo del proyecto y no corresponden a personas reales.
+
 ---
 
 ## Estrategia de Ramas Git
