@@ -294,3 +294,7 @@ INSERT INTO tipo_cambio_bccr (id_registro, compra, venta) VALUES
   (1, 508.90, 517.10),
   (2, 509.20, 517.55),
   (3, 509.45, 517.80);
+
+-- 15. Asociación multi-tenant idempotente de staff y evaluaciones a su empresa
+UPDATE usuarios SET id_empresa = 1 WHERE id_usuario IN (2, 3) AND id_empresa IS NULL;
+UPDATE evaluaciones SET id_empresa = 1 WHERE id_empresa IS NULL;

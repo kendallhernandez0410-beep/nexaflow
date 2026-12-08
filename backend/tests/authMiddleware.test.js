@@ -17,6 +17,7 @@ describe('authMiddleware', () => {
     tokenRevocationModel.isRevoked.mockResolvedValue(false);
     userModel.findById.mockResolvedValue({
       id: 'uuid-123',
+      id_empresa: 1,
       correo: 'reclutador@nexaflow.cr',
       rol: 'reclutador',
       estado: 'activo',
@@ -127,6 +128,7 @@ describe('authMiddleware', () => {
     expect(next).toHaveBeenCalledWith();
     expect(req.user).toEqual({
       id: 'uuid-123',
+      idEmpresa: 1,
       correo: 'reclutador@nexaflow.cr',
       rol: 'reclutador',
       tipoPortal: 'reclutador-admin',

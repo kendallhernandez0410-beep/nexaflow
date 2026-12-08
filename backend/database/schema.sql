@@ -45,12 +45,14 @@ CREATE TABLE roles (
 CREATE TABLE usuarios (
   id_usuario INT AUTO_INCREMENT PRIMARY KEY,
   id_rol INT NOT NULL,
+  id_empresa INT NULL,
   nombre VARCHAR(150) NOT NULL,
   correo VARCHAR(180) NOT NULL UNIQUE,
   hash_clave VARCHAR(255) NOT NULL,
   estado ENUM('activo', 'inactivo', 'eliminado') NOT NULL DEFAULT 'activo',
   fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX idx_usuarios_rol (id_rol),
+  INDEX idx_usuarios_empresa (id_empresa),
   INDEX idx_usuarios_estado (estado),
   CONSTRAINT fk_usuarios_rol
     FOREIGN KEY (id_rol) REFERENCES roles(id_rol)
@@ -89,6 +91,12 @@ CREATE TABLE empresas (
   fecha_validacion TIMESTAMP NULL DEFAULT NULL,
   INDEX idx_empresas_estado_tributario (estado_tributario_hacienda)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+ALTER TABLE usuarios
+  ADD CONSTRAINT fk_usuarios_empresa
+    FOREIGN KEY (id_empresa) REFERENCES empresas(id_empresa)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL;
 
 -- ----------------------------------------------------------------------------
 -- 5. vacantes
@@ -183,12 +191,18 @@ CREATE TABLE entrevistas (
 -- ----------------------------------------------------------------------------
 CREATE TABLE evaluaciones (
   id_evaluacion INT AUTO_INCREMENT PRIMARY KEY,
+  id_empresa INT NULL,
   titulo VARCHAR(180) NOT NULL,
   area VARCHAR(120) NOT NULL,
   duracion_minutos INT NOT NULL DEFAULT 20,
   preguntas_json JSON NOT NULL,
   fecha_creacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  INDEX idx_evaluaciones_area (area)
+  INDEX idx_evaluaciones_empresa (id_empresa),
+  INDEX idx_evaluaciones_area (area),
+  CONSTRAINT fk_evaluaciones_empresa
+    FOREIGN KEY (id_empresa) REFERENCES empresas(id_empresa)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------

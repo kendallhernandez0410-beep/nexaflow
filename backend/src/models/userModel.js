@@ -6,6 +6,7 @@ const userModel = {
   async findByEmail(correo, client) {
     const sql = `
       SELECT u.id_usuario AS id,
+             u.id_empresa,
              u.nombre AS nombre_completo,
              u.correo,
              u.hash_clave AS password_hash,
@@ -33,6 +34,7 @@ const userModel = {
   async findById(id, client) {
     const sql = `
       SELECT u.id_usuario AS id,
+             u.id_empresa,
              u.nombre AS nombre_completo,
              u.correo,
              r.nombre AS rol,
@@ -59,6 +61,7 @@ const userModel = {
   async findAuthById(id, client) {
     const sql = `
       SELECT u.id_usuario AS id,
+             u.id_empresa,
              u.nombre AS nombre_completo,
              u.correo,
              u.hash_clave AS password_hash,

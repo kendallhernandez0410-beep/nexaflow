@@ -5,11 +5,25 @@ const atsModel = require('../models/atsModel');
 const { buildCandidateCvPdf } = require('../utils/pdfBuilder');
 const { AppError } = require('../middlewares/errorHandler');
 
+const requireStaffCompany = (req) => {
+  const idEmpresa = req.user?.idEmpresa ? Number(req.user.idEmpresa) : null;
+  if (!idEmpresa) {
+    throw new AppError(
+      'El usuario reclutador/admin no tiene una empresa asignada.',
+      403,
+      'COMPANY_SCOPE_REQUIRED'
+    );
+  }
+  return idEmpresa;
+};
+
 const atsController = {
   // Vacantes
   async getVacancies(req, res, next) {
     try {
-      const data = await atsModel.listVacancies();
+      const isStaff = req.user.rol === 'reclutador' || req.user.rol === 'admin';
+      const idEmpresa = isStaff ? requireStaffCompany(req) : null;
+      const data = await atsModel.listVacancies(idEmpresa);
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -18,8 +32,9 @@ const atsController = {
 
   async createVacancy(req, res, next) {
     try {
+      const idEmpresa = requireStaffCompany(req);
       const data = await atsModel.createVacancy({
-        idEmpresa: Number(req.body.idEmpresa) || 1,
+        idEmpresa,
         titulo: req.body.titulo,
         descripcion: req.body.descripcion,
         area: req.body.area,
@@ -38,7 +53,12 @@ const atsController = {
 
   async updateVacancyStatus(req, res, next) {
     try {
-      const updated = await atsModel.updateVacancyStatus(Number(req.params.id), req.body.estado);
+      const idEmpresa = requireStaffCompany(req);
+      const updated = await atsModel.updateVacancyStatus(
+        Number(req.params.id),
+        req.body.estado,
+        idEmpresa
+      );
       if (!updated) return next(new AppError('Vacante no encontrada.', 404, 'VACANCY_NOT_FOUND'));
       return res.status(200).json({ ok: true, data: updated });
     } catch (error) {
@@ -48,7 +68,8 @@ const atsController = {
 
   async deleteVacancy(req, res, next) {
     try {
-      const deleted = await atsModel.deleteVacancy(Number(req.params.id));
+      const idEmpresa = requireStaffCompany(req);
+      const deleted = await atsModel.deleteVacancy(Number(req.params.id), idEmpresa);
       if (!deleted) return next(new AppError('Vacante no encontrada.', 404, 'VACANCY_NOT_FOUND'));
       return res.status(200).json({ ok: true, mensaje: 'Vacante eliminada.' });
     } catch (error) {
@@ -59,7 +80,8 @@ const atsController = {
   // Candidatos & Postulaciones
   async getCandidates(req, res, next) {
     try {
-      const data = await atsModel.listCandidatesWithApplications();
+      const idEmpresa = requireStaffCompany(req);
+      const data = await atsModel.listCandidatesWithApplications(idEmpresa);
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -77,9 +99,11 @@ const atsController = {
 
   async updateApplicationStage(req, res, next) {
     try {
+      const idEmpresa = requireStaffCompany(req);
       const updated = await atsModel.updateApplicationStage(
         Number(req.params.id),
-        req.body.etapa_actual || req.body.etapa
+        req.body.etapa_actual || req.body.etapa,
+        idEmpresa
       );
       if (!updated) return next(new AppError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND'));
       return res.status(200).json({ ok: true, data: updated });
@@ -109,7 +133,9 @@ const atsController = {
   // Entrevistas
   async getInterviews(req, res, next) {
     try {
-      const data = await atsModel.listInterviews(req.user.id, req.user.rol);
+      const isStaff = req.user.rol === 'reclutador' || req.user.rol === 'admin';
+      const idEmpresa = isStaff ? requireStaffCompany(req) : null;
+      const data = await atsModel.listInterviews(req.user.id, req.user.rol, idEmpresa);
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -118,13 +144,22 @@ const atsController = {
 
   async createInterview(req, res, next) {
     try {
+      const idEmpresa = requireStaffCompany(req);
+      const idPostulacion = Number(req.body.idPostulacion);
+      if (!Number.isInteger(idPostulacion) || idPostulacion <= 0) {
+        return next(new AppError('idPostulacion válido es obligatorio.', 400, 'INVALID_APPLICATION_ID'));
+      }
       const data = await atsModel.createInterview({
-        idPostulacion: Number(req.body.idPostulacion) || 1,
+        idPostulacion,
+        idEmpresa,
         fechaHora: req.body.fechaHora || `${req.body.fecha || '2026-12-08'} 10:00:00`,
         modalidad: req.body.modalidad || 'Virtual',
         enlaceSala: req.body.enlaceSala,
         entrevistador: req.body.entrevistador || 'Equipo Reclutamiento NexaFlow',
       });
+      if (!data) {
+        return next(new AppError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND'));
+      }
       return res.status(201).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -133,7 +168,15 @@ const atsController = {
 
   async updateInterviewStatus(req, res, next) {
     try {
-      const data = await atsModel.updateInterviewStatus(Number(req.params.id), req.body.estado);
+      const idEmpresa = requireStaffCompany(req);
+      const data = await atsModel.updateInterviewStatus(
+        Number(req.params.id),
+        req.body.estado,
+        idEmpresa
+      );
+      if (!data) {
+        return next(new AppError('Entrevista no encontrada.', 404, 'INTERVIEW_NOT_FOUND'));
+      }
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -143,7 +186,9 @@ const atsController = {
   // Evaluaciones
   async getEvaluations(req, res, next) {
     try {
-      const data = await atsModel.listEvaluations(req.user.id, req.user.rol);
+      const isStaff = req.user.rol === 'reclutador' || req.user.rol === 'admin';
+      const idEmpresa = isStaff ? requireStaffCompany(req) : null;
+      const data = await atsModel.listEvaluations(req.user.id, req.user.rol, idEmpresa);
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -152,7 +197,9 @@ const atsController = {
 
   async createEvaluation(req, res, next) {
     try {
+      const idEmpresa = requireStaffCompany(req);
       const data = await atsModel.createEvaluation({
+        idEmpresa,
         titulo: req.body.titulo,
         area: req.body.area || req.body.puesto || 'Ingeniería de Software',
         duracionMinutos: Number(req.body.tiempoMinutos || req.body.duracionMinutos) || 20,
@@ -180,7 +227,9 @@ const atsController = {
   // Mensajes
   async getMessages(req, res, next) {
     try {
-      const data = await atsModel.listMessages(req.user.id, req.user.rol);
+      const isStaff = req.user.rol === 'reclutador' || req.user.rol === 'admin';
+      const idEmpresa = isStaff ? requireStaffCompany(req) : null;
+      const data = await atsModel.listMessages(req.user.id, req.user.rol, idEmpresa);
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -204,7 +253,8 @@ const atsController = {
   // Auditoría Legal & Usuarios Internos
   async getLegalAudits(req, res, next) {
     try {
-      const data = await atsModel.listLegalAudits(req.query.limit);
+      const idEmpresa = requireStaffCompany(req);
+      const data = await atsModel.listLegalAudits(req.query.limit, idEmpresa);
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -213,7 +263,8 @@ const atsController = {
 
   async getUsers(req, res, next) {
     try {
-      const data = await atsModel.listUsers();
+      const idEmpresa = requireStaffCompany(req);
+      const data = await atsModel.listUsers(idEmpresa);
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -222,8 +273,10 @@ const atsController = {
 
   async updateUserRole(req, res, next) {
     try {
-      const data = await atsModel.updateUserRole(Number(req.params.id), req.body.rol);
-      if (!data) return next(new AppError('Rol inválido.', 400, 'INVALID_ROLE'));
+      const idEmpresa = requireStaffCompany(req);
+      const data = await atsModel.updateUserRole(Number(req.params.id), req.body.rol, idEmpresa);
+      if (!data) return next(new AppError('Usuario no encontrado.', 404, 'USER_NOT_FOUND'));
+      if (data.invalidRole) return next(new AppError('Rol inválido.', 400, 'INVALID_ROLE'));
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -232,7 +285,9 @@ const atsController = {
 
   async updateUserStatus(req, res, next) {
     try {
-      const data = await atsModel.updateUserStatus(Number(req.params.id), req.body.estado);
+      const idEmpresa = requireStaffCompany(req);
+      const data = await atsModel.updateUserStatus(Number(req.params.id), req.body.estado, idEmpresa);
+      if (!data) return next(new AppError('Usuario no encontrado.', 404, 'USER_NOT_FOUND'));
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);
@@ -242,6 +297,7 @@ const atsController = {
   // Descargar / visualizar CV en PDF de una postulación (archivo real en disco o generado al vuelo desde MySQL)
   async downloadCandidateCv(req, res, next) {
     try {
+      const idEmpresa = requireStaffCompany(req);
       const idPostulacion = Number(req.params.id_postulacion);
       const { rows } = await db.query(
         `
@@ -252,10 +308,10 @@ const atsController = {
         INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
         INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
         INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
-        WHERE p.id_postulacion = ?
+        WHERE p.id_postulacion = ? AND v.id_empresa = ?
         LIMIT 1
         `,
-        [idPostulacion]
+        [idPostulacion, idEmpresa]
       );
 
       const rec = rows[0];

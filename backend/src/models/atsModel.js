@@ -14,7 +14,9 @@ const parseJsonSafe = (val, fallback) => {
 
 const atsModel = {
   // ---------------- VACANTES ----------------
-  async listVacancies() {
+  async listVacancies(idEmpresa = null) {
+    const whereClause = idEmpresa ? 'WHERE v.id_empresa = ?' : '';
+    const params = idEmpresa ? [idEmpresa] : [];
     const { rows } = await db.query(
       `
       SELECT v.id_vacante AS id,
@@ -32,14 +34,16 @@ const atsModel = {
              v.fecha_publicacion
       FROM vacantes v
       INNER JOIN empresas e ON e.id_empresa = v.id_empresa
+      ${whereClause}
       ORDER BY v.fecha_publicacion DESC, v.id_vacante DESC
-      `
+      `,
+      params
     );
     return rows;
   },
 
   async createVacancy({
-    idEmpresa = 1,
+    idEmpresa,
     titulo,
     descripcion,
     area = 'Ingeniería de Software',
@@ -50,6 +54,10 @@ const atsModel = {
     moneda = 'CRC',
     estado = 'Activa',
   }) {
+    if (!idEmpresa) {
+      throw new Error('idEmpresa es obligatorio para crear una vacante.');
+    }
+
     const { rows: insertRes } = await db.query(
       `
       INSERT INTO vacantes (
@@ -74,22 +82,30 @@ const atsModel = {
     return rows[0];
   },
 
-  async updateVacancyStatus(idVacante, estado) {
-    await db.query('UPDATE vacantes SET estado = ? WHERE id_vacante = ?', [estado, idVacante]);
+  async updateVacancyStatus(idVacante, estado, idEmpresa) {
+    const { rows: updateRes } = await db.query(
+      'UPDATE vacantes SET estado = ? WHERE id_vacante = ? AND id_empresa = ?',
+      [estado, idVacante, idEmpresa]
+    );
+    if (!updateRes || updateRes.affectedRows === 0) return null;
+
     const { rows } = await db.query(
-      'SELECT id_vacante AS id, estado FROM vacantes WHERE id_vacante = ? LIMIT 1',
-      [idVacante]
+      'SELECT id_vacante AS id, estado FROM vacantes WHERE id_vacante = ? AND id_empresa = ? LIMIT 1',
+      [idVacante, idEmpresa]
     );
     return rows[0] || null;
   },
 
-  async deleteVacancy(idVacante) {
-    const { rows } = await db.query('DELETE FROM vacantes WHERE id_vacante = ?', [idVacante]);
-    return rows.affectedRows > 0;
+  async deleteVacancy(idVacante, idEmpresa) {
+    const { rows } = await db.query(
+      'DELETE FROM vacantes WHERE id_vacante = ? AND id_empresa = ?',
+      [idVacante, idEmpresa]
+    );
+    return Boolean(rows && rows.affectedRows > 0);
   },
 
   // ---------------- CANDIDATOS & POSTULACIONES ----------------
-  async listCandidatesWithApplications() {
+  async listCandidatesWithApplications(idEmpresa) {
     const { rows } = await db.query(
       `
       SELECT p.id_postulacion AS postulacion_id,
@@ -112,8 +128,10 @@ const atsModel = {
       INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
       INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
       INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      WHERE v.id_empresa = ?
       ORDER BY p.puntaje_ia DESC, p.fecha_envio DESC
-      `
+      `,
+      [idEmpresa]
     );
     return rows.map((r) => ({
       ...r,
@@ -144,11 +162,18 @@ const atsModel = {
     return rows;
   },
 
-  async updateApplicationStage(idPostulacion, etapaActual) {
-    await db.query(
-      'UPDATE postulaciones SET etapa_actual = ? WHERE id_postulacion = ?',
-      [etapaActual, idPostulacion]
+  async updateApplicationStage(idPostulacion, etapaActual, idEmpresa) {
+    const { rows: updateRes } = await db.query(
+      `
+      UPDATE postulaciones p
+      INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      SET p.etapa_actual = ?
+      WHERE p.id_postulacion = ? AND v.id_empresa = ?
+      `,
+      [etapaActual, idPostulacion, idEmpresa]
     );
+    if (!updateRes || updateRes.affectedRows === 0) return null;
+
     const { rows } = await db.query(
       'SELECT id_postulacion AS id, etapa_actual AS etapa FROM postulaciones WHERE id_postulacion = ? LIMIT 1',
       [idPostulacion]
@@ -195,7 +220,7 @@ const atsModel = {
   },
 
   // ---------------- ENTREVISTAS ----------------
-  async listInterviews(usuarioId, rol) {
+  async listInterviews(usuarioId, rol, idEmpresa = null) {
     const isStaff = rol === 'reclutador' || rol === 'admin';
     const sql = `
       SELECT en.id_entrevista AS id,
@@ -212,14 +237,26 @@ const atsModel = {
       INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
       INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
       INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
-      ${isStaff ? '' : 'WHERE c.id_usuario = ?'}
+      WHERE ${isStaff ? 'v.id_empresa = ?' : 'c.id_usuario = ?'}
       ORDER BY en.fecha_hora ASC
     `;
-    const { rows } = await db.query(sql, isStaff ? [] : [usuarioId]);
+    const { rows } = await db.query(sql, [isStaff ? idEmpresa : usuarioId]);
     return rows;
   },
 
-  async createInterview({ idPostulacion, fechaHora, modalidad = 'Virtual', enlaceSala, entrevistador }) {
+  async createInterview({ idPostulacion, fechaHora, modalidad = 'Virtual', enlaceSala, entrevistador, idEmpresa }) {
+    const { rows: ownerRows } = await db.query(
+      `
+      SELECT p.id_postulacion
+      FROM postulaciones p
+      INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      WHERE p.id_postulacion = ? AND v.id_empresa = ?
+      LIMIT 1
+      `,
+      [idPostulacion, idEmpresa]
+    );
+    if (!ownerRows[0]) return null;
+
     const { rows: insertRes } = await db.query(
       `
       INSERT INTO entrevistas (id_postulacion, fecha_hora, modalidad, enlace_sala, entrevistador, estado)
@@ -230,18 +267,28 @@ const atsModel = {
     return { id: insertRes.insertId };
   },
 
-  async updateInterviewStatus(idEntrevista, estado) {
-    await db.query('UPDATE entrevistas SET estado = ? WHERE id_entrevista = ?', [estado, idEntrevista]);
+  async updateInterviewStatus(idEntrevista, estado, idEmpresa) {
+    const { rows: updateRes } = await db.query(
+      `
+      UPDATE entrevistas en
+      INNER JOIN postulaciones p ON p.id_postulacion = en.id_postulacion
+      INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      SET en.estado = ?
+      WHERE en.id_entrevista = ? AND v.id_empresa = ?
+      `,
+      [estado, idEntrevista, idEmpresa]
+    );
+    if (!updateRes || updateRes.affectedRows === 0) return null;
     return { id: idEntrevista, estado };
   },
 
   // ---------------- EVALUACIONES ----------------
-  async listEvaluations(usuarioId, rol) {
+  async listEvaluations(usuarioId, rol, idEmpresa = null) {
     const isCandidate = rol === 'candidato';
     if (isCandidate) {
       const { rows } = await db.query(
         `
-        SELECT ev.id_evaluacion AS id,
+        SELECT DISTINCT ev.id_evaluacion AS id,
                ev.titulo,
                ev.area,
                ev.duracion_minutos,
@@ -249,7 +296,9 @@ const atsModel = {
                COALESCE(re.estado, 'Pendiente') AS estado,
                re.puntaje_obtenido AS calificacion
         FROM evaluaciones ev
-        LEFT JOIN candidatos c ON c.id_usuario = ?
+        INNER JOIN candidatos c ON c.id_usuario = ?
+        INNER JOIN postulaciones p ON p.id_candidato = c.id_candidato
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante AND v.id_empresa = ev.id_empresa
         LEFT JOIN resultados_evaluaciones re
           ON re.id_evaluacion = ev.id_evaluacion AND re.id_candidato = c.id_candidato
         ORDER BY ev.id_evaluacion DESC
@@ -261,10 +310,12 @@ const atsModel = {
 
     const { rows } = await db.query(
       `
-      SELECT id_evaluacion AS id, titulo, area, duracion_minutos, preguntas_json, fecha_creacion
+      SELECT id_evaluacion AS id, id_empresa, titulo, area, duracion_minutos, preguntas_json, fecha_creacion
       FROM evaluaciones
+      WHERE id_empresa = ?
       ORDER BY id_evaluacion DESC
-      `
+      `,
+      [idEmpresa]
     );
     return rows.map((r) => ({
       ...r,
@@ -273,15 +324,19 @@ const atsModel = {
     }));
   },
 
-  async createEvaluation({ titulo, area = 'Ingeniería de Software', duracionMinutos = 20, preguntas = [] }) {
+  async createEvaluation({ idEmpresa, titulo, area = 'Ingeniería de Software', duracionMinutos = 20, preguntas = [] }) {
+    if (!idEmpresa) {
+      throw new Error('idEmpresa es obligatorio para crear una evaluación.');
+    }
+
     const { rows: insertRes } = await db.query(
       `
-      INSERT INTO evaluaciones (titulo, area, duracion_minutos, preguntas_json)
-      VALUES (?, ?, ?, ?)
+      INSERT INTO evaluaciones (id_empresa, titulo, area, duracion_minutos, preguntas_json)
+      VALUES (?, ?, ?, ?, ?)
       `,
-      [titulo, area, duracionMinutos, JSON.stringify(preguntas)]
+      [idEmpresa, titulo, area, duracionMinutos, JSON.stringify(preguntas)]
     );
-    return { id: insertRes.insertId, titulo, area, duracionMinutos, preguntas };
+    return { id: insertRes.insertId, idEmpresa, titulo, area, duracionMinutos, preguntas };
   },
 
   async saveEvaluationResult(usuarioId, idEvaluacion, puntajeObtenido) {
@@ -307,23 +362,40 @@ const atsModel = {
   },
 
   // ---------------- MENSAJES ----------------
-  async listMessages(usuarioId, rol) {
+  async listMessages(usuarioId, rol, idEmpresa = null) {
     const isStaff = rol === 'reclutador' || rol === 'admin';
-    const sql = `
-      SELECT m.id_mensaje AS id,
-             m.id_postulacion,
-             m.contenido,
-             m.leido,
-             m.fecha_envio,
-             u.nombre AS nombre_remitente,
-             r.nombre AS rol_remitente
-      FROM mensajes m
-      INNER JOIN usuarios u ON u.id_usuario = m.id_emisor
-      INNER JOIN roles r ON r.id_rol = u.id_rol
-      ${isStaff ? '' : 'WHERE m.id_emisor = ? OR m.id_receptor = ?'}
-      ORDER BY m.fecha_envio ASC
-    `;
-    const { rows } = await db.query(sql, isStaff ? [] : [usuarioId, usuarioId]);
+    const sql = isStaff
+      ? `
+        SELECT m.id_mensaje AS id,
+               m.id_postulacion,
+               m.contenido,
+               m.leido,
+               m.fecha_envio,
+               u.nombre AS nombre_remitente,
+               r.nombre AS rol_remitente
+        FROM mensajes m
+        INNER JOIN usuarios u ON u.id_usuario = m.id_emisor
+        INNER JOIN roles r ON r.id_rol = u.id_rol
+        INNER JOIN postulaciones p ON p.id_postulacion = m.id_postulacion
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+        WHERE v.id_empresa = ?
+        ORDER BY m.fecha_envio ASC
+      `
+      : `
+        SELECT m.id_mensaje AS id,
+               m.id_postulacion,
+               m.contenido,
+               m.leido,
+               m.fecha_envio,
+               u.nombre AS nombre_remitente,
+               r.nombre AS rol_remitente
+        FROM mensajes m
+        INNER JOIN usuarios u ON u.id_usuario = m.id_emisor
+        INNER JOIN roles r ON r.id_rol = u.id_rol
+        WHERE m.id_emisor = ? OR m.id_receptor = ?
+        ORDER BY m.fecha_envio ASC
+      `;
+    const { rows } = await db.query(sql, isStaff ? [idEmpresa] : [usuarioId, usuarioId]);
     return rows;
   },
 
@@ -339,7 +411,7 @@ const atsModel = {
   },
 
   // ---------------- AUDITORÍA LEGAL & USUARIOS ----------------
-  async listLegalAudits(limit = 50) {
+  async listLegalAudits(limit = 50, idEmpresa = null) {
     const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 200);
     const { rows } = await db.query(
       `
@@ -351,17 +423,20 @@ const atsModel = {
              a.detalle
       FROM auditoria_legal a
       LEFT JOIN usuarios u ON u.id_usuario = a.id_usuario
+      WHERE u.id_empresa = ?
       ORDER BY a.marca_tiempo DESC
       LIMIT ${safeLimit}
-      `
+      `,
+      [idEmpresa]
     );
     return rows;
   },
 
-  async listUsers() {
+  async listUsers(idEmpresa) {
     const { rows } = await db.query(
       `
       SELECT u.id_usuario AS id,
+             u.id_empresa,
              u.nombre,
              u.correo,
              r.nombre AS rol,
@@ -369,27 +444,35 @@ const atsModel = {
              u.fecha_registro
       FROM usuarios u
       INNER JOIN roles r ON r.id_rol = u.id_rol
+      WHERE u.id_empresa = ?
       ORDER BY u.id_usuario ASC
-      `
+      `,
+      [idEmpresa]
     );
     return rows;
   },
 
-  async updateUserRole(idUsuario, rolNombre) {
+  async updateUserRole(idUsuario, rolNombre, idEmpresa) {
     const { rows: roleRows } = await db.query(
       'SELECT id_rol FROM roles WHERE nombre = ? LIMIT 1',
       [rolNombre]
     );
-    if (!roleRows[0]) return null;
-    await db.query('UPDATE usuarios SET id_rol = ? WHERE id_usuario = ?', [
-      roleRows[0].id_rol,
-      idUsuario,
-    ]);
+    if (!roleRows[0]) return { invalidRole: true };
+
+    const { rows: updateRes } = await db.query(
+      'UPDATE usuarios SET id_rol = ? WHERE id_usuario = ? AND id_empresa = ?',
+      [roleRows[0].id_rol, idUsuario, idEmpresa]
+    );
+    if (!updateRes || updateRes.affectedRows === 0) return null;
     return { id: idUsuario, rol: rolNombre };
   },
 
-  async updateUserStatus(idUsuario, estado) {
-    await db.query('UPDATE usuarios SET estado = ? WHERE id_usuario = ?', [estado, idUsuario]);
+  async updateUserStatus(idUsuario, estado, idEmpresa) {
+    const { rows: updateRes } = await db.query(
+      'UPDATE usuarios SET estado = ? WHERE id_usuario = ? AND id_empresa = ?',
+      [estado, idUsuario, idEmpresa]
+    );
+    if (!updateRes || updateRes.affectedRows === 0) return null;
     return { id: idUsuario, estado };
   },
 };

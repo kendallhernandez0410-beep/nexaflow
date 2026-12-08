@@ -67,6 +67,7 @@ const authMiddleware = async (req, res, next) => {
 
     req.user = {
       id: dbUser.id,
+      idEmpresa: dbUser.id_empresa ?? null,
       correo: dbUser.correo || decoded.correo,
       rol: dbUser.rol || decoded.rol,
       tipoPortal: decoded.tipoPortal || null,
