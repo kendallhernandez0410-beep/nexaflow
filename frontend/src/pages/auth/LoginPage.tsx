@@ -263,64 +263,66 @@ const LoginPage: React.FC = () => {
             </div>
           </form>
 
-          {/* Entorno de Pruebas — Autocompletar credenciales reales del seed */}
-          <div className="rounded-xl border border-indigo-200 bg-nexa-soft p-3.5">
-            <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold text-nexa-deep">
-              <Sparkles className="h-3.5 w-3.5 text-nexa-primary" />
-              Entorno de Pruebas — Autocompletar credenciales:
-            </p>
-            <div className="grid grid-cols-3 gap-2">
-              <button
-                type="button"
-                onClick={() =>
-                  autofillDemoAccount('candidato', 'laura.solis@correo.cr', 'Candidato (Laura Solís)')
-                }
-                className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
-              >
-                <span className="text-[11px] font-bold text-nexa-primary">Candidato</span>
-                <span className="text-[10px] text-slate-500">Laura Solís</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  autofillDemoAccount(
-                    'reclutador-admin',
-                    'c.rivera@nexaflow-cr.app',
-                    'Reclutador (Carlos Rivera)'
-                  )
-                }
-                className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
-              >
-                <span className="text-[11px] font-bold text-nexa-primary">Reclutador</span>
-                <span className="text-[10px] text-slate-500">Carlos Rivera</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() =>
-                  autofillDemoAccount(
-                    'reclutador-admin',
-                    'v.jimenez@nexaflow-cr.app',
-                    'Admin (Valeria Jiménez)'
-                  )
-                }
-                className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
-              >
-                <span className="text-[11px] font-bold text-nexa-primary">Admin</span>
-                <span className="text-[10px] text-slate-500">Valeria Jiménez</span>
-              </button>
-            </div>
-
-            {loadedProfileLabel && (
-              <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-nexa-deep">
-                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
-                <span>
-                  Perfil listo: <strong>{loadedProfileLabel}</strong>. Presiona &quot;Iniciar sesión&quot;.
-                </span>
+          {/* Entorno de Pruebas (solo disponible en desarrollo; excluido del bundle de producción) */}
+          {import.meta.env.DEV && (
+            <div className="rounded-xl border border-indigo-200 bg-nexa-soft p-3.5">
+              <p className="mb-2.5 flex items-center gap-1.5 text-[11px] font-bold text-nexa-deep">
+                <Sparkles className="h-3.5 w-3.5 text-nexa-primary" />
+                Entorno de Pruebas (DEV) — Precargar correo:
               </p>
-            )}
-          </div>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    autofillDemoAccount('candidato', 'laura.solis@correo.cr', 'Candidato (Laura Solís)')
+                  }
+                  className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
+                >
+                  <span className="text-[11px] font-bold text-nexa-primary">Candidato</span>
+                  <span className="text-[10px] text-slate-500">Laura Solís</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    autofillDemoAccount(
+                      'reclutador-admin',
+                      'c.rivera@nexaflow-cr.app',
+                      'Reclutador (Carlos Rivera)'
+                    )
+                  }
+                  className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
+                >
+                  <span className="text-[11px] font-bold text-nexa-primary">Reclutador</span>
+                  <span className="text-[10px] text-slate-500">Carlos Rivera</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() =>
+                    autofillDemoAccount(
+                      'reclutador-admin',
+                      'v.jimenez@nexaflow-cr.app',
+                      'Admin (Valeria Jiménez)'
+                    )
+                  }
+                  className="flex flex-col items-center rounded-lg border border-indigo-200 bg-white px-2 py-2 text-center transition-colors hover:border-nexa-primary hover:bg-indigo-50"
+                >
+                  <span className="text-[11px] font-bold text-nexa-primary">Admin</span>
+                  <span className="text-[10px] text-slate-500">Valeria Jiménez</span>
+                </button>
+              </div>
+
+              {loadedProfileLabel && (
+                <p className="mt-2.5 flex items-center gap-1.5 rounded-lg bg-white/80 px-2.5 py-1.5 text-[11px] font-semibold text-nexa-deep">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                  <span>
+                    Correo precargado: <strong>{loadedProfileLabel}</strong>. Ingresa tu contraseña y presiona &quot;Iniciar sesión&quot;.
+                  </span>
+                </p>
+              )}
+            </div>
+          )}
 
           <p className="text-center text-xs text-slate-500">
             ¿Aún no tienes cuenta de candidato?{' '}

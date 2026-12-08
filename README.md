@@ -176,9 +176,16 @@ cd backend && npm test
 
 ---
 
-## Usuarios Iniciales (Entorno Local)
+## Usuarios Iniciales (Solo Desarrollo)
 
-Por buenas prácticas de seguridad, no se publican correos ni contraseñas en la documentación del repositorio. Los usuarios iniciales de demostración (`candidato`, `reclutador` y `admin`) se cargan localmente al ejecutar `backend/database/seed.sql` con contraseñas cifradas mediante `bcrypt`.
+> **Advertencia de seguridad:** Las cuentas creadas por `backend/database/seed.sql` son **exclusivamente para entornos locales de desarrollo** y **deben rotar sus contraseñas (o eliminarse) antes de cualquier despliegue**.
+
+No se almacenan contraseñas en texto plano en el repositorio ni en el frontend. Para establecer o rotar la clave de las cuentas de desarrollo mediante variable de entorno (`SEED_DEFAULT_PASSWORD`, sin valor por defecto en el código), ejecuta:
+
+```bash
+# Definir SEED_DEFAULT_PASSWORD en el entorno local y ejecutar:
+node backend/database/seedUsers.js
+```
 
 ---
 
