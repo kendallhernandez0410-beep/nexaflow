@@ -174,6 +174,13 @@ const haciendaService = {
         fuente: 'Ministerio de Hacienda CR (Exoneraciones)',
       };
     } catch (error) {
+      if (error.response?.status === 400) {
+        throw new AppError(
+          `Formato de autorización de exoneración inválido ("${cleanAuth}"). Usa un código de exoneración de Hacienda CR (ej. AL-00019291-19). Para consultar una cédula, usa la pestaña "Contribuyente / Cédula".`,
+          400,
+          'INVALID_EXONERATION_FORMAT'
+        );
+      }
       if (error.response?.status === 404) {
         throw new AppError(
           `No se encontró ninguna exoneración con la autorización "${cleanAuth}".`,
