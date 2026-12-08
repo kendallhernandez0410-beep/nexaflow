@@ -213,11 +213,28 @@ const atsController = {
 
   async submitEvaluation(req, res, next) {
     try {
-      const data = await atsModel.saveEvaluationResult(
-        req.user.id,
-        Number(req.params.id),
-        Number(req.body.puntajeObtenido ?? req.body.score ?? 0)
-      );
+      const data = await atsModel.saveEvaluationResult(req.user.id, Number(req.params.id), {
+        respuestas: req.body.respuestas ?? null,
+        puntajeCliente: req.body.puntajeObtenido ?? req.body.score ?? null,
+      });
+
+      if (!data) {
+        return next(new AppError('No se pudo registrar la evaluación.', 404, 'EVALUATION_NOT_FOUND'));
+      }
+      if (data.error) {
+        const messages = {
+          CANDIDATE_NOT_FOUND: 'Perfil de candidato no encontrado.',
+          EVALUATION_NOT_FOUND: 'Evaluación no encontrada.',
+          EVALUATION_NOT_ASSIGNED: 'No tienes permiso para responder una evaluación no asignada a tus postulaciones.',
+          EVALUATION_ALREADY_COMPLETED: 'Esta evaluación ya fue completada y no puede sobrescribirse.',
+          ANSWERS_REQUIRED: 'Debes enviar las respuestas para calcular el puntaje en el servidor.',
+          INVALID_SCORE_RANGE: 'El puntaje autoevaluado debe estar entre 0 y 100.',
+        };
+        return next(
+          new AppError(messages[data.error] || 'Error al registrar evaluación.', data.statusCode, data.error)
+        );
+      }
+
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);

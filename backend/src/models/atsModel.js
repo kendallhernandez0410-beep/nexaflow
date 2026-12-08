@@ -339,26 +339,111 @@ const atsModel = {
     return { id: insertRes.insertId, idEmpresa, titulo, area, duracionMinutos, preguntas };
   },
 
-  async saveEvaluationResult(usuarioId, idEvaluacion, puntajeObtenido) {
+  async saveEvaluationResult(usuarioId, idEvaluacion, { respuestas = null, puntajeCliente = null } = {}) {
     const { rows: candRows } = await db.query(
       'SELECT id_candidato FROM candidatos WHERE id_usuario = ? LIMIT 1',
       [usuarioId]
     );
-    if (!candRows[0]) return null;
+    if (!candRows[0]) return { error: 'CANDIDATE_NOT_FOUND', statusCode: 404 };
     const idCandidato = candRows[0].id_candidato;
 
-    await db.query(
-      `
-      INSERT INTO resultados_evaluaciones (id_evaluacion, id_candidato, puntaje_obtenido, estado, fecha_fin)
-      VALUES (?, ?, ?, 'Completada', NOW())
-      ON DUPLICATE KEY UPDATE
-        puntaje_obtenido = VALUES(puntaje_obtenido),
-        estado = 'Completada',
-        fecha_fin = NOW()
-      `,
-      [idEvaluacion, idCandidato, puntajeObtenido]
+    // 1. Verificar que la evaluación exista
+    const { rows: evalRows } = await db.query(
+      'SELECT id_evaluacion, id_empresa, preguntas_json FROM evaluaciones WHERE id_evaluacion = ? LIMIT 1',
+      [idEvaluacion]
     );
-    return { idEvaluacion, idCandidato, puntajeObtenido, estado: 'Completada' };
+    if (!evalRows[0]) return { error: 'EVALUATION_NOT_FOUND', statusCode: 404 };
+    const evaluation = evalRows[0];
+
+    // 2. Verificar que esté asignada al candidato por una postulación suya a la empresa dueña
+    const { rows: assignRows } = await db.query(
+      `
+      SELECT p.id_postulacion
+      FROM postulaciones p
+      INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      WHERE p.id_candidato = ? AND v.id_empresa = ?
+      LIMIT 1
+      `,
+      [idCandidato, evaluation.id_empresa]
+    );
+    if (!assignRows[0]) {
+      return { error: 'EVALUATION_NOT_ASSIGNED', statusCode: 403 };
+    }
+
+    // 3. Verificar que no esté ya completada (no sobrescribir resultados)
+    const { rows: existingRows } = await db.query(
+      `
+      SELECT id_resultado, estado, puntaje_obtenido
+      FROM resultados_evaluaciones
+      WHERE id_evaluacion = ? AND id_candidato = ?
+      LIMIT 1
+      `,
+      [idEvaluacion, idCandidato]
+    );
+    if (existingRows[0] && existingRows[0].estado === 'Completada') {
+      return { error: 'EVALUATION_ALREADY_COMPLETED', statusCode: 409 };
+    }
+
+    // 4. Calcular puntaje en el servidor si existen preguntas calificables con respuestaCorrecta
+    const preguntas = parseJsonSafe(evaluation.preguntas_json, []);
+    const gradableQuestions = Array.isArray(preguntas)
+      ? preguntas.filter((q) => q && typeof q.respuestaCorrecta === 'string' && q.respuestaCorrecta.trim())
+      : [];
+
+    let puntajeObtenido;
+    let autoevaluado = false;
+
+    if (gradableQuestions.length > 0) {
+      if (!respuestas || (typeof respuestas !== 'object' && !Array.isArray(respuestas))) {
+        return { error: 'ANSWERS_REQUIRED', statusCode: 400 };
+      }
+
+      let aciertos = 0;
+      gradableQuestions.forEach((q, idx) => {
+        const expected = String(q.respuestaCorrecta).trim().toUpperCase();
+        let given;
+        if (Array.isArray(respuestas)) {
+          const byId = respuestas.find((r) => r && String(r.id) === String(q.id));
+          given = byId ? byId.respuesta ?? byId.opcion : respuestas[idx];
+        } else {
+          given = respuestas[q.id] ?? respuestas[String(q.id)] ?? respuestas[idx];
+        }
+        if (typeof given === 'string' && given.trim().toUpperCase() === expected) {
+          aciertos += 1;
+        }
+      });
+
+      puntajeObtenido = Math.round((aciertos / gradableQuestions.length) * 100);
+    } else {
+      // Sin banco de respuestas correctas: validar rango 0-100 y marcar como autoevaluado
+      const parsed = Number(puntajeCliente);
+      if (!Number.isFinite(parsed) || parsed < 0 || parsed > 100) {
+        return { error: 'INVALID_SCORE_RANGE', statusCode: 400 };
+      }
+      puntajeObtenido = Math.round(parsed);
+      autoevaluado = true;
+    }
+
+    if (existingRows[0]) {
+      await db.query(
+        `
+        UPDATE resultados_evaluaciones
+        SET puntaje_obtenido = ?, estado = 'Completada', fecha_fin = NOW()
+        WHERE id_resultado = ? AND estado <> 'Completada'
+        `,
+        [puntajeObtenido, existingRows[0].id_resultado]
+      );
+    } else {
+      await db.query(
+        `
+        INSERT INTO resultados_evaluaciones (id_evaluacion, id_candidato, puntaje_obtenido, estado, fecha_fin)
+        VALUES (?, ?, ?, 'Completada', NOW())
+        `,
+        [idEvaluacion, idCandidato, puntajeObtenido]
+      );
+    }
+
+    return { idEvaluacion, idCandidato, puntajeObtenido, estado: 'Completada', autoevaluado };
   },
 
   // ---------------- MENSAJES ----------------
