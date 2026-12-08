@@ -117,9 +117,36 @@ const swaggerSpec = {
     '/candidatos/{id_postulacion}/cv': {
       get: {
         tags: ['ATS'],
-        summary: 'Descarga segura del CV PDF (autenticada para reclutador/admin)',
-        parameters: [{ name: 'id_postulacion', in: 'path', required: true, schema: { type: 'integer' } }],
-        responses: { 200: { description: 'Archivo PDF' } },
+        summary: 'Descarga segura del CV PDF (autenticada y filtrada por empresa del reclutador/admin)',
+        parameters: [{ name: 'id_postulacion', in: 'path', required: true, schema: { type: 'integer', minimum: 1 } }],
+        responses: {
+          200: { description: 'Archivo PDF' },
+          404: { description: 'Postulación no encontrada o perteneciente a otra empresa' },
+          422: { description: 'Parámetro id_postulacion no numérico' },
+        },
+      },
+    },
+    '/mensajes': {
+      post: {
+        tags: ['ATS'],
+        summary: 'Envía mensaje validando idReceptor, idPostulacion, pertenencia a empresa y máximo 2000 caracteres',
+        responses: {
+          201: { description: 'Mensaje registrado' },
+          403: { description: 'Postulación ajena o receptor fuera de alcance' },
+          422: { description: 'Error de validación en receptor, postulación o longitud' },
+        },
+      },
+    },
+    '/evaluaciones/{id}/responder': {
+      post: {
+        tags: ['ATS'],
+        summary: 'Responde una evaluación asignada; calcula el puntaje en servidor e impide reenvíos',
+        parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'integer', minimum: 1 } }],
+        responses: {
+          200: { description: 'Resultado guardado con puntaje calculado en servidor' },
+          403: { description: 'Evaluación no asignada al candidato' },
+          409: { description: 'Evaluación ya completada (no se sobrescribe)' },
+        },
       },
     },
     '/ai/cv-analyzer': { post: { tags: ['Agentes IA (10)'], summary: 'Agente 1: Análisis de compatibilidad CV vs. Vacante', responses: { 200: { description: 'Resultado JSON' } } } },
