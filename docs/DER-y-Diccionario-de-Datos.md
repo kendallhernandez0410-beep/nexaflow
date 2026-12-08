@@ -10,8 +10,10 @@
 ```mermaid
 erDiagram
   roles ||--o{ usuarios : "asigna"
+  empresas ||--o{ usuarios : "emplea_staff"
+  empresas ||--o{ vacantes : "publica"
+  empresas ||--o{ evaluaciones : "crea"
   usuarios ||--o| candidatos : "tiene_perfil"
-  usuarios ||--o{ vacantes : "publica"
   vacantes ||--o{ postulaciones : "recibe"
   candidatos ||--o{ postulaciones : "envia"
   candidatos ||--o{ vacantes_guardadas : "guarda"
@@ -32,9 +34,16 @@ erDiagram
     int id_rol PK
     varchar nombre UK
   }
+  empresas {
+    int id_empresa PK
+    varchar nombre
+    varchar cedula_juridica UK
+    varchar estado_tributario_hacienda
+  }
   usuarios {
     int id_usuario PK
     int id_rol FK
+    int id_empresa FK
     varchar nombre
     varchar correo UK
     varchar hash_clave
@@ -81,10 +90,11 @@ erDiagram
   }
   evaluaciones {
     int id_evaluacion PK
-    int id_postulacion FK
+    int id_empresa FK
     varchar titulo
+    varchar area
+    int duracion_minutos
     json preguntas_json
-    enum estado
   }
   respuestas_evaluacion {
     int id_respuesta PK
@@ -146,14 +156,14 @@ erDiagram
 | # | Tabla | Propósito | Clave Primaria | Claves Foráneas / Índices Clave |
 |---:|---|---|---|---|
 | 1 | `roles` | Catálogo de roles RBAC (`candidato`, `reclutador`, `admin`). | `id_rol` | `UNIQUE(nombre)` |
-| 2 | `usuarios` | Cuentas de acceso con hash bcrypt (`hash_clave`) y estado (`activo`, `inactivo`, `eliminado`). | `id_usuario` | `FK id_rol -> roles`, `UNIQUE(correo)` |
+| 2 | `usuarios` | Cuentas de acceso con hash bcrypt (`hash_clave`), asociación multi-tenant (`id_empresa` para staff) y estado (`activo`, `inactivo`, `eliminado`). | `id_usuario` | `FK id_rol -> roles`, `FK id_empresa -> empresas`, `UNIQUE(correo)` |
 | 3 | `candidatos` | Perfil profesional 1:1 del candidato (cédula, teléfono, titular, resumen, habilidades JSON, PDF CV). | `id_candidato` | `FK UNIQUE id_usuario -> usuarios` |
 | 4 | `empresas` | Registro de empresas contratantes y validación tributaria Hacienda CR. | `id_empresa` | `UNIQUE(cedula_juridica)` |
 | 5 | `vacantes` | Ofertas laborales con salario CRC/USD, modalidad y estado (`Activa`, `Pausada`, `Cerrada`). | `id_vacante` | `FK id_reclutador -> usuarios`, `FK id_empresa -> empresas` |
 | 6 | `postulaciones` | Relación candidato–vacante, etapa Kanban, `puntaje_ia` y `resumen_ia`. | `id_postulacion` | `FK id_vacante`, `FK id_candidato`, `UNIQUE(id_vacante, id_candidato)` |
 | 7 | `vacantes_guardadas` | Favoritos de vacantes marcados por cada candidato. | `id_guardada` | `FK id_candidato`, `FK id_vacante`, `UNIQUE(id_candidato, id_vacante)` |
 | 8 | `entrevistas` | Agenda de entrevistas virtuales/presenciales vinculadas a una postulación. | `id_entrevista` | `FK id_postulacion -> postulaciones` |
-| 9 | `evaluaciones` | Pruebas técnicas generadas por reclutadores o por IA. | `id_evaluacion` | `FK id_postulacion -> postulaciones` |
+| 9 | `evaluaciones` | Pruebas técnicas por empresa generadas por reclutadores o por IA (calificadas en servidor). | `id_evaluacion` | `FK id_empresa -> empresas` |
 | 10 | `respuestas_evaluacion` | Respuestas enviadas por candidatos y calificación obtenida. | `id_respuesta` | `FK id_evaluacion`, `FK id_candidato` |
 | 11 | `mensajes` | Mensajería interna entre reclutadores y candidatos. | `id_mensaje` | `FK id_emisor`, `FK id_receptor`, `FK id_postulacion` |
 | 12 | `auditoria_legal` | Trazabilidad inmutable de consentimientos y solicitudes ARCO (Ley N.º 8968). | `id_registro` | `FK id_usuario -> usuarios (ON DELETE SET NULL)` |
