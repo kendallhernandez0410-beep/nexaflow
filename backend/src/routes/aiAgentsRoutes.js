@@ -26,14 +26,21 @@ router.post(
   aiAgentsController.analyzeCv
 );
 
-// Agente 2: Redactor de Vacantes (Reclutador / Admin)
+// Agente 2 + Agente 8 encadenados: Redactor de Vacantes + Auditoría Ley N.º 8968 (Reclutador / Admin)
+const jobWriterValidation = validateMiddleware([
+  body('puesto').trim().notEmpty().withMessage('puesto es obligatorio.'),
+  body('requisitosBasicos').notEmpty().withMessage('requisitosBasicos es obligatorio.'),
+]);
 router.post(
   '/job-writer',
   roleMiddleware('reclutador', 'admin'),
-  validateMiddleware([
-    body('puesto').trim().notEmpty().withMessage('puesto es obligatorio.'),
-    body('requisitosBasicos').notEmpty().withMessage('requisitosBasicos es obligatorio.'),
-  ]),
+  jobWriterValidation,
+  aiAgentsController.writeJob
+);
+router.post(
+  '/redactar-vacante',
+  roleMiddleware('reclutador', 'admin'),
+  jobWriterValidation,
   aiAgentsController.writeJob
 );
 

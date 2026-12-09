@@ -2,7 +2,7 @@ const { runAgent } = require('../aiClient');
 
 /**
  * Agente 2: jobWriterAgent
- * Redacta descripciones de vacantes profesionales, inclusivas y claras a partir de requisitos básicos.
+ * Redacta ofertas laborales robustas, inclusivas y adaptadas al mercado de Costa Rica.
  */
 const runJobWriterAgent = async ({
   puesto,
@@ -12,24 +12,24 @@ const runJobWriterAgent = async ({
   rangoSalarial = null,
   usuarioId = null,
 }) => {
-  const systemPrompt = `Eres un redactor senior de atracción de talento para NexaFlow.
-Redacta descripciones de vacantes profesionales, atractivas, libres de sesgos discriminatorios y conformes a buenas prácticas laborales en Costa Rica.
-Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
+  const systemPrompt = `Eres un redactor senior de atracción de talento para NexaFlow Costa Rica.
+Redacta una oferta laboral completa, profesional, inclusiva, libre de sesgos discriminatorios y adaptada al mercado laboral de Costa Rica (Ley N.º 8968 y Código de Trabajo CR).
+Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta y obligatoria:
 {
-  "tituloOptimizado": string,
-  "resumenPuesto": string,
-  "responsabilidades": string[],
-  "requisitosIndispensables": string[],
-  "requisitosDeseables": string[],
-  "beneficiosSugeridos": string[],
-  "llamadoAccion": string
+  "titulo_optimizado": string (título claro y atractivo),
+  "resumen_rol": string (propósito del puesto y contexto del equipo en 1 párrafo),
+  "responsabilidades": string[] (lista exacta de 5 a 6 funciones clave),
+  "requisitos_indispensables": string[] (lista técnica y de experiencia mínima),
+  "requisitos_deseables": string[] (lista de conocimientos extra que suman puntos),
+  "beneficios_cr": string[] (paquete adaptado a Costa Rica: teletrabajo/híbrido, asociación solidarista, seguro médico privado, días libres, capacitación),
+  "rango_salarial_sugerido": string (en CRC o USD según mercado local)
 }`;
 
-  const userPrompt = `Puesto: ${puesto}
+  const userPrompt = `Puesto solicitado: ${puesto}
 Modalidad: ${modalidad}
 Ubicación: ${ubicacion}
-Rango salarial: ${rangoSalarial || 'Competitivo según experiencia'}
-Requisitos básicos:
+Rango salarial de referencia: ${rangoSalarial || 'Competitivo según experiencia en Costa Rica'}
+Requisitos básicos indicados:
 ${Array.isArray(requisitosBasicos) ? requisitosBasicos.join(', ') : requisitosBasicos}`;
 
   return runAgent({
@@ -39,7 +39,7 @@ ${Array.isArray(requisitosBasicos) ? requisitosBasicos.join(', ') : requisitosBa
     systemPrompt,
     userPrompt,
     jsonMode: true,
-    temperature: 0.5,
+    temperature: 0.45,
     inputPayload: { puesto, modalidad, ubicacion, rangoSalarial, requisitosBasicos },
   });
 };

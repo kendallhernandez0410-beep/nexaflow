@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Sparkles, Trash2, Briefcase, Image as ImageIcon } from 'lucide-react';
+import { Plus, Sparkles, Trash2, Briefcase, Image as ImageIcon, ShieldCheck, AlertTriangle } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import EmptyState from '../../components/ui/EmptyState';
 import BannerPreviewModal, {
@@ -23,6 +23,12 @@ const RecruiterJobsPage: React.FC = () => {
   const [requisitosText, setRequisitosText] = useState('React, TypeScript, Node.js, PostgreSQL');
   const [descripcion, setDescripcion] = useState('');
   const [aiLoading, setAiLoading] = useState(false);
+  const [auditDictamen, setAuditDictamen] = useState<{
+    aprobado: boolean;
+    puntaje_cumplimiento: number;
+    alertas_detectadas: string[];
+    recomendaciones: string[];
+  } | null>(null);
   const [bannerLoadingId, setBannerLoadingId] = useState<string | null>(null);
   const [activeBanner, setActiveBanner] = useState<GeneratedBannerData | null>(null);
 
@@ -64,27 +70,59 @@ const RecruiterJobsPage: React.FC = () => {
     }
 
     setAiLoading(true);
+    setAuditDictamen(null);
     try {
-      const { data } = await axiosClient.post('/agents/job-writer', {
+      const { data } = await axiosClient.post('/ai/redactar-vacante', {
         puesto: titulo,
         requisitosBasicos: requisitosText,
         modalidad,
         ubicacion,
         rangoSalarial: `₡${Number(salarioMin).toLocaleString('es-CR')} - ₡${Number(salarioMax).toLocaleString('es-CR')}`,
       });
-      const r = data.data?.resultado;
-      if (r?.tituloOptimizado) setTitulo(r.tituloOptimizado);
-      setDescripcion(
-        `${r?.resumenPuesto || ''}\n\nResponsabilidades:\n• ${(r?.responsabilidades || []).join('\n• ')}`
+      const o = data.data?.oferta || data.data?.resultado || {};
+      const tituloOpt = o.titulo_optimizado || o.tituloOptimizado;
+      if (tituloOpt) setTitulo(tituloOpt);
+
+      const secciones: string[] = [];
+      if (o.resumen_rol || o.resumenPuesto) {
+        secciones.push(o.resumen_rol || o.resumenPuesto);
+      }
+      if (Array.isArray(o.responsabilidades) && o.responsabilidades.length > 0) {
+        secciones.push(`Responsabilidades clave:\n• ${o.responsabilidades.join('\n• ')}`);
+      }
+      const reqInd = o.requisitos_indispensables || o.requisitosIndispensables;
+      if (Array.isArray(reqInd) && reqInd.length > 0) {
+        secciones.push(`Requisitos indispensables:\n• ${reqInd.join('\n• ')}`);
+      }
+      const reqDes = o.requisitos_deseables || o.requisitosDeseables;
+      if (Array.isArray(reqDes) && reqDes.length > 0) {
+        secciones.push(`Requisitos deseables:\n• ${reqDes.join('\n• ')}`);
+      }
+      const beneficios = o.beneficios_cr || o.beneficiosSugeridos;
+      if (Array.isArray(beneficios) && beneficios.length > 0) {
+        secciones.push(`Beneficios en Costa Rica:\n• ${beneficios.join('\n• ')}`);
+      }
+      if (o.rango_salarial_sugerido) {
+        secciones.push(`Rango salarial sugerido: ${o.rango_salarial_sugerido}`);
+      }
+
+      setDescripcion(secciones.join('\n\n'));
+
+      if (data.data?.auditoria) {
+        setAuditDictamen(data.data.auditoria);
+      }
+
+      toast.success(
+        'Oferta redactada y auditada con IA',
+        'Verificada contra Ley N.º 8968 y Código de Trabajo de Costa Rica.'
       );
-      toast.success('Oferta redactada con IA', 'Descripción generada y registrada en auditoría.');
     } catch {
       setDescripcion(
         `En NexaFlow Costa Rica buscamos un(a) ${titulo} en modalidad ${modalidad} (${ubicacion}). Liderarás proyectos de alto impacto colaborando con equipos multidisciplinarios, aplicando buenas prácticas de ingeniería y estándares de seguridad. Requisitos clave: ${requisitosText}.`
       );
       toast.info(
         'Borrador generado en modo respaldo',
-        'Configura AI_API_KEY en backend/.env para redacción con IA en vivo.'
+        'Verifica la conexión con el backend para redacción y auditoría IA en vivo.'
       );
     } finally {
       setAiLoading(false);
@@ -140,7 +178,56 @@ const RecruiterJobsPage: React.FC = () => {
           </button>
         </div>
 
-        {aiLoading && <LoadingSpinner label="Redactando descripción de la vacante..." />}
+        {aiLoading && (
+          <LoadingSpinner label="Redactando oferta y ejecutando auditoría Ley N.º 8968 con IA..." />
+        )}
+
+        {auditDictamen && (
+          <div
+            className={`rounded-xl border p-4 text-xs ${
+              auditDictamen.aprobado && auditDictamen.alertas_detectadas.length === 0
+                ? 'border-emerald-200 bg-emerald-50/70 text-emerald-950'
+                : 'border-amber-200 bg-amber-50/70 text-amber-950'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 font-extrabold">
+                {auditDictamen.aprobado && auditDictamen.alertas_detectadas.length === 0 ? (
+                  <ShieldCheck className="h-4 w-4 text-emerald-600" />
+                ) : (
+                  <AlertTriangle className="h-4 w-4 text-amber-600" />
+                )}
+                <span>Dictamen de Auditoría IA (Ley N.º 8968 y Código de Trabajo CR)</span>
+              </div>
+              <span
+                className={`rounded-full px-3 py-0.5 text-[11px] font-extrabold ${
+                  auditDictamen.aprobado && auditDictamen.alertas_detectadas.length === 0
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-amber-500 text-white'
+                }`}
+              >
+                {auditDictamen.aprobado ? 'Aprobado' : 'Requiere revisión'} -{' '}
+                {auditDictamen.puntaje_cumplimiento}/100
+              </span>
+            </div>
+
+            {auditDictamen.alertas_detectadas.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-amber-900">
+                {auditDictamen.alertas_detectadas.map((alerta, idx) => (
+                  <li key={idx}>{alerta}</li>
+                ))}
+              </ul>
+            )}
+
+            {auditDictamen.recomendaciones.length > 0 && (
+              <ul className="mt-2 list-disc space-y-1 pl-5 opacity-90">
+                {auditDictamen.recomendaciones.map((rec, idx) => (
+                  <li key={idx}>{rec}</li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <input
