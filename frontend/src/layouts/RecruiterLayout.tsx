@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import NotificationBell from '../components/NotificationBell';
+import AdminChatbotWidget from '../components/admin/AdminChatbotWidget';
 import { useAuth } from '../context/AuthContext';
 
 const RECRUITER_NAV = [
@@ -141,6 +142,9 @@ const RecruiterLayout: React.FC = () => {
           <Outlet />
         </main>
       </div>
+
+      {/* Copiloto Ejecutivo flotante (visible únicamente para rol 'admin') */}
+      <AdminChatbotWidget />
     </div>
   );
 };

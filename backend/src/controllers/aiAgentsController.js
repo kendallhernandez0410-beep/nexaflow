@@ -379,6 +379,20 @@ const aiAgentsController = {
     }
   },
 
+  // Agente 11: Copiloto Ejecutivo exclusivo para Administrador (MySQL + RAG)
+  async adminChat(req, res, next) {
+    try {
+      const data = await agents.runAdminCopilotAgent({
+        mensaje: req.body.mensaje,
+        historial: Array.isArray(req.body.historial) ? req.body.historial : [],
+        usuarioId: req.user.id,
+      });
+      return res.status(200).json({ ok: true, data });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   // Consulta de bitácora de uso de agentes IA (solo reclutador/admin)
   async getAiAuditLogs(req, res, next) {
     try {

@@ -185,6 +185,22 @@ router.delete(
   ragController.deleteDocument
 );
 
+// Agente 11: Copiloto Ejecutivo exclusivo para Administrador (MySQL en vivo + RAG)
+router.post(
+  '/admin-chat',
+  roleMiddleware('admin'),
+  validateMiddleware([
+    body('mensaje')
+      .trim()
+      .notEmpty()
+      .withMessage('mensaje es obligatorio.')
+      .isLength({ max: 2000 })
+      .withMessage('El mensaje no puede superar los 2000 caracteres.'),
+    body('historial').optional().isArray().withMessage('historial debe ser un arreglo.'),
+  ]),
+  aiAgentsController.adminChat
+);
+
 // Bitácora de uso de Agentes de IA
 router.get('/audit-logs', roleMiddleware('reclutador', 'admin'), aiAgentsController.getAiAuditLogs);
 
