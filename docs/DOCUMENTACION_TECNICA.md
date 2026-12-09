@@ -4,7 +4,7 @@
 **Cifras exactas verificadas en código fuente:**
 - **12 Agentes de Inteligencia Artificial** en `backend/src/services/agents/` (con enrutador multi-proveedor `aiClient.js` y failover automático entre Google Gemini, OpenRouter y Groq).
 - **18 Tablas relacionales en 3FN** en `backend/database/schema.sql` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`).
-- **18 Suites de pruebas unitarias Jest (83 pruebas pasando)** ejecutables con `npm --prefix backend test`.
+- **20 Suites de pruebas unitarias Jest (93 pruebas pasando)** ejecutables con `cd backend && npm test`.
 - **3 Workflows exportados en n8n** (`n8n-workflows/WF-01..WF-03.json`) con verificación *fail-closed*.
 
 ---
