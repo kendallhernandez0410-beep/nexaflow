@@ -2,21 +2,18 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Bot,
   Briefcase,
   Building2,
   CheckCircle2,
   Compass,
   Eye,
   HeartHandshake,
-  Landmark,
   Menu,
   ShieldCheck,
   Sparkles,
   Target,
   UserCheck,
   Users,
-  Workflow,
   X,
 } from 'lucide-react';
 import BrandLogo from '../../components/BrandLogo';
@@ -148,8 +145,8 @@ const LandingPage: React.FC = () => {
         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-nexa-glow/20 blur-3xl" />
         <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-indigo-400/15 blur-3xl" />
 
-        <div className="relative mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-24">
-          <div className="space-y-6 lg:col-span-7">
+        <div className="relative mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 lg:px-8 lg:py-24">
+          <div className="space-y-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-indigo-300/30 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-100">
               <Sparkles className="h-3.5 w-3.5 text-nexa-glow" />
               Plataforma ATS con IA · Diseñada para Costa Rica
@@ -160,7 +157,7 @@ const LandingPage: React.FC = () => {
               <span className="text-nexa-glow">impulsamos futuro.</span>
             </h1>
 
-            <p className="max-w-2xl text-base leading-relaxed text-indigo-100/90 sm:text-lg">
+            <p className="mx-auto max-w-2xl text-base leading-relaxed text-indigo-100/90 sm:text-lg">
               NexaFlow Costa Rica transforma la atracción y selección de personal con{' '}
               <strong>12 agentes de Inteligencia Artificial</strong>, gestión multi-empresa,
               integración en vivo con el <strong>BCCR</strong> y el{' '}
@@ -168,7 +165,7 @@ const LandingPage: React.FC = () => {
               <strong>Ley N.º 8968</strong>.
             </p>
 
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row">
+            <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
               <Link
                 to={isAuthenticated ? dashboardPath : AUTH_ROUTES.LOGIN}
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-nexa-deep shadow-lg shadow-indigo-950/25 transition-all hover:bg-nexa-soft"
@@ -186,7 +183,7 @@ const LandingPage: React.FC = () => {
               )}
             </div>
 
-            <div className="grid grid-cols-2 gap-4 pt-4 sm:grid-cols-4">
+            <div className="mx-auto grid max-w-2xl grid-cols-2 gap-4 pt-4 sm:grid-cols-4">
               <div className="rounded-xl border border-white/15 bg-white/5 p-3">
                 <p className="text-2xl font-extrabold text-white">12</p>
                 <p className="text-xs text-indigo-200">Agentes de IA</p>
@@ -202,63 +199,6 @@ const LandingPage: React.FC = () => {
               <div className="rounded-xl border border-white/15 bg-white/5 p-3">
                 <p className="text-2xl font-extrabold text-white">CRC/USD</p>
                 <p className="text-xs text-indigo-200">Tipo de cambio BCCR</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Tarjeta visual de capacidades */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-white/15 bg-white/10 p-6 shadow-2xl backdrop-blur-md">
-              <div className="mb-5 flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-indigo-200">
-                  Ecosistema NexaFlow CR
-                </span>
-                <span className="rounded-full bg-emerald-400/20 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200">
-                  Operación en vivo
-                </span>
-              </div>
-
-              <div className="space-y-3.5">
-                {[
-                  {
-                    icon: Bot,
-                    title: 'Evaluación y Entrevistas con IA + RAG',
-                    desc: 'Análisis de CV PDF, simulador por voz y copiloto ejecutivo conectado a MySQL.',
-                  },
-                  {
-                    icon: Landmark,
-                    title: 'APIs Oficiales de Costa Rica',
-                    desc: 'Consulta tributaria ante Ministerio de Hacienda y tipo de cambio real del BCCR.',
-                  },
-                  {
-                    icon: Workflow,
-                    title: 'Automatización en Tiempo Real',
-                    desc: 'Flujos automáticos en n8n al postular y al avanzar etapas en el embudo Kanban.',
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: 'Privacidad y Derechos ARCO',
-                    desc: 'Enmascaramiento PII, consentimiento auditable y baja segura de datos personales.',
-                  },
-                ].map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <div
-                      key={item.title}
-                      className="flex items-start gap-3.5 rounded-xl border border-white/10 bg-nexa-deep/55 p-3.5"
-                    >
-                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-nexa-primary/80 text-indigo-100">
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <h3 className="text-sm font-bold text-white">{item.title}</h3>
-                        <p className="mt-0.5 text-xs leading-relaxed text-indigo-100/80">
-                          {item.desc}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
               </div>
             </div>
           </div>
