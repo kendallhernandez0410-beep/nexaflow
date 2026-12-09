@@ -158,10 +158,18 @@ const ReportsPage: React.FC = () => {
       day: 'numeric',
     });
 
+    const escapeHtml = (val: unknown) =>
+      String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
     const funnelRows = metrics
       .map(
         (m) =>
-          `<tr><td style="padding:10px;border-bottom:1px solid #E2E8F0;font-weight:600;">${m.etapa_kanban}</td><td style="padding:10px;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:700;color:#4338CA;">${m.total}</td></tr>`
+          `<tr><td style="padding:10px;border-bottom:1px solid #E2E8F0;font-weight:600;">${escapeHtml(m.etapa_kanban)}</td><td style="padding:10px;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:700;color:#4338CA;">${Number(m.total)}</td></tr>`
       )
       .join('');
 
@@ -169,7 +177,7 @@ const ReportsPage: React.FC = () => {
       .slice(0, 10)
       .map(
         (a) =>
-          `<tr><td style="padding:8px;border-bottom:1px solid #E2E8F0;">${a.nombre_agente}</td><td style="padding:8px;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:600;">${a.total}</td></tr>`
+          `<tr><td style="padding:8px;border-bottom:1px solid #E2E8F0;">${escapeHtml(a.nombre_agente)}</td><td style="padding:8px;border-bottom:1px solid #E2E8F0;text-align:right;font-weight:600;">${Number(a.total)}</td></tr>`
       )
       .join('');
 

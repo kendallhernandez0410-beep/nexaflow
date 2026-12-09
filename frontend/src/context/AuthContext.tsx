@@ -138,6 +138,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => window.clearTimeout(timer);
   }, [token]);
 
+  // Cierre automático de sesión por inactividad (30 minutos) para proteger sesiones desatendidas
+  useEffect(() => {
+    if (!token || !user) return;
+    const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
+    let idleTimer: number;
+
+    const resetIdleTimer = () => {
+      window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        toast.warning(
+          'Sesión cerrada por inactividad',
+          'Por seguridad, tu sesión se cerró tras 30 minutos sin actividad.'
+        );
+        logout(true);
+      }, IDLE_TIMEOUT_MS);
+    };
+
+    const events: Array<keyof WindowEventMap> = ['mousemove', 'keydown', 'click', 'scroll'];
+    events.forEach((ev) => window.addEventListener(ev, resetIdleTimer, { passive: true }));
+    resetIdleTimer();
+
+    return () => {
+      window.clearTimeout(idleTimer);
+      events.forEach((ev) => window.removeEventListener(ev, resetIdleTimer));
+    };
+  }, [token, user, logout, toast]);
+
   const login = async (correo: string, password: string, tipoPortal: PortalType) => {
     setIsLoading(true);
     try {

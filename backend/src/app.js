@@ -10,15 +10,20 @@ const env = require('./config/env');
 const swaggerSpec = require('./config/swaggerSpec');
 const apiRoutes = require('./routes');
 const { notFoundHandler, errorHandler } = require('./middlewares/errorHandler');
+const csrfOriginMiddleware = require('./middlewares/csrfOriginMiddleware');
 
 const app = express();
 
 app.set('trust proxy', 1);
 
-// Seguridad HTTP y CORS (permitir descarga de CVs PDF cross-origin desde el frontend)
+// Seguridad HTTP estricta (anti-clickjacking, Referrer-Policy, nosniff, HSTS) y CORS
+app.disable('x-powered-by');
 app.use(
   helmet({
     crossOriginResourcePolicy: { policy: 'cross-origin' },
+    frameguard: { action: 'deny' },
+    referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+    hsts: env.nodeEnv === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
   })
 );
 app.use(
@@ -44,8 +49,9 @@ const limiter = rateLimit({
 });
 app.use('/api', limiter);
 
-// Parsers y logging
+// Parsers, protección CSRF para cookies httpOnly y logging
 app.use(cookieParser());
+app.use(csrfOriginMiddleware);
 app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 
