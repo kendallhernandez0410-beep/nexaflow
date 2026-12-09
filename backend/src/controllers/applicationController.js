@@ -2,6 +2,7 @@ const fs = require('fs');
 const pdfParse = require('pdf-parse/lib/pdf-parse');
 const jobModel = require('../models/jobModel');
 const { runCvAnalyzerAgent } = require('../services/agents/cvAnalyzerAgent');
+const externalApisService = require('../services/externalApisService');
 const { AppError } = require('../middlewares/errorHandler');
 
 /**
@@ -129,6 +130,18 @@ const applicationController = {
         idVacante: vacante.id,
         puntajeIa,
         notasReclutador: analisisIa?.resumenEjecutivo || null,
+      });
+
+      // Disparo automático fire-and-forget hacia n8n WF-01 (campos mínimos requeridos por el workflow)
+      externalApisService.dispatchN8nEventAsync('cv_processing', {
+        id_postulacion: postulacion?.id || postulacion?.id_postulacion,
+        id_vacante: vacante.id,
+        id_candidato: candidato.id_candidato,
+        nombre_candidato: candidato.nombre || req.user.nombre || 'Candidato',
+        correo_candidato: candidato.correo || req.user.correo || '',
+        titulo_vacante: vacante.titulo,
+        descripcion_vacante: vacante.descripcion || '',
+        texto_cv: extractedCvText.slice(0, 4000),
       });
 
       return res.status(201).json({

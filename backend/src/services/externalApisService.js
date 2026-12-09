@@ -217,6 +217,7 @@ const triggerN8nEvent = async (evento, payload = {}) => {
   }
 
   const envelope = {
+    ...payload,
     evento,
     origen: 'nexaflow-backend',
     timestamp: new Date().toISOString(),
@@ -257,7 +258,7 @@ const triggerN8nEvent = async (evento, payload = {}) => {
 
     const response = await axios.post(targetUrl, envelope, {
       headers,
-      timeout: 10000,
+      timeout: 5000,
     });
 
     const result = {
@@ -360,6 +361,25 @@ const processIncomingN8nWebhook = async ({ evento, payload = {}, providedSecret 
   return respuesta;
 };
 
+/**
+ * Disparo fire-and-forget reutilizando `triggerN8nEvent`.
+ * No bloquea la petición HTTP principal ni lanza excepciones si n8n falla o no está configurado.
+ */
+const dispatchN8nEventAsync = (evento, payload = {}) => {
+  if (!env.n8n.baseUrl) {
+    return null;
+  }
+
+  try {
+    return Promise.resolve(triggerN8nEvent(evento, payload)).catch((err) => {
+      console.warn(`[n8n] Aviso al disparar '${evento}': ${err?.message || 'error desconocido'}`);
+    });
+  } catch (err) {
+    console.warn(`[n8n] Aviso al disparar '${evento}': ${err?.message || 'error desconocido'}`);
+    return null;
+  }
+};
+
 module.exports = {
   formatBccrDate,
   parseBccrXmlValue,
@@ -367,5 +387,6 @@ module.exports = {
   getBccrExchangeRate: obtenerTipoCambioBCCR,
   getHaciendaTaxStatus,
   triggerN8nEvent,
+  dispatchN8nEventAsync,
   processIncomingN8nWebhook,
 };
