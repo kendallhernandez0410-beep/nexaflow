@@ -61,7 +61,7 @@ const PrivacyArcoPage: React.FC = () => {
         versionPolitica: 'v1.0-ley-8968',
         ip: '127.0.0.1',
       });
-      toast.success('Expediente JSON generado', 'Descarga completada bajo derechos ARCO.');
+      toast.success('Expediente generado', 'Descarga completada bajo derechos ARCO.');
     } finally {
       setDownloading(false);
     }
@@ -154,7 +154,7 @@ const PrivacyArcoPage: React.FC = () => {
           </div>
           <div>
             <h2 className="text-sm font-bold text-nexa-slate">
-              Descargar mi expediente completo (JSON)
+              Descargar mi expediente completo
             </h2>
             <p className="text-xs text-slate-500">
               Incluye tu perfil, postulaciones, historial de auditoría legal e interacciones IA.
@@ -184,7 +184,7 @@ const PrivacyArcoPage: React.FC = () => {
           className="btn-primary shrink-0"
         >
           <Download className="h-4 w-4" />
-          {downloading ? 'Generando JSON...' : 'Descargar JSON'}
+          {downloading ? 'Generando expediente...' : 'Descargar expediente'}
         </button>
       </div>
 
