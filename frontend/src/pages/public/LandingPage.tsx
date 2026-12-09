@@ -20,10 +20,12 @@ import BrandLogo from '../../components/BrandLogo';
 import ThemeToggle from '../../components/ThemeToggle';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { AUTH_ROUTES, CANDIDATE_ROUTES, RECRUITER_ROUTES } from '../../routes/routePaths';
 
 const LandingPage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
+  const { isDark } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [legalModal, setLegalModal] = useState<LegalTabType | null>(null);
 
@@ -142,27 +144,55 @@ const LandingPage: React.FC = () => {
         )}
       </header>
 
-      {/* Hero Section */}
+      {/* Hero Section (adaptativo: claro en modo claro, índigo profundo en modo oscuro) */}
       <section
         id="inicio"
-        className="relative overflow-hidden bg-gradient-to-br from-nexa-deep via-[#2A2468] to-nexa-primary text-white"
+        className={`relative overflow-hidden transition-colors ${
+          isDark
+            ? 'bg-gradient-to-br from-nexa-deep via-[#2A2468] to-nexa-primary text-white'
+            : 'border-b border-indigo-100 bg-gradient-to-br from-white via-nexa-soft to-indigo-100/70 text-nexa-slate'
+        }`}
       >
-        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-nexa-glow/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full bg-indigo-400/15 blur-3xl" />
+        <div
+          className={`pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full blur-3xl ${
+            isDark ? 'bg-nexa-glow/20' : 'bg-indigo-300/30'
+          }`}
+        />
+        <div
+          className={`pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full blur-3xl ${
+            isDark ? 'bg-indigo-400/15' : 'bg-nexa-glow/20'
+          }`}
+        />
 
         <div className="relative mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 lg:px-8 lg:py-24">
           <div className="space-y-6">
-            <span className="inline-flex items-center gap-2 rounded-full border border-indigo-300/30 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-indigo-100">
-              <Sparkles className="h-3.5 w-3.5 text-nexa-glow" />
+            <span
+              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
+                isDark
+                  ? 'border-indigo-300/30 bg-white/10 text-indigo-100'
+                  : 'border-indigo-200 bg-white text-nexa-primary shadow-sm'
+              }`}
+            >
+              <Sparkles className={`h-3.5 w-3.5 ${isDark ? 'text-nexa-glow' : 'text-nexa-primary'}`} />
               Plataforma ATS con IA · Diseñada para Costa Rica
             </span>
 
-            <h1 className="text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-[3.35rem]">
+            <h1
+              className={`text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-[3.35rem] ${
+                isDark ? 'text-white' : 'text-nexa-deep'
+              }`}
+            >
               Conectamos talento,{' '}
-              <span className="text-nexa-glow">impulsamos futuro.</span>
+              <span className={isDark ? 'text-nexa-glow' : 'text-nexa-primary'}>
+                impulsamos futuro.
+              </span>
             </h1>
 
-            <p className="mx-auto max-w-2xl text-base leading-relaxed text-indigo-100/90 sm:text-lg">
+            <p
+              className={`mx-auto max-w-2xl text-base leading-relaxed sm:text-lg ${
+                isDark ? 'text-indigo-100/90' : 'text-slate-600'
+              }`}
+            >
               NexaFlow Costa Rica transforma la atracción y selección de personal con{' '}
               <strong>12 agentes de Inteligencia Artificial</strong>, gestión multi-empresa,
               integración en vivo con el <strong>BCCR</strong> y el{' '}
@@ -173,7 +203,11 @@ const LandingPage: React.FC = () => {
             <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
               <Link
                 to={isAuthenticated ? dashboardPath : AUTH_ROUTES.LOGIN}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-bold text-nexa-deep shadow-lg shadow-indigo-950/25 transition-all hover:bg-nexa-soft"
+                className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold shadow-lg transition-all ${
+                  isDark
+                    ? 'bg-white text-nexa-deep shadow-indigo-950/25 hover:bg-nexa-soft'
+                    : 'bg-nexa-primary text-white shadow-indigo-600/20 hover:bg-nexa-deep'
+                }`}
               >
                 {isAuthenticated ? 'Ir a mi panel' : 'Iniciar sesión'}
                 <ArrowRight className="h-4 w-4" />
@@ -181,7 +215,11 @@ const LandingPage: React.FC = () => {
               {!isAuthenticated && (
                 <Link
                   to={AUTH_ROUTES.REGISTER}
-                  className="inline-flex items-center justify-center gap-2 rounded-xl border border-indigo-300/50 bg-white/10 px-6 py-3.5 text-sm font-bold text-white backdrop-blur transition-all hover:bg-white/20"
+                  className={`inline-flex items-center justify-center gap-2 rounded-xl border px-6 py-3.5 text-sm font-bold transition-all ${
+                    isDark
+                      ? 'border-indigo-300/50 bg-white/10 text-white backdrop-blur hover:bg-white/20'
+                      : 'border-indigo-200 bg-white text-nexa-primary hover:border-nexa-primary hover:bg-nexa-soft'
+                  }`}
                 >
                   Registrarme como candidato
                 </Link>
@@ -189,22 +227,28 @@ const LandingPage: React.FC = () => {
             </div>
 
             <div className="mx-auto grid max-w-2xl grid-cols-2 gap-4 pt-4 sm:grid-cols-4">
-              <div className="rounded-xl border border-white/15 bg-white/5 p-3">
-                <p className="text-2xl font-extrabold text-white">12</p>
-                <p className="text-xs text-indigo-200">Agentes de IA</p>
-              </div>
-              <div className="rounded-xl border border-white/15 bg-white/5 p-3">
-                <p className="text-2xl font-extrabold text-white">3</p>
-                <p className="text-xs text-indigo-200">Workflows n8n</p>
-              </div>
-              <div className="rounded-xl border border-white/15 bg-white/5 p-3">
-                <p className="text-2xl font-extrabold text-white">100%</p>
-                <p className="text-xs text-indigo-200">Ley N.º 8968 CR</p>
-              </div>
-              <div className="rounded-xl border border-white/15 bg-white/5 p-3">
-                <p className="text-2xl font-extrabold text-white">CRC/USD</p>
-                <p className="text-xs text-indigo-200">Tipo de cambio BCCR</p>
-              </div>
+              {[
+                { value: '12', label: 'Agentes de IA' },
+                { value: '3', label: 'Workflows n8n' },
+                { value: '100%', label: 'Ley N.º 8968 CR' },
+                { value: 'CRC/USD', label: 'Tipo de cambio BCCR' },
+              ].map((stat) => (
+                <div
+                  key={stat.label}
+                  className={`rounded-xl border p-3 ${
+                    isDark
+                      ? 'border-white/15 bg-white/5'
+                      : 'border-indigo-100 bg-white/90 shadow-sm'
+                  }`}
+                >
+                  <p className={`text-2xl font-extrabold ${isDark ? 'text-white' : 'text-nexa-deep'}`}>
+                    {stat.value}
+                  </p>
+                  <p className={`text-xs ${isDark ? 'text-indigo-200' : 'text-slate-500'}`}>
+                    {stat.label}
+                  </p>
+                </div>
+              ))}
             </div>
           </div>
         </div>
