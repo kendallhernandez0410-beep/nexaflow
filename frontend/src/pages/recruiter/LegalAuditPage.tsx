@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Scale, ShieldCheck, FileText } from 'lucide-react';
 import { useAppData } from '../../context/AppDataContext';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
+import DriveRagManager from '../../components/admin/DriveRagManager';
 
 const LegalAuditPage: React.FC = () => {
   const { legalAudits } = useAppData();
@@ -58,6 +59,9 @@ const LegalAuditPage: React.FC = () => {
           </button>
         </div>
       </div>
+
+      {/* Base de Conocimiento IA (Google Drive → MySQL RAG) */}
+      <DriveRagManager />
 
       {/* Bitácora auditoria_legal */}
       <div className="card-nexa overflow-x-auto p-0">

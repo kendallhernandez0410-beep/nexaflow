@@ -84,7 +84,7 @@ const aiAgentsController = {
     }
   },
 
-  // Agente 6: Simulador de Entrevista (Chat y Voz multimodal)
+  // Agente 6: Simulador de Entrevista (Chat y Voz multimodal con RAG + Memoria)
   async simulateInterview(req, res, next) {
     try {
       const data = await agents.runInterviewSimulatorAgent({
@@ -95,6 +95,7 @@ const aiAgentsController = {
         respuestaTranscrita: req.body.respuestaTranscrita,
         historialEntrevista: req.body.historialEntrevista,
         modoVoz: Boolean(req.body.modoVoz),
+        idVacante: req.body.idVacante ? Number(req.body.idVacante) : null,
         usuarioId: req.user.id,
       });
       return res.status(200).json({ ok: true, data });

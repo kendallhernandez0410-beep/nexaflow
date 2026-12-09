@@ -1,6 +1,7 @@
 const express = require('express');
-const { body } = require('express-validator');
+const { body, param } = require('express-validator');
 const aiAgentsController = require('../controllers/aiAgentsController');
+const ragController = require('../controllers/ragController');
 const authMiddleware = require('../middlewares/authMiddleware');
 const roleMiddleware = require('../middlewares/roleMiddleware');
 const validateMiddleware = require('../middlewares/validateMiddleware');
@@ -71,13 +72,20 @@ router.post(
   aiAgentsController.careerCoach
 );
 
-// Agente 6: Simulador de Entrevista (Candidato / Reclutador / Admin)
+// Agente 6: Simulador de Entrevista con RAG + Memoria (Candidato / Reclutador / Admin)
+const interviewValidation = validateMiddleware([
+  body('puesto').trim().notEmpty().withMessage('puesto es obligatorio.'),
+]);
 router.post(
   '/interview-simulator',
   roleMiddleware('candidato', 'reclutador', 'admin'),
-  validateMiddleware([
-    body('puesto').trim().notEmpty().withMessage('puesto es obligatorio.'),
-  ]),
+  interviewValidation,
+  aiAgentsController.simulateInterview
+);
+router.post(
+  '/simular-entrevista',
+  roleMiddleware('candidato', 'reclutador', 'admin'),
+  interviewValidation,
   aiAgentsController.simulateInterview
 );
 
@@ -125,6 +133,49 @@ router.post(
     body('titulo').trim().notEmpty().withMessage('El título de la vacante es obligatorio.'),
   ]),
   aiAgentsController.generateJobBanner
+);
+
+// Base de Conocimiento RAG (Google Drive → MySQL)
+router.post(
+  '/rag/sincronizar-drive',
+  roleMiddleware('reclutador', 'admin'),
+  validateMiddleware([
+    body('driveUrl')
+      .optional()
+      .isString()
+      .trim()
+      .notEmpty()
+      .withMessage('driveUrl debe ser una URL o ID válido.'),
+    body('nombreDocumento')
+      .optional()
+      .isString()
+      .trim()
+      .isLength({ max: 200 })
+      .withMessage('nombreDocumento no puede superar 200 caracteres.'),
+    body('categoria')
+      .optional()
+      .isIn(['entrevistas', 'politicas_empresa', 'legal_cr', 'general'])
+      .withMessage('categoria inválida.'),
+  ]),
+  ragController.syncDriveDocument
+);
+
+router.get(
+  '/rag/documentos',
+  roleMiddleware('reclutador', 'admin'),
+  ragController.listDocuments
+);
+
+router.delete(
+  '/rag/documentos/:drive_file_id',
+  roleMiddleware('admin'),
+  validateMiddleware([
+    param('drive_file_id')
+      .trim()
+      .matches(/^[a-zA-Z0-9_-]{8,120}$/)
+      .withMessage('drive_file_id inválido.'),
+  ]),
+  ragController.deleteDocument
 );
 
 // Bitácora de uso de Agentes de IA

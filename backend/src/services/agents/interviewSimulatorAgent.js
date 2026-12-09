@@ -1,5 +1,10 @@
 const aiAuditModel = require('../../models/aiAuditModel');
 const { runAgent, hasAnyAiProvider } = require('../aiClient');
+const {
+  buscarContextoRAG,
+  obtenerHistorialEntrevista,
+  guardarTurnoEntrevista,
+} = require('../driveRagService');
 
 const VOICE_QUESTION_BANK = [
   '¿Cómo estructurarías la autenticación y el control de permisos por rol en una aplicación crítica para el puesto?',
@@ -53,10 +58,8 @@ const buildVoiceFallback = ({ puesto, respuestaTranscrita, historialEntrevista =
 };
 
 /**
- * Agente 6: interviewSimulatorAgent
+ * Agente 6: interviewSimulatorAgent (con RAG desde Google Drive + Memoria persistente en MySQL)
  * Simula entrevistas técnicas y conductuales (modo texto y modo voz multimodal).
- * Devuelve retroalimentacion_breve, puntuacion_respuesta y siguiente_pregunta
- * y registra cada sesión en `bitacora_agentes_ia`.
  */
 const runInterviewSimulatorAgent = async ({
   puesto,
@@ -66,9 +69,35 @@ const runInterviewSimulatorAgent = async ({
   respuestaTranscrita = null,
   historialEntrevista = [],
   modoVoz = false,
+  idVacante = null,
   usuarioId = null,
 }) => {
   const answerText = respuestaTranscrita || respuestaPreviaCandidato;
+
+  // 1. Recuperar contexto RAG de criterios y preguntas estándar desde `documentos_rag`
+  let ragContext = { contextoTexto: '', fragmentos: [], fuentes: [] };
+  try {
+    ragContext = await buscarContextoRAG(`${puesto} ${answerText || ''}`.trim(), 'entrevistas', 4);
+  } catch (_) {
+    // No bloquear la entrevista si la tabla RAG está vacía o inaccesible en tests
+  }
+
+  // 2. Recuperar los últimos 10 mensajes del candidato desde `historial_entrevistas_ia`
+  let persistedHistory = [];
+  if (usuarioId) {
+    try {
+      persistedHistory = await obtenerHistorialEntrevista(usuarioId, 10);
+    } catch (_) {
+      persistedHistory = [];
+    }
+  }
+
+  const effectiveHistory =
+    persistedHistory.length > 0
+      ? persistedHistory
+      : Array.isArray(historialEntrevista)
+        ? historialEntrevista.slice(-10)
+        : [];
 
   // Respaldo inteligente en modo voz si no hay API Key configurada (siempre registra bitácora)
   if (modoVoz && !hasAnyAiProvider()) {
@@ -76,9 +105,20 @@ const runInterviewSimulatorAgent = async ({
     const resultado = buildVoiceFallback({
       puesto,
       respuestaTranscrita: answerText,
-      historialEntrevista,
+      historialEntrevista: effectiveHistory,
     });
     const latenciaMs = Date.now() - startedAt;
+
+    try {
+      await guardarTurnoEntrevista({
+        usuarioId,
+        idVacante,
+        mensajeUsuario: answerText,
+        respuestaIa: `${resultado.retroalimentacion_breve} | Siguiente pregunta: ${resultado.siguiente_pregunta}`,
+      });
+    } catch (_) {
+      // Silenciar fallo secundario de memoria
+    }
 
     let auditLog = null;
     try {
@@ -86,8 +126,13 @@ const runInterviewSimulatorAgent = async ({
         usuarioId,
         agente: 'interviewSimulatorAgent',
         modelo: 'nexaflow-voice-interviewer-v1',
-        promptResumen: `Entrevista por voz (${puesto}) — Turno ${(historialEntrevista?.length || 0) + 1}`,
-        entrada: { puesto, modoVoz: true, longitudRespuesta: String(answerText || '').length },
+        promptResumen: `Entrevista por voz (${puesto}) — Turno ${effectiveHistory.length + 1}`,
+        entrada: {
+          puesto,
+          modoVoz: true,
+          longitudRespuesta: String(answerText || '').length,
+          fuentesRag: ragContext.fuentes,
+        },
         salida: resultado,
         latenciaMs,
         estado: 'exito',
@@ -101,12 +146,15 @@ const runInterviewSimulatorAgent = async ({
       modelo: 'nexaflow-voice-interviewer-v1',
       latenciaMs,
       bitacoraId: auditLog ? auditLog.id : null,
+      fuentesRag: ragContext.fuentes,
+      mensajesEnMemoria: effectiveHistory.length,
       resultado,
     };
   }
 
   const systemPrompt = `Eres un entrevistador técnico y de talento humano senior en NexaFlow Costa Rica.
-Evalúa la respuesta del candidato según el puesto y el historial de la entrevista, con retroalimentación breve y natural pensada para leerse en voz alta en español.
+Evalúa la respuesta del candidato según el puesto, la rúbrica oficial de la empresa (si hay contexto RAG disponible) y el historial persistente de la entrevista, sin repetir preguntas ya hechas.
+Usa retroalimentación breve y natural pensada para leerse en voz alta en español.
 Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
 {
   "puesto": string,
@@ -119,27 +167,32 @@ Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
   "preguntasConductuales": [
     { "pregunta": string, "competencia": string, "guiaStar": string }
   ],
-  "retroalimentacionRespuestaPrevia": string | null
+  "retroalimentacionRespuestaPrevia": string | null,
+  "fuentesConsultadas": string[]
 }`;
 
   const historySummary =
-    Array.isArray(historialEntrevista) && historialEntrevista.length > 0
-      ? historialEntrevista
-          .slice(-6)
+    effectiveHistory.length > 0
+      ? effectiveHistory
           .map((h) => `${h.rol || h.role}: ${h.contenido || h.content}`)
           .join('\n')
       : 'Inicio de la entrevista';
+
+  const ragBlock = ragContext.contextoTexto
+    ? `\nCriterios y preguntas estándar de la empresa (RAG Google Drive — cita las fuentes en fuentesConsultadas):\n${ragContext.contextoTexto}\n`
+    : '\nCriterios estándar de la empresa (RAG): Sin documentos sincronizados aún; usa mejores prácticas de ingeniería.\n';
 
   const userPrompt = `Puesto aplicado: ${puesto}
 Nivel: ${nivel}
 Modo: ${modoVoz ? 'Entrevista por Voz (respuestas breves y naturales para síntesis de voz)' : 'Chat'}
 Contexto de la vacante: ${descripcionVacante || 'Estándar de la industria'}
-Historial reciente:
+${ragBlock}
+Memoria reciente de la entrevista (últimos ${effectiveHistory.length} mensajes — NO repitas preguntas previas):
 ${historySummary}
 
-Respuesta transcrita del candidato: ${answerText || 'El candidato está iniciando la entrevista, formula la primera pregunta.'}`;
+Respuesta del candidato: ${answerText || 'El candidato está iniciando la entrevista, formula la primera pregunta.'}`;
 
-  return runAgent({
+  const agentResponse = await runAgent({
     id_usuario: usuarioId,
     nombre_agente: 'interviewSimulatorAgent',
     proveedorPreferido: 'groq',
@@ -151,10 +204,35 @@ Respuesta transcrita del candidato: ${answerText || 'El candidato está iniciand
       puesto,
       nivel,
       modoVoz,
-      turnosHistorial: Array.isArray(historialEntrevista) ? historialEntrevista.length : 0,
+      turnosHistorial: effectiveHistory.length,
+      fuentesRag: ragContext.fuentes,
       tieneRespuestaPrevia: Boolean(answerText),
     },
   });
+
+  // 3. Guardar turno (usuario + asistente) en `historial_entrevistas_ia`
+  if (usuarioId && agentResponse?.resultado) {
+    try {
+      const r = agentResponse.resultado;
+      const assistantText = [r.retroalimentacion_breve, r.siguiente_pregunta]
+        .filter(Boolean)
+        .join(' | ');
+      await guardarTurnoEntrevista({
+        usuarioId,
+        idVacante,
+        mensajeUsuario: answerText,
+        respuestaIa: assistantText,
+      });
+    } catch (_) {
+      // No interrumpir respuesta si falla el guardado de historial
+    }
+  }
+
+  return {
+    ...agentResponse,
+    fuentesRag: ragContext.fuentes,
+    mensajesEnMemoria: effectiveHistory.length,
+  };
 };
 
 module.exports = { runInterviewSimulatorAgent };

@@ -12,6 +12,9 @@ USE nexaflow;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS historial_entrevistas_ia;
+DROP TABLE IF EXISTS documentos_rag;
+DROP TABLE IF EXISTS tokens_recuperacion;
 DROP TABLE IF EXISTS tokens_revocados;
 DROP TABLE IF EXISTS webhook_eventos;
 DROP TABLE IF EXISTS tipo_cambio_bccr;
@@ -336,6 +339,40 @@ CREATE TABLE tokens_recuperacion (
   INDEX idx_tokens_recuperacion_usuario (id_usuario),
   INDEX idx_tokens_recuperacion_expira (expira_en),
   CONSTRAINT fk_tokens_recuperacion_usuario
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 17. documentos_rag (Base de conocimiento sincronizada desde Google Drive)
+-- ----------------------------------------------------------------------------
+CREATE TABLE documentos_rag (
+  id_fragmento INT AUTO_INCREMENT PRIMARY KEY,
+  drive_file_id VARCHAR(120) NOT NULL,
+  nombre_documento VARCHAR(200) NOT NULL,
+  categoria ENUM('entrevistas', 'politicas_empresa', 'legal_cr', 'general') NOT NULL DEFAULT 'entrevistas',
+  numero_chunk INT NOT NULL,
+  contenido TEXT NOT NULL,
+  fecha_sincronizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_documentos_rag_file (drive_file_id),
+  INDEX idx_documentos_rag_categoria (categoria),
+  FULLTEXT INDEX ftx_documentos_rag_contenido (contenido, nombre_documento)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 18. historial_entrevistas_ia (Memoria persistente de entrevistas por candidato)
+-- ----------------------------------------------------------------------------
+CREATE TABLE historial_entrevistas_ia (
+  id_mensaje INT AUTO_INCREMENT PRIMARY KEY,
+  id_usuario INT NOT NULL,
+  id_vacante INT NULL,
+  rol ENUM('user', 'assistant') NOT NULL,
+  contenido TEXT NOT NULL,
+  fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_historial_entrevistas_usuario_fecha (id_usuario, fecha),
+  INDEX idx_historial_entrevistas_vacante (id_vacante),
+  CONSTRAINT fk_historial_entrevistas_usuario
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
     ON UPDATE CASCADE
     ON DELETE CASCADE

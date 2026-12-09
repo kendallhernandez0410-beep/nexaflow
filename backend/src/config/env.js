@@ -73,6 +73,10 @@ const env = {
     apiUrl: process.env.HACIENDA_API_URL || 'https://api.hacienda.go.cr/fe/ae',
   },
 
+  googleDrive: {
+    apiKey: process.env.GOOGLE_DRIVE_API_KEY || '',
+  },
+
   n8n: {
     baseUrl: process.env.N8N_WEBHOOK_BASE_URL || '',
     cvProcessingPath: process.env.N8N_WEBHOOK_CV_PROCESSING || '/nexaflow-nueva-postulacion',
