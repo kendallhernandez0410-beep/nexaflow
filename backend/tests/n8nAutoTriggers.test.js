@@ -1,4 +1,5 @@
 jest.mock('../src/models/jobModel');
+jest.mock('../src/models/atsModel');
 jest.mock('../src/services/agents/cvAnalyzerAgent');
 jest.mock('../src/services/externalApisService', () => {
   const actual = jest.requireActual('../src/services/externalApisService');
@@ -11,9 +12,11 @@ jest.mock('../src/services/externalApisService', () => {
 const axios = require('axios');
 const env = require('../src/config/env');
 const jobModel = require('../src/models/jobModel');
+const atsModel = require('../src/models/atsModel');
 const { runCvAnalyzerAgent } = require('../src/services/agents/cvAnalyzerAgent');
 const externalApisService = require('../src/services/externalApisService');
 const applicationController = require('../src/controllers/applicationController');
+const atsController = require('../src/controllers/atsController');
 
 const createMockRes = () => {
   const res = {};
@@ -112,5 +115,80 @@ describe('Disparo automático n8n en createApplication (WF-01 cv_processing)', (
     expect(ret).toBeNull();
     expect(postSpy).not.toHaveBeenCalled();
     postSpy.mockRestore();
+  });
+});
+
+describe('Disparo automático n8n en updateApplicationStage (WF-02 kanban_update)', () => {
+  const originalBaseUrl = env.n8n.baseUrl;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    atsModel.updateApplicationStage.mockResolvedValue({
+      id: 77,
+      etapa: 'Entrevista',
+      puesto: 'Full Stack Senior',
+      nombre_candidato: 'Laura Solís',
+      correo_candidato: 'laura.solis@correo.cr',
+      fecha_entrevista: '2026-12-10 10:00',
+      enlace_sala: 'https://meet.google.com/nexaflow-cr-1',
+    });
+  });
+
+  afterEach(() => {
+    env.n8n.baseUrl = originalBaseUrl;
+  });
+
+  it('cambiar etapa en Kanban dispara una vez kanban_update con el payload de WF-02', async () => {
+    const req = {
+      user: { id: 2, rol: 'reclutador', idEmpresa: 1 },
+      params: { id: '77' },
+      body: { etapa: 'Entrevista' },
+    };
+    const res = createMockRes();
+    const next = jest.fn();
+
+    await atsController.updateApplicationStage(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(next).not.toHaveBeenCalled();
+    expect(externalApisService.dispatchN8nEventAsync).toHaveBeenCalledTimes(1);
+    expect(externalApisService.dispatchN8nEventAsync).toHaveBeenCalledWith(
+      'kanban_update',
+      expect.objectContaining({
+        id_postulacion: 77,
+        nueva_etapa: 'Entrevista',
+        puesto: 'Full Stack Senior',
+        correo_candidato: 'laura.solis@correo.cr',
+      })
+    );
+  });
+
+  it('si el envío a n8n falla durante cambio de etapa, la respuesta HTTP 200 sigue siendo exitosa', async () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    const realExternal = jest.requireActual('../src/services/externalApisService');
+    const postSpy = jest.spyOn(axios, 'post').mockRejectedValueOnce(new Error('timeout of 5000ms exceeded'));
+    env.n8n.baseUrl = 'https://n8n.nexaflow.cr/webhook';
+
+    externalApisService.dispatchN8nEventAsync.mockImplementationOnce((evento, payload) =>
+      realExternal.dispatchN8nEventAsync(evento, payload)
+    );
+
+    const req = {
+      user: { id: 2, rol: 'reclutador', idEmpresa: 1 },
+      params: { id: '77' },
+      body: { etapa: 'Entrevista' },
+    };
+    const res = createMockRes();
+    const next = jest.fn();
+
+    await atsController.updateApplicationStage(req, res, next);
+    await new Promise((r) => setImmediate(r));
+
+    expect(res.status).toHaveBeenCalledWith(200);
+    expect(next).not.toHaveBeenCalled();
+    expect(warnSpy).toHaveBeenCalled();
+
+    postSpy.mockRestore();
+    warnSpy.mockRestore();
   });
 });

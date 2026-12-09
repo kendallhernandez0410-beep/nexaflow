@@ -130,7 +130,7 @@ Abre en tu navegador `http://localhost:5173/ingresar`.
    - `WF-01-procesamiento-cv-ia.json`
    - `WF-02-notificaciones-kanban.json`
    - `WF-03-bccr-y-auditoria-ley8968.json`
-4. Configura las credenciales SMTP y variables de entorno en n8n (`OPENROUTER_API_KEY`, `BCCR_EMAIL`, `BCCR_TOKEN`, `N8N_WEBHOOK_SECRET`) y activa cada workflow. Consulta [n8n-workflows/README.md](./n8n-workflows/README.md) para el detalle de payloads y triggers.
+4. Configura las credenciales SMTP y variables de entorno en n8n (`OPENROUTER_API_KEY`, `BCCR_EMAIL`, `BCCR_TOKEN`, `N8N_WEBHOOK_SECRET`) y activa cada workflow. En `backend/.env`, configura `N8N_WEBHOOK_BASE_URL`, `N8N_WEBHOOK_SECRET`, `N8N_WEBHOOK_CV_PROCESSING` (`/nexaflow-nueva-postulacion`) y `N8N_WEBHOOK_KANBAN_UPDATE` (`/nexaflow-cambio-etapa`): **WF-01** y **WF-02** se disparan **automáticamente** (en modo *fire-and-forget*, timeout 5 s) al crear una postulación o cambiar su etapa en el Kanban. Consulta [n8n-workflows/README.md](./n8n-workflows/README.md) para el detalle de payloads y triggers.
 
 ---
 

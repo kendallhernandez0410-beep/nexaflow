@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const db = require('../config/db');
 const atsModel = require('../models/atsModel');
+const externalApisService = require('../services/externalApisService');
 const { buildCandidateCvPdf } = require('../utils/pdfBuilder');
 const { AppError } = require('../middlewares/errorHandler');
 
@@ -106,7 +107,19 @@ const atsController = {
         idEmpresa
       );
       if (!updated) return next(new AppError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND'));
-      return res.status(200).json({ ok: true, data: updated });
+
+      // Disparo automático fire-and-forget hacia n8n WF-02 (campos mínimos requeridos por el workflow)
+      externalApisService.dispatchN8nEventAsync('kanban_update', {
+        id_postulacion: updated.id,
+        nueva_etapa: updated.etapa,
+        puesto: updated.puesto || '',
+        nombre_candidato: updated.nombre_candidato || '',
+        correo_candidato: updated.correo_candidato || '',
+        fecha_entrevista: updated.fecha_entrevista || null,
+        enlace_sala: updated.enlace_sala || null,
+      });
+
+      return res.status(200).json({ ok: true, data: { id: updated.id, etapa: updated.etapa } });
     } catch (error) {
       return next(error);
     }

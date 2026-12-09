@@ -175,7 +175,33 @@ const atsModel = {
     if (!updateRes || updateRes.affectedRows === 0) return null;
 
     const { rows } = await db.query(
-      'SELECT id_postulacion AS id, etapa_actual AS etapa FROM postulaciones WHERE id_postulacion = ? LIMIT 1',
+      `
+      SELECT p.id_postulacion AS id,
+             p.etapa_actual AS etapa,
+             v.titulo AS puesto,
+             u.nombre AS nombre_candidato,
+             u.correo AS correo_candidato,
+             (
+               SELECT DATE_FORMAT(en.fecha_hora, '%Y-%m-%d %H:%i')
+               FROM entrevistas en
+               WHERE en.id_postulacion = p.id_postulacion
+               ORDER BY en.fecha_hora DESC
+               LIMIT 1
+             ) AS fecha_entrevista,
+             (
+               SELECT en.enlace_sala
+               FROM entrevistas en
+               WHERE en.id_postulacion = p.id_postulacion
+               ORDER BY en.fecha_hora DESC
+               LIMIT 1
+             ) AS enlace_sala
+      FROM postulaciones p
+      INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
+      INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
+      INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+      WHERE p.id_postulacion = ?
+      LIMIT 1
+      `,
       [idPostulacion]
     );
     return rows[0] || null;

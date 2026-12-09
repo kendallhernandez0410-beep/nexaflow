@@ -110,6 +110,21 @@ Esta carpeta contiene los **3 workflows de negocio oficiales** de **NexaFlow Cos
 
 ---
 
+## Disparo Automático desde el Backend (Fire-and-Forget)
+
+**WF-01** (`cv_processing`) y **WF-02** (`kanban_update`) se disparan **automáticamente** desde el backend sin intervención manual del reclutador:
+- **Al crear una postulación (`POST /api/postulaciones`):** `applicationController.createApplication` invoca `dispatchN8nEventAsync('cv_processing', ...)` hacia `N8N_WEBHOOK_CV_PROCESSING` (`/nexaflow-nueva-postulacion`).
+- **Al cambiar la etapa en el Kanban (`PATCH /api/postulaciones/:id/etapa`):** `atsController.updateApplicationStage` invoca `dispatchN8nEventAsync('kanban_update', ...)` hacia `N8N_WEBHOOK_KANBAN_UPDATE` (`/nexaflow-cambio-etapa`).
+- **Resiliencia:** timeout de **5 segundos**, ejecución *fire-and-forget* (si n8n falla o `N8N_WEBHOOK_BASE_URL` está vacía, la petición principal responde con éxito sin demoras) y envío autenticado mediante el header `x-nexaflow-webhook-secret`.
+
+**Variables requeridas en `backend/.env`:**
+- `N8N_WEBHOOK_BASE_URL` (ej. `https://tu-n8n.dominio.com/webhook`; si está vacía no se envían peticiones HTTP)
+- `N8N_WEBHOOK_SECRET` (secreto compartido enviado en `x-nexaflow-webhook-secret`)
+- `N8N_WEBHOOK_CV_PROCESSING=/nexaflow-nueva-postulacion`
+- `N8N_WEBHOOK_KANBAN_UPDATE=/nexaflow-cambio-etapa`
+
+---
+
 ## Cómo importar en n8n
 1. Abre tu instancia de n8n y haz clic en **Add workflow** → menú `...` → **Import from File**.
 2. Selecciona cada uno de los archivos `.json` en `n8n-workflows/`.
