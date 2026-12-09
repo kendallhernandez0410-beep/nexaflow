@@ -13,6 +13,7 @@ import {
   BarChart3,
   PieChart,
   Settings,
+  Kanban,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import KpiCard from '../../components/KpiCard';
@@ -21,6 +22,7 @@ import {
   DonutChart,
   HorizontalBarChart,
 } from '../../components/charts/NexaCharts';
+import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
 import { KanbanStage } from '../../types';
 
@@ -36,8 +38,11 @@ interface AiMonitorSummary {
 }
 
 const RecruiterDashboardPage: React.FC = () => {
+  const { user } = useAuth();
   const { jobs, candidates, interviews, evaluations, legalAudits, internalUsers } = useAppData();
   const [aiMonitor, setAiMonitor] = useState<AiMonitorSummary | null>(null);
+
+  const isAdmin = user?.rol === 'admin';
 
   useEffect(() => {
     let active = true;
@@ -60,14 +65,14 @@ const RecruiterDashboardPage: React.FC = () => {
   );
   const completedEvals = evaluations.filter((e) => e.estado === 'Completada').length;
 
-  // Datos Gráfica 1: Embudo Kanban (Barras Verticales)
+  // Gráfica 1: Embudo Kanban (Barras Verticales)
   const funnelData = STAGES.map((stage, idx) => ({
     label: stage,
     value: candidates.filter((c) => c.etapa === stage).length,
     color: ['#818CF8', '#6366F1', '#4338CA', '#10B981'][idx],
   }));
 
-  // Datos Gráfica 2: Vacantes por Modalidad (Dona)
+  // Gráfica 2: Vacantes por Modalidad (Dona)
   const modalityData = [
     { label: 'Remoto', value: jobs.filter((j) => j.modalidad === 'Remoto').length, color: '#4338CA' },
     { label: 'Híbrido', value: jobs.filter((j) => j.modalidad === 'Híbrido').length, color: '#818CF8' },
@@ -78,14 +83,33 @@ const RecruiterDashboardPage: React.FC = () => {
     },
   ];
 
-  // Datos Gráfica 3: Top Agentes IA desde MySQL (Barras Horizontales)
+  // Gráfica 3 (Admin): Top Agentes IA desde MySQL
   const aiAgentsChartData = (aiMonitor?.porAgente || []).slice(0, 6).map((a, idx) => ({
     label: a.nombre_agente,
     value: Number(a.total || 0),
     color: ['#1E1B4B', '#4338CA', '#6366F1', '#818CF8', '#10B981', '#F59E0B'][idx % 6],
   }));
 
-  // Datos Gráfica 4: Distribución de Compatibilidad IA de Candidatos
+  // Gráfica 3 (Reclutador): Estado de Entrevistas Agendadas (Dona)
+  const interviewsStatusData = [
+    {
+      label: 'Confirmadas',
+      value: interviews.filter((i) => i.estado === 'Confirmada').length,
+      color: '#10B981',
+    },
+    {
+      label: 'Pendientes',
+      value: interviews.filter((i) => i.estado === 'Pendiente').length,
+      color: '#4338CA',
+    },
+    {
+      label: 'Reprogramadas',
+      value: interviews.filter((i) => i.estado === 'Reprogramada').length,
+      color: '#F59E0B',
+    },
+  ];
+
+  // Gráfica 4: Distribución de Compatibilidad IA de Candidatos
   const matchDistribution = [
     {
       label: 'Ajuste sobresaliente (90% - 100%)',
@@ -104,62 +128,113 @@ const RecruiterDashboardPage: React.FC = () => {
     },
   ];
 
-  const moduleSummary = [
-    {
-      title: 'Vacantes',
-      metric: `${activeJobs} activas`,
-      detail: `${jobs.length} publicadas en catálogo`,
-      to: '/panel/vacantes',
-      icon: <Briefcase className="h-4 w-4 text-nexa-primary" />,
-    },
-    {
-      title: 'Candidatos & Kanban',
-      metric: `${candidates.length} perfiles`,
-      detail: `${candidates.filter((c) => c.etapa === 'Oferta').length} en etapa de Oferta`,
-      to: '/panel/candidatos',
-      icon: <Users className="h-4 w-4 text-nexa-primary" />,
-    },
-    {
-      title: 'Evaluaciones Técnicas',
-      metric: `${evaluations.length} pruebas`,
-      detail: `${completedEvals} completadas`,
-      to: '/panel/evaluaciones',
-      icon: <ClipboardCheck className="h-4 w-4 text-nexa-primary" />,
-    },
-    {
-      title: 'Reportes & 12 Agentes IA',
-      metric: `${aiMonitor?.resumen?.total_ejecuciones ?? 0} ejecuciones`,
-      detail: `${aiMonitor?.resumen?.proveedores_activos ?? 0} proveedores IA activos`,
-      to: '/panel/reportes',
-      icon: <Cpu className="h-4 w-4 text-nexa-primary" />,
-    },
-    {
-      title: 'Finanzas CR & Hacienda',
-      metric: 'En vivo',
-      detail: 'Tipo cambio BCCR + Escáner visual IA',
-      to: '/panel/finanzas',
-      icon: <Landmark className="h-4 w-4 text-nexa-primary" />,
-    },
-    {
-      title: 'Legal Ley 8968 & RAG',
-      metric: `${legalAudits.length} eventos`,
-      detail: `${internalUsers.length} usuarios internos`,
-      to: '/panel/legal',
-      icon: <Scale className="h-4 w-4 text-nexa-primary" />,
-    },
-  ];
+  const moduleSummary = isAdmin
+    ? [
+        {
+          title: 'Vacantes',
+          metric: `${activeJobs} activas`,
+          detail: `${jobs.length} publicadas en catálogo`,
+          to: '/panel/vacantes',
+          icon: <Briefcase className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Candidatos & Kanban',
+          metric: `${candidates.length} perfiles`,
+          detail: `${candidates.filter((c) => c.etapa === 'Oferta').length} en etapa de Oferta`,
+          to: '/panel/candidatos',
+          icon: <Users className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Reportes & 12 Agentes IA',
+          metric: `${aiMonitor?.resumen?.total_ejecuciones ?? 0} ejecuciones`,
+          detail: `${aiMonitor?.resumen?.proveedores_activos ?? 0} proveedores IA activos`,
+          to: '/panel/reportes',
+          icon: <Cpu className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Finanzas CR & Hacienda',
+          metric: 'En vivo',
+          detail: 'Tipo cambio BCCR + Escáner visual IA',
+          to: '/panel/finanzas',
+          icon: <Landmark className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Legal Ley 8968 & RAG',
+          metric: `${legalAudits.length} eventos`,
+          detail: 'Auditoría ARCO + Drive RAG',
+          to: '/panel/legal',
+          icon: <Scale className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Ajustes & Roles',
+          metric: `${internalUsers.length} usuarios`,
+          detail: 'Control RBAC multi-tenant',
+          to: '/panel/ajustes',
+          icon: <Settings className="h-4 w-4 text-nexa-primary" />,
+        },
+      ]
+    : [
+        {
+          title: 'Gestión de Vacantes',
+          metric: `${activeJobs} activas`,
+          detail: 'Redactor IA + Banner PNG 1200×628',
+          to: '/panel/vacantes',
+          icon: <Briefcase className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Embudo Kanban',
+          metric: `${candidates.length} candidatos`,
+          detail: `${candidates.filter((c) => c.etapa === 'Oferta').length} listos para oferta`,
+          to: '/panel/embudo',
+          icon: <Kanban className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Calendario de Entrevistas',
+          metric: `${interviews.length} agendadas`,
+          detail: `${interviews.filter((i) => i.estado === 'Confirmada').length} confirmadas`,
+          to: '/panel/calendario',
+          icon: <CalendarClock className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Evaluaciones Técnicas',
+          metric: `${evaluations.length} pruebas`,
+          detail: `${completedEvals} completadas`,
+          to: '/panel/evaluaciones',
+          icon: <ClipboardCheck className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Copiloto & Reportes IA',
+          metric: `${aiMonitor?.resumen?.total_ejecuciones ?? 0} usos IA`,
+          detail: 'Comparador, PDF y CSV en vivo',
+          to: '/panel/reportes',
+          icon: <BarChart3 className="h-4 w-4 text-nexa-primary" />,
+        },
+        {
+          title: 'Finanzas CR & Hacienda',
+          metric: 'En vivo',
+          detail: 'Tipo cambio y consulta de cédulas',
+          to: '/panel/finanzas',
+          icon: <Landmark className="h-4 w-4 text-nexa-primary" />,
+        },
+      ];
 
   return (
     <div className="space-y-6">
-      {/* Banner principal */}
+      {/* Banner principal diferenciado por rol */}
       <div className="flex flex-col justify-between gap-3 rounded-2xl bg-nexa-deep p-6 text-white sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-nexa-glow">
-            Panel Ejecutivo de Reclutamiento y Administración
+            {isAdmin
+              ? 'Panel Ejecutivo del Administrador'
+              : 'Panel Operativo del Reclutador'}
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold">Resumen Global NexaFlow</h1>
+          <h1 className="mt-1 text-2xl font-extrabold">
+            {isAdmin ? 'Resumen Global y Gobernanza NexaFlow' : 'Resumen de Reclutamiento y Talento'}
+          </h1>
           <p className="mt-1 text-sm text-indigo-200">
-            Visión consolidada en tiempo real de vacantes, embudo Kanban, 12 agentes de IA, finanzas CR y Ley N.º 8968.
+            {isAdmin
+              ? 'Visión consolidada en tiempo real de vacantes, embudo Kanban, 12 agentes de IA, finanzas CR y Ley N.º 8968.'
+              : 'Control visual de tus vacantes activas, embudo de selección, entrevistas y compatibilidad IA de candidatos.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -193,10 +268,14 @@ const RecruiterDashboardPage: React.FC = () => {
           icon={<Sparkles className="h-5 w-5" />}
         />
         <KpiCard
-          label="Entrevistas agendadas"
-          value={interviews.length}
-          subtitle={`${interviews.filter((i) => i.estado === 'Confirmada').length} confirmadas`}
-          icon={<CalendarClock className="h-5 w-5" />}
+          label={isAdmin ? 'Ejecuciones IA auditadas' : 'Entrevistas agendadas'}
+          value={isAdmin ? (aiMonitor?.resumen?.total_ejecuciones ?? 0) : interviews.length}
+          subtitle={
+            isAdmin
+              ? `${aiMonitor?.resumen?.agentes_activos ?? 0} agentes activos`
+              : `${interviews.filter((i) => i.estado === 'Confirmada').length} confirmadas`
+          }
+          icon={isAdmin ? <Cpu className="h-5 w-5" /> : <CalendarClock className="h-5 w-5" />}
         />
       </div>
 
@@ -239,25 +318,45 @@ const RecruiterDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Fila 2 de Gráficas: Top Agentes IA + Distribución Compatibilidad */}
+      {/* Fila 2 de Gráficas: Diferenciada por rol (Admin -> Agentes IA | Reclutador -> Entrevistas) + Ajuste IA */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="card-nexa">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-nexa-primary" />
-              <h2 className="text-sm font-bold text-nexa-slate">
-                Uso en Vivo de Agentes IA (bitacora_agentes_ia)
-              </h2>
+        {isAdmin ? (
+          <div className="card-nexa">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Cpu className="h-4 w-4 text-nexa-primary" />
+                <h2 className="text-sm font-bold text-nexa-slate">
+                  Uso en Vivo de Agentes IA (bitacora_agentes_ia)
+                </h2>
+              </div>
+              <Link
+                to="/panel/reportes"
+                className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+              >
+                Monitor IA <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
             </div>
-            <Link
-              to="/panel/reportes"
-              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-            >
-              Monitor IA <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
+            <HorizontalBarChart data={aiAgentsChartData} />
           </div>
-          <HorizontalBarChart data={aiAgentsChartData} />
-        </div>
+        ) : (
+          <div className="card-nexa">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <CalendarClock className="h-4 w-4 text-nexa-primary" />
+                <h2 className="text-sm font-bold text-nexa-slate">
+                  Estado de Entrevistas Agendadas
+                </h2>
+              </div>
+              <Link
+                to="/panel/calendario"
+                className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+              >
+                Calendario <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <DonutChart data={interviewsStatusData} centerLabel="Citas" />
+          </div>
+        )}
 
         <div className="card-nexa">
           <div className="mb-3 flex items-center justify-between">
@@ -282,17 +381,13 @@ const RecruiterDashboardPage: React.FC = () => {
       <div className="card-nexa">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-bold text-nexa-slate">Resumen por Módulo del Panel</h2>
+            <h2 className="text-base font-bold text-nexa-slate">
+              {isAdmin ? 'Resumen por Módulo — Administrador' : 'Resumen por Módulo — Reclutador'}
+            </h2>
             <p className="text-xs text-slate-500">
-              Acceso rápido y métricas clave de cada sección del sistema.
+              Acceso rápido y métricas clave de cada sección de tu panel.
             </p>
           </div>
-          <Link
-            to="/panel/ajustes"
-            className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-          >
-            <Settings className="h-3.5 w-3.5" /> Ajustes & Roles
-          </Link>
         </div>
 
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">

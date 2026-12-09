@@ -11,9 +11,16 @@ import {
   ShieldCheck,
   BarChart3,
   Award,
+  PieChart,
+  TrendingUp,
 } from 'lucide-react';
 import KpiCard from '../../components/KpiCard';
-import { VerticalBarChart, RadialGaugeChart } from '../../components/charts/NexaCharts';
+import {
+  VerticalBarChart,
+  RadialGaugeChart,
+  DonutChart,
+  HorizontalBarChart,
+} from '../../components/charts/NexaCharts';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
 import { KanbanStage } from '../../types';
@@ -22,7 +29,7 @@ const STAGES: KanbanStage[] = ['Postulados', 'Preselección', 'Entrevista', 'Ofe
 
 const CandidateDashboardPage: React.FC = () => {
   const { user } = useAuth();
-  const { applications, interviews, savedJobIds, messages, evaluations } = useAppData();
+  const { jobs, applications, interviews, savedJobIds, messages, evaluations } = useAppData();
 
   const avgMatch = Math.round(
     applications.reduce((acc, a) => acc + a.compatibilidadIa, 0) / Math.max(1, applications.length)
@@ -30,19 +37,61 @@ const CandidateDashboardPage: React.FC = () => {
   const completedEvals = evaluations.filter((e) => e.estado === 'Completada').length;
   const evalProgress = Math.round((completedEvals / Math.max(1, evaluations.length)) * 100);
 
+  // Gráfica 1: Mis postulaciones por etapa (Barras verticales)
   const stageChartData = STAGES.map((stage, idx) => ({
     label: stage,
     value: applications.filter((a) => a.etapa === stage).length,
     color: ['#818CF8', '#6366F1', '#4338CA', '#10B981'][idx],
   }));
 
+  // Gráfica 3: Vacantes disponibles por modalidad (Dona)
+  const activeJobs = jobs.filter((j) => j.estado === 'Activa');
+  const modalityData = [
+    {
+      label: 'Remoto',
+      value: activeJobs.filter((j) => j.modalidad === 'Remoto').length,
+      color: '#4338CA',
+    },
+    {
+      label: 'Híbrido',
+      value: activeJobs.filter((j) => j.modalidad === 'Híbrido').length,
+      color: '#818CF8',
+    },
+    {
+      label: 'Presencial',
+      value: activeJobs.filter((j) => j.modalidad === 'Presencial').length,
+      color: '#1E1B4B',
+    },
+  ];
+
+  // Gráfica 4: Compatibilidad IA por postulación (Barras horizontales)
+  const matchByAppData = applications.slice(0, 5).map((app, idx) => ({
+    label: app.vacanteTitulo,
+    value: app.compatibilidadIa,
+    color: app.compatibilidadIa >= 90 ? '#10B981' : ['#4338CA', '#6366F1', '#818CF8'][idx % 3],
+  }));
+
   const candidateModules = [
     {
       title: 'Catálogo de Vacantes',
-      metric: `${savedJobIds.length} guardadas`,
-      detail: 'Explora vacantes activas en CR',
+      metric: `${activeJobs.length} activas`,
+      detail: `${savedJobIds.length} guardadas como favoritas`,
       to: '/vacantes',
       icon: <Briefcase className="h-4 w-4 text-nexa-primary" />,
+    },
+    {
+      title: 'Mis Postulaciones',
+      metric: `${applications.length} activas`,
+      detail: `Ajuste IA promedio: ${avgMatch}%`,
+      to: '/mis-postulaciones',
+      icon: <TrendingUp className="h-4 w-4 text-nexa-primary" />,
+    },
+    {
+      title: 'Entrevistas',
+      metric: `${interviews.length} agendadas`,
+      detail: 'Salas virtuales y horarios',
+      to: '/entrevistas',
+      icon: <CalendarDays className="h-4 w-4 text-nexa-primary" />,
     },
     {
       title: 'Evaluaciones Técnicas',
@@ -52,9 +101,9 @@ const CandidateDashboardPage: React.FC = () => {
       icon: <ClipboardCheck className="h-4 w-4 text-nexa-primary" />,
     },
     {
-      title: 'Coach & Entrevista IA',
+      title: 'Coach & Simulador IA',
       metric: 'Voz + RAG',
-      detail: 'Simulador con rúbrica real',
+      detail: 'Práctica con rúbrica real',
       to: '/ayuda',
       icon: <Sparkles className="h-4 w-4 text-nexa-primary" />,
     },
@@ -78,7 +127,7 @@ const CandidateDashboardPage: React.FC = () => {
             Hola, {user?.nombre_completo.split(' ')[0]}
           </h1>
           <p className="mt-1 text-sm text-indigo-200">
-            Resumen completo de tus postulaciones, entrevistas, evaluaciones técnicas y progreso IA.
+            Resumen completo con gráficas de tus postulaciones, compatibilidad IA, entrevistas y evaluaciones.
           </p>
         </div>
         <Link to="/ayuda" className="btn-primary shrink-0">
@@ -114,7 +163,7 @@ const CandidateDashboardPage: React.FC = () => {
         />
       </div>
 
-      {/* Gráficas del Panel Candidato */}
+      {/* Fila 1 de Gráficas: Postulaciones por Etapa + Indicadores Radiales */}
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         <div className="card-nexa">
           <div className="mb-3 flex items-center justify-between">
@@ -158,25 +207,73 @@ const CandidateDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Resumen por módulo del portal candidato */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        {candidateModules.map((mod) => (
-          <Link
-            key={mod.title}
-            to={mod.to}
-            className="group flex items-start justify-between rounded-xl border border-indigo-100 bg-white p-4 shadow-sm transition-all hover:border-nexa-primary hover:bg-nexa-soft/40"
-          >
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                {mod.icon}
-                <span className="text-xs font-bold text-nexa-slate">{mod.title}</span>
-              </div>
-              <p className="text-lg font-extrabold text-nexa-deep">{mod.metric}</p>
-              <p className="text-[11px] text-slate-500">{mod.detail}</p>
+      {/* Fila 2 de Gráficas: Vacantes por Modalidad (Dona) + Compatibilidad por Postulación */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="card-nexa">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <PieChart className="h-4 w-4 text-nexa-primary" />
+              <h2 className="text-sm font-bold text-nexa-slate">
+                Vacantes Activas por Modalidad
+              </h2>
             </div>
-            <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-nexa-primary" />
-          </Link>
-        ))}
+            <Link
+              to="/vacantes"
+              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+            >
+              Explorar <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <DonutChart data={modalityData} centerLabel="Activas" />
+        </div>
+
+        <div className="card-nexa">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-nexa-primary" />
+              <h2 className="text-sm font-bold text-nexa-slate">
+                Ajuste IA por Postulación
+              </h2>
+            </div>
+            <Link
+              to="/mis-postulaciones"
+              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+            >
+              Historial <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <HorizontalBarChart data={matchByAppData} unit="%" />
+        </div>
+      </div>
+
+      {/* Resumen por módulo del portal candidato */}
+      <div className="card-nexa">
+        <div className="mb-4">
+          <h2 className="text-base font-bold text-nexa-slate">Resumen por Módulo — Candidato</h2>
+          <p className="text-xs text-slate-500">
+            Acceso rápido y métricas clave de cada sección de tu portal.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {candidateModules.map((mod) => (
+            <Link
+              key={mod.title}
+              to={mod.to}
+              className="group flex items-start justify-between rounded-xl border border-indigo-100 bg-slate-50/70 p-4 transition-all hover:border-nexa-primary hover:bg-nexa-soft/50"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  {mod.icon}
+                  <span className="text-xs font-bold text-nexa-slate">{mod.title}</span>
+                </div>
+                <p className="text-lg font-extrabold text-nexa-deep">{mod.metric}</p>
+                <p className="text-[11px] text-slate-500">{mod.detail}</p>
+              </div>
+              <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-nexa-primary" />
+            </Link>
+          ))}
+        </div>
       </div>
 
       {/* Postulaciones recientes */}
