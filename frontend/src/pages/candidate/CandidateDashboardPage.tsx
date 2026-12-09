@@ -9,67 +9,21 @@ import {
   Sparkles,
   ClipboardCheck,
   ShieldCheck,
-  BarChart3,
-  Award,
-  PieChart,
   TrendingUp,
 } from 'lucide-react';
 import KpiCard from '../../components/KpiCard';
-import {
-  VerticalBarChart,
-  RadialGaugeChart,
-  DonutChart,
-  HorizontalBarChart,
-} from '../../components/charts/NexaCharts';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
-import { KanbanStage } from '../../types';
-
-const STAGES: KanbanStage[] = ['Postulados', 'Preselección', 'Entrevista', 'Oferta'];
 
 const CandidateDashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { jobs, applications, interviews, savedJobIds, messages, evaluations } = useAppData();
 
+  const activeJobs = jobs.filter((j) => j.estado === 'Activa');
   const avgMatch = Math.round(
     applications.reduce((acc, a) => acc + a.compatibilidadIa, 0) / Math.max(1, applications.length)
   );
   const completedEvals = evaluations.filter((e) => e.estado === 'Completada').length;
-  const evalProgress = Math.round((completedEvals / Math.max(1, evaluations.length)) * 100);
-
-  // Gráfica 1: Mis postulaciones por etapa (Barras verticales)
-  const stageChartData = STAGES.map((stage, idx) => ({
-    label: stage,
-    value: applications.filter((a) => a.etapa === stage).length,
-    color: ['#818CF8', '#6366F1', '#4338CA', '#10B981'][idx],
-  }));
-
-  // Gráfica 3: Vacantes disponibles por modalidad (Dona)
-  const activeJobs = jobs.filter((j) => j.estado === 'Activa');
-  const modalityData = [
-    {
-      label: 'Remoto',
-      value: activeJobs.filter((j) => j.modalidad === 'Remoto').length,
-      color: '#4338CA',
-    },
-    {
-      label: 'Híbrido',
-      value: activeJobs.filter((j) => j.modalidad === 'Híbrido').length,
-      color: '#818CF8',
-    },
-    {
-      label: 'Presencial',
-      value: activeJobs.filter((j) => j.modalidad === 'Presencial').length,
-      color: '#1E1B4B',
-    },
-  ];
-
-  // Gráfica 4: Compatibilidad IA por postulación (Barras horizontales)
-  const matchByAppData = applications.slice(0, 5).map((app, idx) => ({
-    label: app.vacanteTitulo,
-    value: app.compatibilidadIa,
-    color: app.compatibilidadIa >= 90 ? '#10B981' : ['#4338CA', '#6366F1', '#818CF8'][idx % 3],
-  }));
 
   const candidateModules = [
     {
@@ -127,7 +81,7 @@ const CandidateDashboardPage: React.FC = () => {
             Hola, {user?.nombre_completo.split(' ')[0]}
           </h1>
           <p className="mt-1 text-sm text-indigo-200">
-            Resumen completo con gráficas de tus postulaciones, compatibilidad IA, entrevistas y evaluaciones.
+            Revisa el avance de tus procesos, entrevistas próximas y prepara tu CV con IA.
           </p>
         </div>
         <Link to="/ayuda" className="btn-primary shrink-0">
@@ -161,89 +115,6 @@ const CandidateDashboardPage: React.FC = () => {
           subtitle="Conversaciones con reclutadores"
           icon={<MessageSquare className="h-5 w-5" />}
         />
-      </div>
-
-      {/* Fila 1 de Gráficas: Postulaciones por Etapa + Indicadores Radiales */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="card-nexa">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-nexa-primary" />
-              <h2 className="text-sm font-bold text-nexa-slate">
-                Avance de Mis Postulaciones por Etapa
-              </h2>
-            </div>
-            <Link
-              to="/mis-postulaciones"
-              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-            >
-              Ver detalle <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <VerticalBarChart data={stageChartData} />
-        </div>
-
-        <div className="card-nexa flex flex-col justify-between">
-          <div className="mb-3 flex items-center gap-2">
-            <Award className="h-4 w-4 text-nexa-primary" />
-            <h2 className="text-sm font-bold text-nexa-slate">
-              Indicadores de Perfil y Evaluaciones
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 gap-4 py-2">
-            <RadialGaugeChart
-              value={avgMatch}
-              label="Ajuste IA Promedio"
-              subtitle="Compatibilidad de tu CV"
-              color="#4338CA"
-            />
-            <RadialGaugeChart
-              value={evalProgress}
-              label="Evaluaciones"
-              subtitle={`${completedEvals} de ${evaluations.length} completadas`}
-              color="#10B981"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Fila 2 de Gráficas: Vacantes por Modalidad (Dona) + Compatibilidad por Postulación */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="card-nexa">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <PieChart className="h-4 w-4 text-nexa-primary" />
-              <h2 className="text-sm font-bold text-nexa-slate">
-                Vacantes Activas por Modalidad
-              </h2>
-            </div>
-            <Link
-              to="/vacantes"
-              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-            >
-              Explorar <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <DonutChart data={modalityData} centerLabel="Activas" />
-        </div>
-
-        <div className="card-nexa">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-nexa-primary" />
-              <h2 className="text-sm font-bold text-nexa-slate">
-                Ajuste IA por Postulación
-              </h2>
-            </div>
-            <Link
-              to="/mis-postulaciones"
-              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-            >
-              Historial <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <HorizontalBarChart data={matchByAppData} unit="%" />
-        </div>
       </div>
 
       {/* Resumen por módulo del portal candidato */}
