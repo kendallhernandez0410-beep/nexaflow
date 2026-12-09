@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight, KeyRound, X } from 'lucide-react';
+import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight, ArrowLeft, KeyRound, X } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import BrandLogo from '../../components/BrandLogo';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
@@ -92,7 +92,18 @@ const LoginPage: React.FC = () => {
     <div className="flex min-h-screen flex-col bg-slate-50 lg:flex-row">
       {/* Panel lateral de marca */}
       <div className="flex flex-col justify-between bg-nexa-deep px-6 py-8 text-white lg:w-[44%] lg:p-12">
-        <BrandLogo light showSlogan />
+        <div className="flex items-center justify-between gap-4">
+          <Link to="/" aria-label="Volver a la página de inicio de NexaFlow">
+            <BrandLogo light showSlogan />
+          </Link>
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs font-semibold text-indigo-100 transition-colors hover:bg-white/20"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Inicio
+          </Link>
+        </div>
 
         <div className="my-8 space-y-5 lg:my-0">
           <span className="inline-flex items-center gap-2 rounded-full bg-indigo-500/25 px-3 py-1 text-xs font-semibold text-indigo-200">

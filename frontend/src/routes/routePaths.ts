@@ -1,3 +1,7 @@
+export const PUBLIC_ROUTES = {
+  HOME: '/',
+} as const;
+
 export const AUTH_ROUTES = {
   LOGIN: '/ingresar',
   REGISTER: '/registro',

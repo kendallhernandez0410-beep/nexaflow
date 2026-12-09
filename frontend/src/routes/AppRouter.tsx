@@ -2,13 +2,14 @@ import React, { Suspense, lazy } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import ProtectedRoute from '../components/ProtectedRoute';
 import LoadingSpinner from '../components/LoadingSpinner';
-import { AUTH_ROUTES, CANDIDATE_ROUTES, RECRUITER_ROUTES } from './routePaths';
+import { AUTH_ROUTES, CANDIDATE_ROUTES, PUBLIC_ROUTES, RECRUITER_ROUTES } from './routePaths';
 
 // Layouts con carga diferida
 const CandidateLayout = lazy(() => import('../layouts/CandidateLayout'));
 const RecruiterLayout = lazy(() => import('../layouts/RecruiterLayout'));
 
 // Bloque Público / Auth
+const LandingPage = lazy(() => import('../pages/public/LandingPage'));
 const LoginPage = lazy(() => import('../pages/auth/LoginPage'));
 const RegisterPage = lazy(() => import('../pages/auth/RegisterPage'));
 const RecoverPasswordPage = lazy(() => import('../pages/auth/RecoverPasswordPage'));
@@ -48,6 +49,7 @@ const AppRouter: React.FC = () => (
   <Suspense fallback={<PageFallback />}>
     <Routes>
       {/* Bloque Público y Autenticación */}
+      <Route path={PUBLIC_ROUTES.HOME} element={<LandingPage />} />
       <Route path={AUTH_ROUTES.LOGIN} element={<LoginPage />} />
       <Route path={AUTH_ROUTES.REGISTER} element={<RegisterPage />} />
       <Route path={AUTH_ROUTES.RECOVER_PASSWORD} element={<RecoverPasswordPage />} />
@@ -87,8 +89,7 @@ const AppRouter: React.FC = () => (
       </Route>
 
       {/* Redirección por defecto */}
-      <Route path="/" element={<Navigate to={AUTH_ROUTES.LOGIN} replace />} />
-      <Route path="*" element={<Navigate to={AUTH_ROUTES.LOGIN} replace />} />
+      <Route path="*" element={<Navigate to={PUBLIC_ROUTES.HOME} replace />} />
     </Routes>
   </Suspense>
 );
