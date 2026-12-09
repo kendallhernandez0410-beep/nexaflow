@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Sparkles, Users, FilePenLine, ShieldAlert } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAppData } from '../../context/AppDataContext';
+import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
@@ -9,6 +10,7 @@ type CopilotTab = 'compare' | 'write' | 'compliance';
 
 const AiCopilotPage: React.FC = () => {
   const { candidates, addLegalAudit } = useAppData();
+  const { user } = useAuth();
   const toast = useToast();
 
   const [tab, setTab] = useState<CopilotTab>('compare');
@@ -106,7 +108,7 @@ const AiCopilotPage: React.FC = () => {
       });
       setOutput(JSON.stringify(data.data?.resultado, null, 2));
       addLegalAudit({
-        usuario: 'copiloto-ia@nexaflow.cr',
+        usuario: user?.correo || 'usuario-autenticado',
         accion: 'AUDITORIA_COMPLIANCE_IA',
         leyReferencia: 'Ley N.º 8968 & No Discriminación',
         versionPolitica: 'v1.0-ley-8968',
