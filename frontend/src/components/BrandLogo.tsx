@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTheme } from '../context/ThemeContext';
 
 interface BrandLogoProps {
   light?: boolean;
@@ -16,19 +17,24 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
   light = false,
   showSlogan = false,
   size = 'md',
-}) => (
-  <div className="flex flex-col items-start">
-    <img
-      src={light ? '/nexaflow-logo-light.png' : '/nexaflow-logo.png'}
-      alt="NexaFlow Costa Rica"
-      className={`${HEIGHT_CLASS[size]} w-auto object-contain select-none`}
-    />
-    {showSlogan && (
-      <p className={`mt-1.5 text-xs ${light ? 'text-indigo-200' : 'text-slate-500'}`}>
-        Conectamos talento, impulsamos futuro.
-      </p>
-    )}
-  </div>
-);
+}) => {
+  const { isDark } = useTheme();
+  const useLightAsset = light || isDark;
+
+  return (
+    <div className="flex flex-col items-start">
+      <img
+        src={useLightAsset ? '/nexaflow-logo-light.png' : '/nexaflow-logo.png'}
+        alt="NexaFlow Costa Rica"
+        className={`${HEIGHT_CLASS[size]} w-auto object-contain select-none`}
+      />
+      {showSlogan && (
+        <p className={`mt-1.5 text-xs ${useLightAsset ? 'text-indigo-200' : 'text-slate-500'}`}>
+          Conectamos talento, impulsamos futuro.
+        </p>
+      )}
+    </div>
+  );
+};
 
 export default BrandLogo;

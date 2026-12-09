@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight, ArrowLeft, KeyRound, X } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import BrandLogo from '../../components/BrandLogo';
+import ThemeToggle from '../../components/ThemeToggle';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -126,11 +127,14 @@ const LoginPage: React.FC = () => {
       {/* Formulario de ingreso dual */}
       <div className="flex flex-1 items-center justify-center p-5 sm:p-10">
         <div className="w-full max-w-md space-y-6 rounded-2xl border border-indigo-100 bg-white p-6 shadow-xl shadow-indigo-950/5 sm:p-8">
-          <div>
-            <h2 className="text-2xl font-extrabold text-nexa-slate">Iniciar sesión</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Selecciona tu perfil para acceder a NexaFlow.
-            </p>
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h2 className="text-2xl font-extrabold text-nexa-slate">Iniciar sesión</h2>
+              <p className="mt-1 text-sm text-slate-500">
+                Selecciona tu perfil para acceder a NexaFlow.
+              </p>
+            </div>
+            <ThemeToggle compact />
           </div>
 
           {/* Selector visual dual */}

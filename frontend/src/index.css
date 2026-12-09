@@ -8,6 +8,14 @@
     font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
     color: #0F172A;
     background-color: #F8FAFC;
+    transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  html.dark,
+  html.dark body {
+    color: #F1F5F9;
+    background-color: #0B1120;
+    color-scheme: dark;
   }
 }
 
@@ -17,7 +25,7 @@
   }
 
   .btn-secondary {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-nexa-soft px-4 py-2.5 text-sm font-semibold text-nexa-primary transition-colors hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-nexa-glow focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-indigo-200 bg-nexa-soft px-4 py-2.5 text-sm font-semibold text-nexa-primary transition-colors hover:bg-indigo-100 focus:outline-none focus:ring-2 focus:ring-nexa-glow focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 dark:border-indigo-500/40 dark:bg-indigo-950/60 dark:text-indigo-200 dark:hover:bg-indigo-900/70;
   }
 
   .btn-danger {
@@ -25,10 +33,103 @@
   }
 
   .input-field {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-nexa-slate placeholder-slate-400 shadow-sm transition-colors focus:border-nexa-primary focus:outline-none focus:ring-2 focus:ring-nexa-glow/40;
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-nexa-slate placeholder-slate-400 shadow-sm transition-colors focus:border-nexa-primary focus:outline-none focus:ring-2 focus:ring-nexa-glow/40 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:placeholder-slate-500 dark:focus:border-nexa-glow;
   }
 
   .card-nexa {
-    @apply rounded-xl border border-indigo-100 bg-white p-5 shadow-sm;
+    @apply rounded-xl border border-indigo-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900;
   }
+}
+
+/* Reglas globales de contraste para Modo Oscuro en todas las vistas NexaFlow */
+html.dark .bg-slate-50,
+html.dark .bg-slate-50\/70,
+html.dark .bg-slate-50\/80 {
+  background-color: #0B1120 !important;
+}
+
+html.dark .bg-white,
+html.dark .bg-white\/95,
+html.dark .bg-white\/90 {
+  background-color: #111827 !important;
+}
+
+html.dark .bg-slate-100 {
+  background-color: #1E293B !important;
+}
+
+html.dark .bg-nexa-soft,
+html.dark .bg-nexa-soft\/60,
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-50\/50 {
+  background-color: rgba(67, 56, 202, 0.18) !important;
+}
+
+html.dark .from-nexa-soft {
+  --tw-gradient-from: #131B36 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(19, 27, 54, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.dark .via-white {
+  --tw-gradient-to: rgba(17, 24, 39, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #111827 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+
+html.dark .to-indigo-50 {
+  --tw-gradient-to: #161F3D var(--tw-gradient-to-position) !important;
+}
+
+html.dark .text-nexa-slate,
+html.dark .text-slate-900,
+html.dark .text-slate-800 {
+  color: #F1F5F9 !important;
+}
+
+html.dark .text-slate-700 {
+  color: #E2E8F0 !important;
+}
+
+html.dark .text-slate-600 {
+  color: #CBD5E1 !important;
+}
+
+html.dark .text-slate-500 {
+  color: #94A3B8 !important;
+}
+
+html.dark .text-nexa-deep {
+  color: #E0E7FF !important;
+}
+
+html.dark .text-nexa-primary {
+  color: #A5B4FC !important;
+}
+
+html.dark .border-indigo-100,
+html.dark .border-indigo-100\/80,
+html.dark .border-indigo-200,
+html.dark .border-indigo-200\/80,
+html.dark .border-slate-200,
+html.dark .border-slate-100 {
+  border-color: #1F2937 !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-indigo-100 > :not([hidden]) ~ :not([hidden]) {
+  border-color: #1F2937 !important;
+}
+
+html.dark input:not([type='checkbox']):not([type='radio']),
+html.dark textarea,
+html.dark select {
+  background-color: #0F172A;
+  color: #F1F5F9;
+  border-color: #334155;
+}
+
+html.dark .hover\:bg-slate-50:hover,
+html.dark .hover\:bg-indigo-50:hover,
+html.dark .hover\:bg-nexa-soft:hover {
+  background-color: rgba(99, 102, 241, 0.2) !important;
 }

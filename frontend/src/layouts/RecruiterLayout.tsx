@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import BrandLogo from '../components/BrandLogo';
 import NotificationBell from '../components/NotificationBell';
+import ThemeToggle from '../components/ThemeToggle';
 import AdminChatbotWidget from '../components/admin/AdminChatbotWidget';
 import { useAuth } from '../context/AuthContext';
 
@@ -131,6 +132,7 @@ const RecruiterLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            <ThemeToggle />
             <NotificationBell portal="reclutador" />
             <span className="rounded-full bg-nexa-soft px-3 py-1 text-xs font-semibold capitalize text-nexa-primary">
               {user?.rol}
