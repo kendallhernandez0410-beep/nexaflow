@@ -1,7 +1,7 @@
 # Diagrama Entidad-Relación (DER) y Diccionario de Datos — NexaFlow Costa Rica
 
 **Motor:** MySQL 8.0+ (`InnoDB`, `utf8mb4_unicode_ci`)  
-**Normalización:** Tercera Forma Normal (3FN) — 16 tablas relacionales definidas en `backend/database/schema.sql`.
+**Normalización:** Tercera Forma Normal (3FN) — **18 tablas relacionales** definidas en `backend/database/schema.sql`.
 
 ---
 
@@ -13,7 +13,9 @@ erDiagram
   empresas ||--o{ usuarios : "emplea_staff"
   empresas ||--o{ vacantes : "publica"
   empresas ||--o{ evaluaciones : "crea"
+  empresas ||--o{ documentos_rag : "indexa_privado"
   usuarios ||--o| candidatos : "tiene_perfil"
+  usuarios ||--o{ historial_entrevistas_ia : "conversa_ia"
   vacantes ||--o{ postulaciones : "recibe"
   candidatos ||--o{ postulaciones : "envia"
   candidatos ||--o{ vacantes_guardadas : "guarda"
@@ -147,11 +149,29 @@ erDiagram
     datetime expira_en
     tinyint usado
   }
+  documentos_rag {
+    int id_fragmento PK
+    int id_empresa FK
+    varchar drive_file_id
+    varchar nombre_documento
+    enum categoria
+    int numero_chunk
+    text contenido
+    timestamp fecha_sincronizacion
+  }
+  historial_entrevistas_ia {
+    int id_mensaje PK
+    int id_usuario FK
+    int id_vacante
+    enum rol
+    text contenido
+    timestamp fecha
+  }
 ```
 
 ---
 
-## 2. Diccionario de Datos (16 Tablas)
+## 2. Diccionario de Datos (18 Tablas)
 
 | # | Tabla | Propósito | Clave Primaria | Claves Foráneas / Índices Clave |
 |---:|---|---|---|---|
@@ -171,3 +191,5 @@ erDiagram
 | 14 | `tipo_cambio_bccr` | Caché histórica de compra/venta USD/CRC consultada al BCCR. | `id_registro` | `INDEX(fecha_consulta)` |
 | 15 | `tokens_revocados` | Lista de revocación real de JWT (`jti`) al ejecutar `POST /api/auth/logout`. | `jti` | `FK id_usuario -> usuarios (ON DELETE SET NULL)` |
 | 16 | `tokens_recuperacion` | Tokens de un solo uso (SHA-256) para recuperación de contraseña vía SMTP. | `id_token` | `FK id_usuario -> usuarios`, `UNIQUE(token_hash)` |
+| 17 | `documentos_rag` | Fragmentos indexados (Google Drive → MySQL RAG) con aislamiento multi-tenant (`id_empresa NULL` = global, numérico = privado de empresa) e índice `FULLTEXT(contenido, nombre_documento)`. | `id_fragmento` | `FK id_empresa -> empresas`, `INDEX(drive_file_id, categoria)` |
+| 18 | `historial_entrevistas_ia` | Memoria persistente de conversaciones del Simulador de Entrevistas IA (`rol`: `user`/`assistant`). | `id_mensaje` | `FK id_usuario -> usuarios (ON DELETE CASCADE)` |

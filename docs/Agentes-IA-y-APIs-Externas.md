@@ -1,4 +1,4 @@
-# Documentación Técnica: 10 Agentes de IA y APIs Externas — NexaFlow Costa Rica
+# Documentación Técnica: 12 Agentes de IA, RAG y APIs Externas — NexaFlow Costa Rica
 
 ## 1. Arquitectura de Inteligencia Artificial (Failover Multi-Proveedor)
 
@@ -13,20 +13,22 @@ Todos los agentes viven en `backend/src/services/agents/` y se ejecutan a travé
 
 ---
 
-## 2. Catálogo de los 10 Agentes de IA
+## 2. Catálogo de los 12 Agentes de IA
 
-| # | Agente (`backend/src/services/agents/`) | Endpoint | Roles permitidos | Proveedor preferido | Entrada principal | Salida esperada (JSON) | Pantalla Frontend |
+| # | Agente (`backend/src/services/agents/`) | Endpoint | Roles permitidos | Proveedor preferido | Entrada principal | Salida esperada | Pantalla Frontend |
 |---:|---|---|---|---|---|---|---|
-| 1 | `cvAnalyzerAgent.js` | `POST /api/ai/cv-analyzer` | `candidato`, `reclutador`, `admin` | `gemini` | Texto del CV + requisitos de vacante | `puntaje_ia` (0-100), fortalezas, brechas y recomendación | `/panel/candidatos`, `/vacantes` |
-| 2 | `vacancyWriterAgent.js` | `POST /api/ai/vacancy-writer` | `reclutador`, `admin` | `openrouter` | Puesto, área, modalidad, seniority, salario | Descripción inclusiva, responsabilidades, requisitos y beneficios | `/panel/vacantes` |
-| 3 | `candidateComparatorAgent.js` | `POST /api/ai/candidate-comparator` | `reclutador`, `admin` | `groq` | Vacante + lista de candidatos | Ranking comparativo, tabla de pros/contras y top recomendado | `/panel/candidatos` |
-| 4 | `evaluationGeneratorAgent.js` | `POST /api/ai/evaluation-generator` | `reclutador`, `admin` | `openrouter` | Puesto, habilidades y nivel | Preguntas técnicas de opción múltiple con rúbrica y respuesta correcta | `/panel/evaluaciones` |
-| 5 | `careerCoachAgent.js` | `POST /api/ai/career-coach` | `candidato`, `admin` | `gemini` | Perfil/CV y meta profesional | Plan de carrera, rutas de aprendizaje y mejoras de CV | `/coach-ia` |
-| 6 | `interviewSimulatorAgent.js` | `POST /api/ai/interview-simulator` | `candidato`, `admin` | `groq` | Puesto, historial de turno y respuesta (texto o voz Web Speech API) | Pregunta siguiente, feedback inmediato y puntaje parcial | `/simulador-entrevista` |
-| 7 | `executiveReportAgent.js` | `POST /api/ai/executive-report` | `reclutador`, `admin` | `openrouter` | Métricas de embudo Kanban y vacantes | Resumen ejecutivo, cuellos de botella y acciones recomendadas | `/panel/reportes` |
-| 8 | `legalComplianceAgent.js` | `POST /api/ai/legal-compliance` | `reclutador`, `admin` | `gemini` | Texto de vacante o comunicación | Nivel de riesgo Ley N.º 8968 / no discriminación y texto corregido | `/panel/auditoria-legal` |
-| 9 | `documentVisionAgent.js` *(Multimodal)* | `POST /api/ai/escanear-documento` | `reclutador`, `admin` | `gemini` (visión) | Imagen JPG/PNG/WebP ≤ 5 MB (cédula o constancia Hacienda) | `{ cedula, nombre }` encadenado automáticamente con API Hacienda CR | `/panel/finanzas` |
-| 10 | `mediaBannerAgent.js` *(Multimodal)* | `POST /api/ai/generar-banner` | `reclutador`, `admin` | `groq` | `{ titulo, modalidad, ubicacion, area, salario }` | Copy publicitario (headline + 3 bullets) + composición gráfica SVG/PNG 1200×628 | `/panel/vacantes` |
+| 1 | `cvAnalyzerAgent.js` | `POST /api/ai/cv-analyzer`, `/analizar-candidato/:id_postulacion` | `candidato`, `reclutador`, `admin` | `gemini` | Texto del CV + requisitos (aislado por `id_empresa`) | `puntaje_ia` (0-100), fortalezas y recomendación | `/panel/candidatos`, `/vacantes` |
+| 2 | `jobWriterAgent.js` | `POST /api/ai/redactar-vacante`, `/job-writer` | `reclutador`, `admin` | `gemini` | Puesto, modalidad, ubicación, requisitos (encadenado con `complianceAuditorAgent`) | Oferta estructurada CR + dictamen de auditoría Ley 8968 | `/panel/vacantes` |
+| 3 | `candidateComparatorAgent.js` | `POST /api/ai/candidate-comparator` | `reclutador`, `admin` | `groq` | Vacante + hasta 3 candidatos | Ranking comparativo y top recomendado | `/panel/candidatos` |
+| 4 | `techTestGeneratorAgent.js` | `POST /api/ai/tech-test-generator` | `reclutador`, `admin` | `openrouter` | Puesto, nivel y tecnologías | Preguntas técnicas JSON con respuesta correcta | `/panel/evaluaciones` |
+| 5 | `careerCoachAgent.js` | `POST /api/ai/career-coach` | `candidato`, `admin` | `gemini` | Perfil/CV y meta profesional | Plan de carrera y mejoras de CV | `/ayuda` |
+| 6 | `interviewSimulatorAgent.js` | `POST /api/ai/simular-entrevista`, `/interview-simulator` | `candidato`, `reclutador`, `admin` | `groq` | Puesto + respuesta texto/voz + **RAG (`documentos_rag`) + memoria (`historial_entrevistas_ia`)** | Retroalimentación, puntaje, siguiente pregunta y fuentes RAG | `/ayuda` |
+| 7 | `analyticsReporterAgent.js` | `POST /api/ai/analytics-reporter` | `reclutador`, `admin` | `openrouter` | Métricas de embudo Kanban | Resumen ejecutivo y recomendaciones | `/panel/reportes` |
+| 8 | `complianceAuditorAgent.js` | `POST /api/ai/compliance-auditor` | `reclutador`, `admin` | `openrouter` | Texto de vacante o comunicación | Nivel de riesgo Ley N.º 8968 / no discriminación | `/panel/vacantes`, `/panel/legal` |
+| 9 | `documentVisionAgent.js` *(Multimodal)* | `POST /api/ai/escanear-documento` | `reclutador`, `admin` | `gemini` (visión) | Imagen JPG/PNG/WebP ≤ 5 MB (cédula/constancia) | `{ cedula, nombre }` encadenado con Hacienda CR | `/panel/finanzas` |
+| 10 | `mediaBannerAgent.js` *(Multimodal)* | `POST /api/ai/generar-banner` | `reclutador`, `admin` | `groq` | `{ titulo, modalidad, ubicacion, area, salario }` | Copy publicitario + banner SVG/PNG `1200×628` | `/panel/vacantes` |
+| 11 | `adminCopilotAgent.js` *(Global SaaS)* | `POST /api/ai/admin-chat` | **`admin` (exclusivo)** | `gemini` | `{ mensaje, historial }` + snapshot global MySQL + RAG | Respuesta ejecutiva con métricas reales y fuentes | Widget flotante `/panel/*` |
+| 12 | `aiActivityReporterAgent.js` | `GET /api/ai/reporte-ia-publicaciones` | `reclutador`, `admin` | `openrouter` | Métricas de `bitacora_agentes_ia`, `vacantes` y `postulaciones` (aislado por `id_empresa` para reclutador) | Informe ejecutivo de gobernanza IA y publicaciones | `/panel/reportes` |
 
 ---
 
