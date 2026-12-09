@@ -1,4 +1,5 @@
 const reportModel = require('../models/reportModel');
+const { requireStaffCompany } = require('../utils/tenantScope');
 
 const escapeCsvCell = (value) => {
   if (value === null || value === undefined) return '';
@@ -16,7 +17,8 @@ const reportController = {
    */
   async exportCsv(req, res, next) {
     try {
-      const rows = await reportModel.getCsvReportRows();
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const rows = await reportModel.getCsvReportRows({ idEmpresa });
 
       const headers = [
         'Vacante',
@@ -64,7 +66,9 @@ const reportController = {
    */
   async getAiMonitor(req, res, next) {
     try {
-      const data = await reportModel.getAiMonitorMetrics();
+      const isAdmin = req.user?.rol === 'admin';
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const data = await reportModel.getAiMonitorMetrics({ idEmpresa, isAdmin });
       return res.status(200).json({
         ok: true,
         data,

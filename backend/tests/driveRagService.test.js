@@ -64,12 +64,12 @@ describe('driveRagService (Google Drive → MySQL RAG y memoria de entrevistas)'
     expect(res.fragmentos_indexados).toBeGreaterThanOrEqual(1);
     expect(res.origen).toBe('google_drive');
     expect(mockClient.query).toHaveBeenCalledWith(
-      'DELETE FROM documentos_rag WHERE drive_file_id = ?',
+      'DELETE FROM documentos_rag WHERE drive_file_id = ? AND id_empresa IS NULL',
       ['1DocTestId123456789']
     );
     expect(mockClient.query).toHaveBeenCalledWith(
       expect.stringContaining('INSERT INTO documentos_rag'),
-      expect.arrayContaining(['1DocTestId123456789', 'Rúbrica Entrevistas 2026', 'entrevistas', 1])
+      expect.arrayContaining([null, '1DocTestId123456789', 'Rúbrica Entrevistas 2026', 'entrevistas', 1])
     );
   });
 

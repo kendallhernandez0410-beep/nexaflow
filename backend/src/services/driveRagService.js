@@ -140,6 +140,7 @@ const sincronizarDocumentoDrive = async ({
   nombreDocumento,
   categoria = 'entrevistas',
   textoManualFallback = '',
+  idEmpresa = null,
 }) => {
   const fileId = extractDriveFileId(driveUrlOId);
   if (!fileId) {
@@ -152,6 +153,7 @@ const sincronizarDocumentoDrive = async ({
 
   const cleanName = String(nombreDocumento || '').trim() || `Documento Drive (${fileId.slice(0, 8)})`;
   const normalizedCat = VALID_CATEGORIES.includes(categoria) ? categoria : 'entrevistas';
+  const normalizedEmpresa = idEmpresa ? Number(idEmpresa) : null;
 
   let contenidoTexto = null;
   let origenDescarga = 'google_drive';
@@ -176,21 +178,32 @@ const sincronizarDocumentoDrive = async ({
   }
 
   await db.withTransaction(async (client) => {
-    await client.query('DELETE FROM documentos_rag WHERE drive_file_id = ?', [fileId]);
+    if (normalizedEmpresa) {
+      await client.query(
+        'DELETE FROM documentos_rag WHERE drive_file_id = ? AND id_empresa = ?',
+        [fileId, normalizedEmpresa]
+      );
+    } else {
+      await client.query(
+        'DELETE FROM documentos_rag WHERE drive_file_id = ? AND id_empresa IS NULL',
+        [fileId]
+      );
+    }
 
     for (let i = 0; i < chunks.length; i += 1) {
       await client.query(
         `
-        INSERT INTO documentos_rag (drive_file_id, nombre_documento, categoria, numero_chunk, contenido)
-        VALUES (?, ?, ?, ?, ?)
+        INSERT INTO documentos_rag (id_empresa, drive_file_id, nombre_documento, categoria, numero_chunk, contenido)
+        VALUES (?, ?, ?, ?, ?, ?)
         `,
-        [fileId, cleanName, normalizedCat, i + 1, chunks[i]]
+        [normalizedEmpresa, fileId, cleanName, normalizedCat, i + 1, chunks[i]]
       );
     }
   });
 
   return {
     drive_file_id: fileId,
+    id_empresa: normalizedEmpresa,
     nombre_documento: cleanName,
     categoria: normalizedCat,
     fragmentos_indexados: chunks.length,
@@ -202,12 +215,18 @@ const sincronizarDocumentoDrive = async ({
 
 /**
  * Busca los fragmentos más relevantes en `documentos_rag` usando FULLTEXT
- * (con respaldo LIKE si la consulta es corta o sin coincidencias FULLTEXT).
+ * con aislamiento multi-empresa: `(id_empresa = ? OR id_empresa IS NULL)`.
  */
-const buscarContextoRAG = async (consulta, categoria = null, limite = 4) => {
+const buscarContextoRAG = async (consulta, categoria = null, limite = 4, idEmpresa = null) => {
   const cleanQuery = String(consulta || '').trim();
   const safeLimit = Math.min(Math.max(Number(limite) || 4, 1), 10);
   const validCat = categoria && VALID_CATEGORIES.includes(categoria) ? categoria : null;
+  const normalizedEmpresa = idEmpresa ? Number(idEmpresa) : null;
+
+  const tenantClause = normalizedEmpresa
+    ? '(id_empresa = ? OR id_empresa IS NULL)'
+    : 'id_empresa IS NULL';
+  const tenantParams = normalizedEmpresa ? [normalizedEmpresa] : [];
 
   let rows = [];
 
@@ -215,23 +234,27 @@ const buscarContextoRAG = async (consulta, categoria = null, limite = 4) => {
     try {
       const sql = validCat
         ? `
-          SELECT id_fragmento, drive_file_id, nombre_documento, categoria, numero_chunk, contenido,
+          SELECT id_fragmento, id_empresa, drive_file_id, nombre_documento, categoria, numero_chunk, contenido,
                  MATCH(contenido, nombre_documento) AGAINST(? IN NATURAL LANGUAGE MODE) AS relevancia
           FROM documentos_rag
-          WHERE categoria = ?
+          WHERE ${tenantClause}
+            AND categoria = ?
             AND MATCH(contenido, nombre_documento) AGAINST(? IN NATURAL LANGUAGE MODE)
           ORDER BY relevancia DESC, numero_chunk ASC
           LIMIT ${safeLimit}
         `
         : `
-          SELECT id_fragmento, drive_file_id, nombre_documento, categoria, numero_chunk, contenido,
+          SELECT id_fragmento, id_empresa, drive_file_id, nombre_documento, categoria, numero_chunk, contenido,
                  MATCH(contenido, nombre_documento) AGAINST(? IN NATURAL LANGUAGE MODE) AS relevancia
           FROM documentos_rag
-          WHERE MATCH(contenido, nombre_documento) AGAINST(? IN NATURAL LANGUAGE MODE)
+          WHERE ${tenantClause}
+            AND MATCH(contenido, nombre_documento) AGAINST(? IN NATURAL LANGUAGE MODE)
           ORDER BY relevancia DESC, numero_chunk ASC
           LIMIT ${safeLimit}
         `;
-      const params = validCat ? [cleanQuery, validCat, cleanQuery] : [cleanQuery, cleanQuery];
+      const params = validCat
+        ? [cleanQuery, ...tenantParams, validCat, cleanQuery]
+        : [cleanQuery, ...tenantParams, cleanQuery];
       const res = await db.query(sql, params);
       rows = res.rows || [];
     } catch (_) {
@@ -246,20 +269,25 @@ const buscarContextoRAG = async (consulta, categoria = null, limite = 4) => {
       const likePattern = `%${keyword}%`;
       const sql = validCat
         ? `
-          SELECT id_fragmento, drive_file_id, nombre_documento, categoria, numero_chunk, contenido
+          SELECT id_fragmento, id_empresa, drive_file_id, nombre_documento, categoria, numero_chunk, contenido
           FROM documentos_rag
-          WHERE categoria = ? AND (contenido LIKE ? OR nombre_documento LIKE ?)
+          WHERE ${tenantClause}
+            AND categoria = ?
+            AND (contenido LIKE ? OR nombre_documento LIKE ?)
           ORDER BY fecha_sincronizacion DESC, numero_chunk ASC
           LIMIT ${safeLimit}
         `
         : `
-          SELECT id_fragmento, drive_file_id, nombre_documento, categoria, numero_chunk, contenido
+          SELECT id_fragmento, id_empresa, drive_file_id, nombre_documento, categoria, numero_chunk, contenido
           FROM documentos_rag
-          WHERE contenido LIKE ? OR nombre_documento LIKE ?
+          WHERE ${tenantClause}
+            AND (contenido LIKE ? OR nombre_documento LIKE ?)
           ORDER BY fecha_sincronizacion DESC, numero_chunk ASC
           LIMIT ${safeLimit}
         `;
-      const params = validCat ? [validCat, likePattern, likePattern] : [likePattern, likePattern];
+      const params = validCat
+        ? [...tenantParams, validCat, likePattern, likePattern]
+        : [...tenantParams, likePattern, likePattern];
       const res = await db.query(sql, params);
       rows = res.rows || [];
     }
@@ -269,13 +297,14 @@ const buscarContextoRAG = async (consulta, categoria = null, limite = 4) => {
   if (rows.length === 0 && validCat) {
     const res = await db.query(
       `
-      SELECT id_fragmento, drive_file_id, nombre_documento, categoria, numero_chunk, contenido
+      SELECT id_fragmento, id_empresa, drive_file_id, nombre_documento, categoria, numero_chunk, contenido
       FROM documentos_rag
-      WHERE categoria = ?
+      WHERE ${tenantClause}
+        AND categoria = ?
       ORDER BY fecha_sincronizacion DESC, numero_chunk ASC
       LIMIT ${safeLimit}
       `,
-      [validCat]
+      [...tenantParams, validCat]
     );
     rows = res.rows || [];
   }
@@ -298,18 +327,26 @@ const buscarContextoRAG = async (consulta, categoria = null, limite = 4) => {
   };
 };
 
-const listarDocumentosRAG = async () => {
-  const { rows } = await db.query(`
+const listarDocumentosRAG = async ({ idEmpresa = null, isAdmin = false } = {}) => {
+  const scopeByCompany = Boolean(!isAdmin && idEmpresa);
+  const whereClause = scopeByCompany ? 'WHERE (id_empresa = ? OR id_empresa IS NULL)' : '';
+  const params = scopeByCompany ? [Number(idEmpresa)] : [];
+  const { rows } = await db.query(
+    `
     SELECT
       drive_file_id,
+      MAX(id_empresa) AS id_empresa,
       MAX(nombre_documento) AS nombre_documento,
       MAX(categoria) AS categoria,
       COUNT(*) AS total_fragmentos,
       MAX(fecha_sincronizacion) AS fecha_sincronizacion
     FROM documentos_rag
+    ${whereClause}
     GROUP BY drive_file_id
     ORDER BY fecha_sincronizacion DESC
-  `);
+    `,
+    params
+  );
   return rows;
 };
 

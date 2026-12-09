@@ -4,6 +4,7 @@ const jobModel = require('../models/jobModel');
 const reportModel = require('../models/reportModel');
 const db = require('../config/db');
 const { AppError } = require('../middlewares/errorHandler');
+const { requireStaffCompany } = require('../utils/tenantScope');
 
 const aiAgentsController = {
   // Agente 1: Analizador de CV
@@ -226,6 +227,9 @@ const aiAgentsController = {
         return next(new AppError('id_postulacion inválido.', 400, 'INVALID_APPLICATION_ID'));
       }
 
+      const isGlobalAdmin = req.user.rol === 'admin';
+      const idEmpresa = isGlobalAdmin ? null : requireStaffCompany(req);
+
       const { rows } = await db.query(
         `
         SELECT p.id_postulacion,
@@ -235,6 +239,7 @@ const aiAgentsController = {
                c.titular,
                c.resumen,
                c.habilidades_json,
+               v.id_empresa,
                v.titulo AS vacante_titulo,
                v.descripcion AS vacante_descripcion,
                v.area AS vacante_area,
@@ -243,14 +248,23 @@ const aiAgentsController = {
         INNER JOIN candidatos c ON c.id_candidato = p.id_candidato
         INNER JOIN usuarios u ON u.id_usuario = c.id_usuario
         INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
-        WHERE p.id_postulacion = ?
+        WHERE p.id_postulacion = ? ${isGlobalAdmin ? '' : 'AND v.id_empresa = ?'}
         LIMIT 1
         `,
-        [idPostulacion]
+        isGlobalAdmin ? [idPostulacion] : [idPostulacion, idEmpresa]
       );
 
       const record = rows[0];
       if (!record) {
+        if (!isGlobalAdmin) {
+          return next(
+            new AppError(
+              'No tienes permiso para analizar o modificar postulaciones de otra empresa.',
+              403,
+              'FORBIDDEN_COMPANY_APPLICATION'
+            )
+          );
+        }
         return next(new AppError('Postulación no encontrada.', 404, 'APPLICATION_NOT_FOUND'));
       }
 
@@ -396,7 +410,12 @@ const aiAgentsController = {
   // Agente 12: Informe Ejecutivo de Gobernanza IA y Publicaciones (Admin / Reclutador)
   async getAiActivityReport(req, res, next) {
     try {
-      const estadisticas_crudas = await reportModel.getAiActivityAndVacanciesStats();
+      const isGlobalAdmin = req.user.rol === 'admin';
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const estadisticas_crudas = await reportModel.getAiActivityAndVacanciesStats({
+        idEmpresa,
+        isAdmin: isGlobalAdmin,
+      });
       const agentRes = await agents.runAiActivityReporterAgent({
         estadisticasCrudas: estadisticas_crudas,
         usuarioId: req.user.id,
@@ -416,12 +435,15 @@ const aiAgentsController = {
     }
   },
 
-  // Consulta de bitácora de uso de agentes IA (solo reclutador/admin)
+  // Consulta de bitácora de uso de agentes IA (aislado por empresa para reclutador; global para admin)
   async getAiAuditLogs(req, res, next) {
     try {
+      const isGlobalAdmin = req.user.rol === 'admin';
+      const idEmpresa = isGlobalAdmin ? null : requireStaffCompany(req);
       const logs = await aiAuditModel.findRecent({
         agente: req.query.agente || null,
         usuarioId: req.query.usuarioId || null,
+        idEmpresa,
         limit: req.query.limit,
       });
       return res.status(200).json({ ok: true, data: logs });

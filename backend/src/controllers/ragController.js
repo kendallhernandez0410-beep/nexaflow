@@ -2,6 +2,7 @@ const driveRagService = require('../services/driveRagService');
 const legalAuditModel = require('../models/legalAuditModel');
 const env = require('../config/env');
 const { AppError } = require('../middlewares/errorHandler');
+const { requireStaffCompany } = require('../utils/tenantScope');
 
 const ragController = {
   /**
@@ -11,11 +12,14 @@ const ragController = {
   async syncDriveDocument(req, res, next) {
     try {
       const { driveUrl, driveUrlOId, nombreDocumento, categoria, textoManualFallback } = req.body;
+      const isGlobalAdmin = req.user?.rol === 'admin';
+      const idEmpresa = isGlobalAdmin ? null : requireStaffCompany(req);
       const result = await driveRagService.sincronizarDocumentoDrive({
         driveUrlOId: driveUrl || driveUrlOId,
         nombreDocumento,
         categoria,
         textoManualFallback,
+        idEmpresa,
       });
 
       try {
@@ -55,7 +59,9 @@ const ragController = {
    */
   async listDocuments(req, res, next) {
     try {
-      const data = await driveRagService.listarDocumentosRAG();
+      const isAdmin = req.user?.rol === 'admin';
+      const idEmpresa = isAdmin ? null : requireStaffCompany(req);
+      const data = await driveRagService.listarDocumentosRAG({ idEmpresa, isAdmin });
       return res.status(200).json({ ok: true, data });
     } catch (error) {
       return next(error);

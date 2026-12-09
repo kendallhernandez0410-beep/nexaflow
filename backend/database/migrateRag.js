@@ -8,17 +8,30 @@ async function migrateRagTables() {
   await db.query(`
     CREATE TABLE IF NOT EXISTS documentos_rag (
       id_fragmento INT AUTO_INCREMENT PRIMARY KEY,
+      id_empresa INT NULL,
       drive_file_id VARCHAR(120) NOT NULL,
       nombre_documento VARCHAR(200) NOT NULL,
       categoria ENUM('entrevistas', 'politicas_empresa', 'legal_cr', 'general') NOT NULL DEFAULT 'entrevistas',
       numero_chunk INT NOT NULL,
       contenido TEXT NOT NULL,
       fecha_sincronizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      INDEX idx_documentos_rag_empresa (id_empresa),
       INDEX idx_documentos_rag_file (drive_file_id),
       INDEX idx_documentos_rag_categoria (categoria),
       FULLTEXT INDEX ftx_documentos_rag_contenido (contenido, nombre_documento)
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
   `);
+
+  try {
+    await db.query('ALTER TABLE documentos_rag ADD COLUMN id_empresa INT NULL AFTER id_fragmento');
+  } catch (_) {
+    // Columna ya existente
+  }
+  try {
+    await db.query('CREATE INDEX idx_documentos_rag_empresa ON documentos_rag (id_empresa)');
+  } catch (_) {
+    // Índice ya existente
+  }
 
   await db.query(`
     CREATE TABLE IF NOT EXISTS historial_entrevistas_ia (

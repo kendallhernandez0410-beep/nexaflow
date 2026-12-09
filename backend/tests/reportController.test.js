@@ -31,10 +31,13 @@ describe('reportController (exportación CSV y monitor en vivo de IA)', () => {
       },
     ]);
 
+    const req = { user: { id: 2, rol: 'reclutador', idEmpresa: 1 } };
     const res = createMockRes();
     const next = jest.fn();
 
-    await reportController.exportCsv({}, res, next);
+    await reportController.exportCsv(req, res, next);
+
+    expect(reportModel.getCsvReportRows).toHaveBeenCalledWith({ idEmpresa: 1 });
 
     expect(res.setHeader).toHaveBeenCalledWith('Content-Type', 'text/csv; charset=utf-8');
     expect(res.setHeader).toHaveBeenCalledWith(
@@ -57,10 +60,16 @@ describe('reportController (exportación CSV y monitor en vivo de IA)', () => {
     };
     reportModel.getAiMonitorMetrics.mockResolvedValue(mockData);
 
+    const req = { user: { id: 3, rol: 'admin', idEmpresa: null } };
     const res = createMockRes();
     const next = jest.fn();
 
-    await reportController.getAiMonitor({}, res, next);
+    await reportController.getAiMonitor(req, res, next);
+
+    expect(reportModel.getAiMonitorMetrics).toHaveBeenCalledWith({
+      idEmpresa: null,
+      isAdmin: true,
+    });
 
     expect(res.status).toHaveBeenCalledWith(200);
     expect(res.json).toHaveBeenCalledWith({ ok: true, data: mockData });
@@ -72,7 +81,11 @@ describe('reportController (exportación CSV y monitor en vivo de IA)', () => {
     reportModel.getAiMonitorMetrics.mockRejectedValue(dbErr);
 
     const next = jest.fn();
-    await reportController.getAiMonitor({}, createMockRes(), next);
+    await reportController.getAiMonitor(
+      { user: { id: 3, rol: 'admin', idEmpresa: null } },
+      createMockRes(),
+      next
+    );
 
     expect(next).toHaveBeenCalledWith(dbErr);
   });

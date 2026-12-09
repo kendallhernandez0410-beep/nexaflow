@@ -1,3 +1,17 @@
+/**
+ * ============================================================================
+ * Agente 11: adminCopilotAgent — ALCANCE GLOBAL DE PLATAFORMA SaaS
+ * ============================================================================
+ * Este agente opera con visibilidad consolidada global sobre la plataforma
+ * NexaFlow Costa Rica (usuarios, vacantes, embudo, BCCR, auditoría legal,
+ * bitácora de IA y documentos RAG globales).
+ *
+ * RESTRICCIÓN DE SEGURIDAD:
+ * Su ruta (`POST /api/ai/admin-chat`) está protegida estrictamente mediante
+ * `authMiddleware` + `roleMiddleware('admin')` (equivalente a `requireRole('admin')`),
+ * por lo que ningún candidato ni reclutador de empresa individual puede invocarlo.
+ * ============================================================================
+ */
 const db = require('../../config/db');
 const { runAgent } = require('../aiClient');
 const { buscarContextoRAG } = require('../driveRagService');

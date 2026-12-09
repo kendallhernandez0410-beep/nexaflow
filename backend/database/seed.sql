@@ -298,3 +298,4 @@ INSERT INTO tipo_cambio_bccr (id_registro, compra, venta) VALUES
 -- 15. Asociación multi-tenant idempotente de staff y evaluaciones a su empresa
 UPDATE usuarios SET id_empresa = 1 WHERE id_usuario IN (2, 3) AND id_empresa IS NULL;
 UPDATE evaluaciones SET id_empresa = 1 WHERE id_empresa IS NULL;
+-- Los documentos RAG globales de plataforma conservan id_empresa = NULL.

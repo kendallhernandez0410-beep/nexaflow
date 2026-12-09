@@ -349,15 +349,21 @@ CREATE TABLE tokens_recuperacion (
 -- ----------------------------------------------------------------------------
 CREATE TABLE documentos_rag (
   id_fragmento INT AUTO_INCREMENT PRIMARY KEY,
+  id_empresa INT NULL,
   drive_file_id VARCHAR(120) NOT NULL,
   nombre_documento VARCHAR(200) NOT NULL,
   categoria ENUM('entrevistas', 'politicas_empresa', 'legal_cr', 'general') NOT NULL DEFAULT 'entrevistas',
   numero_chunk INT NOT NULL,
   contenido TEXT NOT NULL,
   fecha_sincronizacion TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_documentos_rag_empresa (id_empresa),
   INDEX idx_documentos_rag_file (drive_file_id),
   INDEX idx_documentos_rag_categoria (categoria),
-  FULLTEXT INDEX ftx_documentos_rag_contenido (contenido, nombre_documento)
+  FULLTEXT INDEX ftx_documentos_rag_contenido (contenido, nombre_documento),
+  CONSTRAINT fk_documentos_rag_empresa
+    FOREIGN KEY (id_empresa) REFERENCES empresas(id_empresa)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ----------------------------------------------------------------------------
