@@ -68,7 +68,6 @@ describe('reportController (exportación CSV y monitor en vivo de IA)', () => {
 
     expect(reportModel.getAiMonitorMetrics).toHaveBeenCalledWith({
       idEmpresa: null,
-      isAdmin: true,
     });
 
     expect(res.status).toHaveBeenCalledWith(200);

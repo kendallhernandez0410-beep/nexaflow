@@ -130,8 +130,8 @@ const reportModel = {
     return rows;
   },
 
-  async getAiMonitorMetrics({ idEmpresa = null, isAdmin = false } = {}) {
-    const scopeByCompany = Boolean(!isAdmin && idEmpresa);
+  async getAiMonitorMetrics({ idEmpresa = null } = {}) {
+    const scopeByCompany = Boolean(idEmpresa);
     const aiJoin = scopeByCompany
       ? 'INNER JOIN usuarios u ON u.id_usuario = b.id_usuario WHERE u.id_empresa = ?'
       : 'LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario';
@@ -205,8 +205,8 @@ const reportModel = {
     };
   },
 
-  async getAiActivityAndVacanciesStats({ idEmpresa = null, isAdmin = false } = {}) {
-    const scopeAi = Boolean(!isAdmin && idEmpresa);
+  async getAiActivityAndVacanciesStats({ idEmpresa = null } = {}) {
+    const scopeAi = Boolean(idEmpresa);
     const aiJoin = scopeAi
       ? 'INNER JOIN usuarios u ON u.id_usuario = b.id_usuario WHERE u.id_empresa = ?'
       : 'LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario';

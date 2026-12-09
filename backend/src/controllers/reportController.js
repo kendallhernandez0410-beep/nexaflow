@@ -66,9 +66,8 @@ const reportController = {
    */
   async getAiMonitor(req, res, next) {
     try {
-      const isAdmin = req.user?.rol === 'admin';
       const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
-      const data = await reportModel.getAiMonitorMetrics({ idEmpresa, isAdmin });
+      const data = await reportModel.getAiMonitorMetrics({ idEmpresa });
       return res.status(200).json({
         ok: true,
         data,

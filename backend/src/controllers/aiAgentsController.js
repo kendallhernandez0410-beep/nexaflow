@@ -410,12 +410,8 @@ const aiAgentsController = {
   // Agente 12: Informe Ejecutivo de Gobernanza IA y Publicaciones (Admin / Reclutador)
   async getAiActivityReport(req, res, next) {
     try {
-      const isGlobalAdmin = req.user.rol === 'admin';
       const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
-      const estadisticas_crudas = await reportModel.getAiActivityAndVacanciesStats({
-        idEmpresa,
-        isAdmin: isGlobalAdmin,
-      });
+      const estadisticas_crudas = await reportModel.getAiActivityAndVacanciesStats({ idEmpresa });
       const agentRes = await agents.runAiActivityReporterAgent({
         estadisticasCrudas: estadisticas_crudas,
         usuarioId: req.user.id,
