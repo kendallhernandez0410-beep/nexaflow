@@ -201,6 +201,13 @@ router.post(
   aiAgentsController.adminChat
 );
 
+// Agente 12: Reporte Ejecutivo de Uso de IA y Vacantes Publicadas (Admin / Reclutador)
+router.get(
+  '/reporte-ia-publicaciones',
+  roleMiddleware('admin', 'reclutador'),
+  aiAgentsController.getAiActivityReport
+);
+
 // Bitácora de uso de Agentes de IA
 router.get('/audit-logs', roleMiddleware('reclutador', 'admin'), aiAgentsController.getAiAuditLogs);
 

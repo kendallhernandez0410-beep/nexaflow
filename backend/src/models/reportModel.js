@@ -180,6 +180,86 @@ const reportModel = {
       recientes: recentRes.rows,
     };
   },
+
+  async getAiActivityAndVacanciesStats() {
+    const [
+      aiTotalRes,
+      aiByAgentRes,
+      aiByModelRes,
+      aiRecentRes,
+      vacStatusRes,
+      vacAreaModRes,
+      vacScoresRes,
+    ] = await Promise.all([
+      db.query(`SELECT COUNT(*) AS total_ejecuciones FROM bitacora_agentes_ia`),
+      db.query(`
+        SELECT nombre_agente, modelo_usado, COUNT(*) AS total
+        FROM bitacora_agentes_ia
+        GROUP BY nombre_agente, modelo_usado
+        ORDER BY total DESC
+      `),
+      db.query(`
+        SELECT
+          SUBSTRING_INDEX(modelo_usado, ':', 1) AS proveedor,
+          modelo_usado,
+          COUNT(*) AS total
+        FROM bitacora_agentes_ia
+        GROUP BY proveedor, modelo_usado
+        ORDER BY total DESC
+      `),
+      db.query(`
+        SELECT b.id_log, b.nombre_agente, b.modelo_usado,
+               COALESCE(u.nombre, 'Sistema') AS usuario, b.fecha_ejecucion
+        FROM bitacora_agentes_ia b
+        LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario
+        ORDER BY b.fecha_ejecucion DESC
+        LIMIT 10
+      `),
+      db.query(`
+        SELECT estado, COUNT(*) AS total
+        FROM vacantes
+        GROUP BY estado
+      `),
+      db.query(`
+        SELECT area, modalidad, COUNT(*) AS total
+        FROM vacantes
+        GROUP BY area, modalidad
+        ORDER BY total DESC
+      `),
+      db.query(`
+        SELECT v.id_vacante, v.titulo, v.area, v.modalidad, v.estado,
+               COUNT(p.id_postulacion) AS total_postulaciones,
+               ROUND(AVG(p.puntaje_ia), 1) AS promedio_puntaje_ia
+        FROM vacantes v
+        LEFT JOIN postulaciones p ON p.id_vacante = v.id_vacante
+        GROUP BY v.id_vacante, v.titulo, v.area, v.modalidad, v.estado
+        ORDER BY total_postulaciones DESC, promedio_puntaje_ia DESC
+      `),
+    ]);
+
+    const statusCounts = { Activa: 0, Pausada: 0, Cerrada: 0 };
+    (vacStatusRes.rows || []).forEach((r) => {
+      if (r.estado in statusCounts) statusCounts[r.estado] = Number(r.total || 0);
+    });
+    const totalVacantes = statusCounts.Activa + statusCounts.Pausada + statusCounts.Cerrada;
+
+    return {
+      bitacoraIa: {
+        total_ejecuciones: Number(aiTotalRes.rows?.[0]?.total_ejecuciones || 0),
+        por_agente: aiByAgentRes.rows || [],
+        por_modelo: aiByModelRes.rows || [],
+        ultimas_10: aiRecentRes.rows || [],
+      },
+      vacantes: {
+        total: totalVacantes,
+        activas: statusCounts.Activa,
+        pausadas: statusCounts.Pausada,
+        cerradas: statusCounts.Cerrada,
+        por_area_modalidad: vacAreaModRes.rows || [],
+        desempeno_postulaciones: vacScoresRes.rows || [],
+      },
+    };
+  },
 };
 
 module.exports = reportModel;

@@ -393,6 +393,29 @@ const aiAgentsController = {
     }
   },
 
+  // Agente 12: Informe Ejecutivo de Gobernanza IA y Publicaciones (Admin / Reclutador)
+  async getAiActivityReport(req, res, next) {
+    try {
+      const estadisticas_crudas = await reportModel.getAiActivityAndVacanciesStats();
+      const agentRes = await agents.runAiActivityReporterAgent({
+        estadisticasCrudas: estadisticas_crudas,
+        usuarioId: req.user.id,
+      });
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          estadisticas_crudas,
+          informe_ia: agentRes?.resultado || {},
+          modelo_usado: agentRes?.modelo || null,
+          bitacoraId: agentRes?.bitacoraId || null,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   // Consulta de bitácora de uso de agentes IA (solo reclutador/admin)
   async getAiAuditLogs(req, res, next) {
     try {

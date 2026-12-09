@@ -9,6 +9,7 @@ const { runComplianceAuditorAgent } = require('./complianceAuditorAgent');
 const { runDocumentVisionAgent } = require('./documentVisionAgent');
 const { runMediaBannerAgent } = require('./mediaBannerAgent');
 const { runAdminCopilotAgent } = require('./adminCopilotAgent');
+const { runAiActivityReporterAgent } = require('./aiActivityReporterAgent');
 
 module.exports = {
   runCvAnalyzerAgent,
@@ -22,4 +23,5 @@ module.exports = {
   runDocumentVisionAgent,
   runMediaBannerAgent,
   runAdminCopilotAgent,
+  runAiActivityReporterAgent,
 };

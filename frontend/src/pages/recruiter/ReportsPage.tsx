@@ -34,6 +34,31 @@ interface AiMonitorData {
   }>;
 }
 
+interface AiActivityReportPayload {
+  estadisticas_crudas: {
+    bitacoraIa: {
+      total_ejecuciones: number;
+      por_agente: Array<{ nombre_agente: string; modelo_usado: string; total: number }>;
+      por_modelo: Array<{ proveedor: string; modelo_usado: string; total: number }>;
+    };
+    vacantes: {
+      total: number;
+      activas: number;
+      pausadas: number;
+      cerradas: number;
+    };
+  };
+  informe_ia: {
+    titulo_informe?: string;
+    resumen_ejecutivo?: string;
+    agente_estrella?: string;
+    analisis_publicaciones?: string;
+    hallazgos_clave?: string[];
+    recomendaciones_optimizacion?: string[];
+  };
+  modelo_usado?: string | null;
+}
+
 const ReportsPage: React.FC = () => {
   const { candidates, jobs } = useAppData();
   const toast = useToast();
@@ -42,6 +67,8 @@ const ReportsPage: React.FC = () => {
   const [narrative, setNarrative] = useState<string>('');
   const [aiMonitor, setAiMonitor] = useState<AiMonitorData | null>(null);
   const [loadingMonitor, setLoadingMonitor] = useState(false);
+  const [activityReport, setActivityReport] = useState<AiActivityReportPayload | null>(null);
+  const [loadingActivityReport, setLoadingActivityReport] = useState(false);
 
   const metrics = STAGES.map((stage) => ({
     etapa_kanban: stage,
@@ -214,6 +241,47 @@ const ReportsPage: React.FC = () => {
     popup.document.close();
   };
 
+  const handleGenerateActivityReport = async () => {
+    setLoadingActivityReport(true);
+    try {
+      const { data } = await axiosClient.get('/ai/reporte-ia-publicaciones');
+      if (data?.ok && data.data) {
+        setActivityReport(data.data as AiActivityReportPayload);
+        toast.success(
+          'Informe de Gobernanza IA generado',
+          'Análisis completado con métricas reales de MySQL.'
+        );
+        fetchAiMonitor();
+      }
+    } catch {
+      toast.error(
+        'No se pudo generar el informe IA',
+        'Verifica tu conexión con el backend y tus llaves de IA.'
+      );
+    } finally {
+      setLoadingActivityReport(false);
+    }
+  };
+
+  const handleDownloadActivityCsv = () => {
+    if (!activityReport) return;
+    const rows = activityReport.estadisticas_crudas.bitacoraIa.por_agente || [];
+    const lines = [
+      'Agente,Modelo / Proveedor,Ejecuciones',
+      ...rows.map((r) => `"${r.nombre_agente}","${r.modelo_usado}",${r.total}`),
+    ];
+    const blob = new Blob([`\uFEFF${lines.join('\r\n')}\r\n`], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'reporte_gobernanza_ia_nexaflow.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV descargado', 'reporte_gobernanza_ia_nexaflow.csv');
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
@@ -251,7 +319,48 @@ const ReportsPage: React.FC = () => {
         <div className="space-y-3">
           {metrics.map((m) => {
             const pct = Math.round((m.total / maxCount) * 100);
-            return (
+            const handleGenerateActivityReport = async () => {
+    setLoadingActivityReport(true);
+    try {
+      const { data } = await axiosClient.get('/ai/reporte-ia-publicaciones');
+      if (data?.ok && data.data) {
+        setActivityReport(data.data as AiActivityReportPayload);
+        toast.success(
+          'Informe de Gobernanza IA generado',
+          'Análisis completado con métricas reales de MySQL.'
+        );
+        fetchAiMonitor();
+      }
+    } catch {
+      toast.error(
+        'No se pudo generar el informe IA',
+        'Verifica tu conexión con el backend y tus llaves de IA.'
+      );
+    } finally {
+      setLoadingActivityReport(false);
+    }
+  };
+
+  const handleDownloadActivityCsv = () => {
+    if (!activityReport) return;
+    const rows = activityReport.estadisticas_crudas.bitacoraIa.por_agente || [];
+    const lines = [
+      'Agente,Modelo / Proveedor,Ejecuciones',
+      ...rows.map((r) => `"${r.nombre_agente}","${r.modelo_usado}",${r.total}`),
+    ];
+    const blob = new Blob([`\uFEFF${lines.join('\r\n')}\r\n`], {
+      type: 'text/csv;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'reporte_gobernanza_ia_nexaflow.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('CSV descargado', 'reporte_gobernanza_ia_nexaflow.csv');
+  };
+
+  return (
               <div key={m.etapa_kanban}>
                 <div className="mb-1 flex justify-between text-xs font-semibold text-nexa-slate">
                   <span>{m.etapa_kanban}</span>
@@ -281,6 +390,172 @@ const ReportsPage: React.FC = () => {
           </p>
         </div>
       )}
+
+      {/* Sección destacada: Auditoría y Reporte Inteligente de Uso de IA y Vacantes Publicadas */}
+      <div className="card-nexa space-y-5 border-indigo-200">
+        <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-base font-extrabold text-nexa-deep">
+              Auditoría y Reporte Inteligente: Uso de IA y Vacantes Publicadas
+            </h2>
+            <p className="text-xs text-slate-500">
+              El agente <code>aiActivityReporterAgent</code> audita <code>bitacora_agentes_ia</code>, vacantes y postulaciones en tiempo real.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {activityReport && (
+              <button
+                type="button"
+                onClick={handleDownloadActivityCsv}
+                className="btn-secondary shrink-0 text-xs"
+              >
+                <Download className="h-3.5 w-3.5" /> Descargar Reporte (.CSV)
+              </button>
+            )}
+            <button
+              type="button"
+              disabled={loadingActivityReport}
+              onClick={handleGenerateActivityReport}
+              className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#4338CA] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition-colors hover:bg-[#1E1B4B] disabled:opacity-60"
+            >
+              <Sparkles className="h-4 w-4" />
+              {loadingActivityReport
+                ? 'Analizando IA y Vacantes...'
+                : 'Generar Informe Ejecutivo con IA'}
+            </button>
+          </div>
+        </div>
+
+        {loadingActivityReport && (
+          <LoadingSpinner label="Auditando bitacora_agentes_ia y publicaciones en MySQL..." />
+        )}
+
+        {activityReport && (
+          <div className="space-y-4">
+            {/* 3 KPIs rápidos */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="rounded-xl border border-indigo-100 bg-[#EEF2FF] p-3.5">
+                <p className="text-[11px] font-bold uppercase text-[#4338CA]">
+                  Total Ejecuciones IA
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-[#1E1B4B]">
+                  {activityReport.estadisticas_crudas.bitacoraIa.total_ejecuciones}
+                </p>
+              </div>
+              <div className="rounded-xl border border-indigo-100 bg-[#EEF2FF] p-3.5">
+                <p className="text-[11px] font-bold uppercase text-[#4338CA]">
+                  Agente Más Utilizado
+                </p>
+                <p className="mt-1 truncate text-base font-extrabold text-[#1E1B4B]">
+                  {activityReport.estadisticas_crudas.bitacoraIa.por_agente[0]?.nombre_agente ||
+                    'N/D'}
+                </p>
+              </div>
+              <div className="rounded-xl border border-indigo-100 bg-[#EEF2FF] p-3.5">
+                <p className="text-[11px] font-bold uppercase text-[#4338CA]">
+                  Vacantes Publicadas Activas
+                </p>
+                <p className="mt-1 text-2xl font-extrabold text-[#1E1B4B]">
+                  {activityReport.estadisticas_crudas.vacantes.activas} /{' '}
+                  {activityReport.estadisticas_crudas.vacantes.total}
+                </p>
+              </div>
+            </div>
+
+            {/* Dictamen Ejecutivo de la IA */}
+            <div className="rounded-xl border border-indigo-200 bg-white p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-extrabold text-[#1E1B4B]">
+                  {activityReport.informe_ia.titulo_informe ||
+                    'Informe Ejecutivo de Gobernanza IA y Publicaciones — NexaFlow CR'}
+                </h3>
+                {activityReport.modelo_usado && (
+                  <span className="rounded-full bg-indigo-50 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#4338CA]">
+                    {activityReport.modelo_usado}
+                  </span>
+                )}
+              </div>
+
+              {activityReport.informe_ia.resumen_ejecutivo && (
+                <p className="text-xs leading-relaxed text-slate-700">
+                  {activityReport.informe_ia.resumen_ejecutivo}
+                </p>
+              )}
+
+              {activityReport.informe_ia.agente_estrella && (
+                <p className="rounded-lg bg-[#EEF2FF]/70 px-3 py-2 text-xs text-[#1E1B4B]">
+                  <strong>Agente estrella:</strong> {activityReport.informe_ia.agente_estrella}
+                </p>
+              )}
+
+              {activityReport.informe_ia.analisis_publicaciones && (
+                <p className="text-xs leading-relaxed text-slate-700">
+                  <strong>Análisis de publicaciones:</strong>{' '}
+                  {activityReport.informe_ia.analisis_publicaciones}
+                </p>
+              )}
+
+              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+                {Array.isArray(activityReport.informe_ia.hallazgos_clave) &&
+                  activityReport.informe_ia.hallazgos_clave.length > 0 && (
+                    <div className="rounded-lg border border-slate-100 bg-slate-50 p-3">
+                      <p className="mb-1.5 text-[11px] font-extrabold uppercase text-[#1E1B4B]">
+                        Hallazgos Clave
+                      </p>
+                      <ul className="list-disc space-y-1 pl-4 text-xs text-slate-700">
+                        {activityReport.informe_ia.hallazgos_clave.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                {Array.isArray(activityReport.informe_ia.recomendaciones_optimizacion) &&
+                  activityReport.informe_ia.recomendaciones_optimizacion.length > 0 && (
+                    <div className="rounded-lg border border-indigo-100 bg-[#EEF2FF]/40 p-3">
+                      <p className="mb-1.5 text-[11px] font-extrabold uppercase text-[#4338CA]">
+                        Recomendaciones de Optimización
+                      </p>
+                      <ul className="list-disc space-y-1 pl-4 text-xs text-slate-700">
+                        {activityReport.informe_ia.recomendaciones_optimizacion.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+              </div>
+            </div>
+
+            {/* Tabla compacta por agente y modelo */}
+            <div className="overflow-x-auto rounded-xl border border-slate-200">
+              <table className="min-w-full divide-y divide-slate-200 text-left text-xs">
+                <thead className="bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
+                  <tr>
+                    <th className="px-3 py-2">Agente IA</th>
+                    <th className="px-3 py-2">Modelo / Proveedor</th>
+                    <th className="px-3 py-2 text-right">Ejecuciones</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {activityReport.estadisticas_crudas.bitacoraIa.por_agente.map((row, idx) => (
+                    <tr key={`${row.nombre_agente}-${idx}`} className="hover:bg-slate-50">
+                      <td className="px-3 py-2 font-semibold text-nexa-deep">
+                        {row.nombre_agente}
+                      </td>
+                      <td className="px-3 py-2 font-mono text-[11px] text-nexa-primary">
+                        {row.modelo_usado}
+                      </td>
+                      <td className="px-3 py-2 text-right font-bold text-nexa-slate">
+                        {row.total}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
 
       {/* Monitor en vivo de los 10 Agentes de IA (bitacora_agentes_ia) */}
       <div className="card-nexa space-y-4">
