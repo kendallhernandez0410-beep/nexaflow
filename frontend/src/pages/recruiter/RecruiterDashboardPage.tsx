@@ -1,37 +1,178 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Briefcase, Users, CalendarClock, Sparkles, ArrowRight } from 'lucide-react';
+import {
+  Briefcase,
+  Users,
+  CalendarClock,
+  Sparkles,
+  ArrowRight,
+  ClipboardCheck,
+  Scale,
+  Landmark,
+  Cpu,
+  BarChart3,
+  PieChart,
+  Settings,
+} from 'lucide-react';
+import axiosClient from '../../api/axiosClient';
 import KpiCard from '../../components/KpiCard';
+import {
+  VerticalBarChart,
+  DonutChart,
+  HorizontalBarChart,
+} from '../../components/charts/NexaCharts';
 import { useAppData } from '../../context/AppDataContext';
 import { KanbanStage } from '../../types';
 
 const STAGES: KanbanStage[] = ['Postulados', 'Preselección', 'Entrevista', 'Oferta'];
 
+interface AiMonitorSummary {
+  resumen: {
+    total_ejecuciones: number;
+    agentes_activos: number;
+    proveedores_activos: number;
+  };
+  porAgente: Array<{ nombre_agente: string; total: number }>;
+}
+
 const RecruiterDashboardPage: React.FC = () => {
-  const { jobs, candidates, interviews } = useAppData();
+  const { jobs, candidates, interviews, evaluations, legalAudits, internalUsers } = useAppData();
+  const [aiMonitor, setAiMonitor] = useState<AiMonitorSummary | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    axiosClient
+      .get('/reportes/ia-monitor')
+      .then(({ data }) => {
+        if (active && data?.ok && data.data) {
+          setAiMonitor(data.data as AiMonitorSummary);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const activeJobs = jobs.filter((j) => j.estado === 'Activa').length;
   const avgMatch = Math.round(
     candidates.reduce((acc, c) => acc + c.compatibilidadIa, 0) / Math.max(1, candidates.length)
   );
+  const completedEvals = evaluations.filter((e) => e.estado === 'Completada').length;
+
+  // Datos Gráfica 1: Embudo Kanban (Barras Verticales)
+  const funnelData = STAGES.map((stage, idx) => ({
+    label: stage,
+    value: candidates.filter((c) => c.etapa === stage).length,
+    color: ['#818CF8', '#6366F1', '#4338CA', '#10B981'][idx],
+  }));
+
+  // Datos Gráfica 2: Vacantes por Modalidad (Dona)
+  const modalityData = [
+    { label: 'Remoto', value: jobs.filter((j) => j.modalidad === 'Remoto').length, color: '#4338CA' },
+    { label: 'Híbrido', value: jobs.filter((j) => j.modalidad === 'Híbrido').length, color: '#818CF8' },
+    {
+      label: 'Presencial',
+      value: jobs.filter((j) => j.modalidad === 'Presencial').length,
+      color: '#1E1B4B',
+    },
+  ];
+
+  // Datos Gráfica 3: Top Agentes IA desde MySQL (Barras Horizontales)
+  const aiAgentsChartData = (aiMonitor?.porAgente || []).slice(0, 6).map((a, idx) => ({
+    label: a.nombre_agente,
+    value: Number(a.total || 0),
+    color: ['#1E1B4B', '#4338CA', '#6366F1', '#818CF8', '#10B981', '#F59E0B'][idx % 6],
+  }));
+
+  // Datos Gráfica 4: Distribución de Compatibilidad IA de Candidatos
+  const matchDistribution = [
+    {
+      label: 'Ajuste sobresaliente (90% - 100%)',
+      value: candidates.filter((c) => c.compatibilidadIa >= 90).length,
+      color: '#10B981',
+    },
+    {
+      label: 'Ajuste alto (80% - 89%)',
+      value: candidates.filter((c) => c.compatibilidadIa >= 80 && c.compatibilidadIa < 90).length,
+      color: '#4338CA',
+    },
+    {
+      label: 'En evaluación (< 80%)',
+      value: candidates.filter((c) => c.compatibilidadIa < 80).length,
+      color: '#F59E0B',
+    },
+  ];
+
+  const moduleSummary = [
+    {
+      title: 'Vacantes',
+      metric: `${activeJobs} activas`,
+      detail: `${jobs.length} publicadas en catálogo`,
+      to: '/panel/vacantes',
+      icon: <Briefcase className="h-4 w-4 text-nexa-primary" />,
+    },
+    {
+      title: 'Candidatos & Kanban',
+      metric: `${candidates.length} perfiles`,
+      detail: `${candidates.filter((c) => c.etapa === 'Oferta').length} en etapa de Oferta`,
+      to: '/panel/candidatos',
+      icon: <Users className="h-4 w-4 text-nexa-primary" />,
+    },
+    {
+      title: 'Evaluaciones Técnicas',
+      metric: `${evaluations.length} pruebas`,
+      detail: `${completedEvals} completadas`,
+      to: '/panel/evaluaciones',
+      icon: <ClipboardCheck className="h-4 w-4 text-nexa-primary" />,
+    },
+    {
+      title: 'Reportes & 12 Agentes IA',
+      metric: `${aiMonitor?.resumen?.total_ejecuciones ?? 0} ejecuciones`,
+      detail: `${aiMonitor?.resumen?.proveedores_activos ?? 0} proveedores IA activos`,
+      to: '/panel/reportes',
+      icon: <Cpu className="h-4 w-4 text-nexa-primary" />,
+    },
+    {
+      title: 'Finanzas CR & Hacienda',
+      metric: 'En vivo',
+      detail: 'Tipo cambio BCCR + Escáner visual IA',
+      to: '/panel/finanzas',
+      icon: <Landmark className="h-4 w-4 text-nexa-primary" />,
+    },
+    {
+      title: 'Legal Ley 8968 & RAG',
+      metric: `${legalAudits.length} eventos`,
+      detail: `${internalUsers.length} usuarios internos`,
+      to: '/panel/legal',
+      icon: <Scale className="h-4 w-4 text-nexa-primary" />,
+    },
+  ];
 
   return (
     <div className="space-y-6">
+      {/* Banner principal */}
       <div className="flex flex-col justify-between gap-3 rounded-2xl bg-nexa-deep p-6 text-white sm:flex-row sm:items-center">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-nexa-glow">
-            Panel Ejecutivo de Reclutamiento
+            Panel Ejecutivo de Reclutamiento y Administración
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold">Resumen Operativo NexaFlow</h1>
+          <h1 className="mt-1 text-2xl font-extrabold">Resumen Global NexaFlow</h1>
           <p className="mt-1 text-sm text-indigo-200">
-            Visión en tiempo real de vacantes, candidatos con ajuste IA y cumplimiento Ley N.º 8968.
+            Visión consolidada en tiempo real de vacantes, embudo Kanban, 12 agentes de IA, finanzas CR y Ley N.º 8968.
           </p>
         </div>
-        <Link to="/panel/asistente" className="btn-primary shrink-0">
-          <Sparkles className="h-4 w-4" /> Abrir Copiloto IA
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          <Link to="/panel/reportes" className="btn-secondary shrink-0 text-xs">
+            <BarChart3 className="h-4 w-4" /> Reportes IA
+          </Link>
+          <Link to="/panel/asistente" className="btn-primary shrink-0 text-xs">
+            <Sparkles className="h-4 w-4" /> Abrir Copiloto IA
+          </Link>
+        </div>
       </div>
 
+      {/* KPIs principales */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
           label="Vacantes activas"
@@ -59,26 +200,119 @@ const RecruiterDashboardPage: React.FC = () => {
         />
       </div>
 
+      {/* Fila 1 de Gráficas: Embudo (Barras) + Modalidades (Dona) */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="card-nexa">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-nexa-primary" />
+              <h2 className="text-sm font-bold text-nexa-slate">
+                Gráfica del Embudo de Selección (Kanban)
+              </h2>
+            </div>
+            <Link
+              to="/panel/embudo"
+              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+            >
+              Kanban <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <VerticalBarChart data={funnelData} />
+        </div>
+
+        <div className="card-nexa">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <PieChart className="h-4 w-4 text-nexa-primary" />
+              <h2 className="text-sm font-bold text-nexa-slate">
+                Distribución de Vacantes por Modalidad
+              </h2>
+            </div>
+            <Link
+              to="/panel/vacantes"
+              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+            >
+              Vacantes <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <DonutChart data={modalityData} centerLabel="Vacantes" />
+        </div>
+      </div>
+
+      {/* Fila 2 de Gráficas: Top Agentes IA + Distribución Compatibilidad */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <div className="card-nexa">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Cpu className="h-4 w-4 text-nexa-primary" />
+              <h2 className="text-sm font-bold text-nexa-slate">
+                Uso en Vivo de Agentes IA (bitacora_agentes_ia)
+              </h2>
+            </div>
+            <Link
+              to="/panel/reportes"
+              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+            >
+              Monitor IA <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <HorizontalBarChart data={aiAgentsChartData} />
+        </div>
+
+        <div className="card-nexa">
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-nexa-primary" />
+              <h2 className="text-sm font-bold text-nexa-slate">
+                Calidad de Candidatos por Ajuste IA
+              </h2>
+            </div>
+            <Link
+              to="/panel/candidatos"
+              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+            >
+              Candidatos <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <HorizontalBarChart data={matchDistribution} />
+        </div>
+      </div>
+
+      {/* Resumen consolidado de todos los módulos del panel */}
       <div className="card-nexa">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-base font-bold text-nexa-slate">Estado del Embudo de Selección</h2>
+          <div>
+            <h2 className="text-base font-bold text-nexa-slate">Resumen por Módulo del Panel</h2>
+            <p className="text-xs text-slate-500">
+              Acceso rápido y métricas clave de cada sección del sistema.
+            </p>
+          </div>
           <Link
-            to="/panel/embudo"
+            to="/panel/ajustes"
             className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
           >
-            Ir al Kanban <ArrowRight className="h-3.5 w-3.5" />
+            <Settings className="h-3.5 w-3.5" /> Ajustes & Roles
           </Link>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {STAGES.map((stage) => {
-            const count = candidates.filter((c) => c.etapa === stage).length;
-            return (
-              <div key={stage} className="rounded-xl bg-nexa-soft p-4 text-center">
-                <p className="text-xs font-semibold text-nexa-deep">{stage}</p>
-                <p className="mt-1 text-2xl font-extrabold text-nexa-primary">{count}</p>
+
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {moduleSummary.map((mod) => (
+            <Link
+              key={mod.title}
+              to={mod.to}
+              className="group flex items-start justify-between rounded-xl border border-indigo-100 bg-slate-50/70 p-4 transition-all hover:border-nexa-primary hover:bg-nexa-soft/50"
+            >
+              <div className="space-y-1">
+                <div className="flex items-center gap-2">
+                  {mod.icon}
+                  <span className="text-xs font-bold text-nexa-slate">{mod.title}</span>
+                </div>
+                <p className="text-lg font-extrabold text-nexa-deep">{mod.metric}</p>
+                <p className="text-[11px] text-slate-500">{mod.detail}</p>
               </div>
-            );
-          })}
+              <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-nexa-primary" />
+            </Link>
+          ))}
         </div>
       </div>
     </div>
