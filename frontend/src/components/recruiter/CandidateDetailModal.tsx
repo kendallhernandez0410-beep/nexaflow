@@ -10,12 +10,14 @@ import {
   Briefcase,
   CheckCircle2,
   FileText,
+  EyeOff,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { CandidateProfileRow } from '../../types';
 import { useToast } from '../../context/ToastContext';
 import { downloadCandidateCvPdf } from '../../utils/pdfDownload';
 import GenerateDocumentModal from './GenerateDocumentModal';
+import BlindCvModal from './BlindCvModal';
 
 interface CandidateDetailModalProps {
   candidate: CandidateProfileRow | null;
@@ -54,6 +56,7 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
   const [downloadingCv, setDownloadingCv] = useState(false);
   const [docModalOpen, setDocModalOpen] = useState(false);
+  const [blindCvOpen, setBlindCvOpen] = useState(false);
 
   useEffect(() => {
     if (!candidate) return;
@@ -240,6 +243,13 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
               >
                 <FileText className="h-4 w-4" /> Generar documento
               </button>
+              <button
+                type="button"
+                onClick={() => setBlindCvOpen(true)}
+                className="btn-secondary shrink-0 text-xs"
+              >
+                <EyeOff className="h-4 w-4" /> Ver CV ciego
+              </button>
             </div>
           </div>
 
@@ -333,6 +343,10 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
           initialType={candidate.etapa === 'Oferta' ? 'oferta' : 'bienvenida'}
           onClose={() => setDocModalOpen(false)}
         />
+      )}
+
+      {blindCvOpen && (
+        <BlindCvModal candidate={candidate} onClose={() => setBlindCvOpen(false)} />
       )}
     </div>
   );
