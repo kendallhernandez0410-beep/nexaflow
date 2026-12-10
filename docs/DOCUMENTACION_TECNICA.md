@@ -2,9 +2,9 @@
 
 **Versión auditada:** Diciembre 2026 (rama `kendall`)  
 **Cifras exactas verificadas en código fuente:**
-- **12 Agentes de Inteligencia Artificial** en `backend/src/services/agents/` (con enrutador multi-proveedor `aiClient.js` y failover automático entre Google Gemini, OpenRouter y Groq).
+- **13 Agentes de Inteligencia Artificial** en `backend/src/services/agents/` (con enrutador multi-proveedor `aiClient.js` y failover automático entre Google Gemini, OpenRouter y Groq).
 - **18 Tablas relacionales en 3FN** en `backend/database/schema.sql` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`).
-- **20 Suites de pruebas unitarias Jest (93 pruebas pasando)** ejecutables con `cd backend && npm test`.
+- **21 Suites de pruebas unitarias Jest (98 pruebas pasando)** ejecutables con `cd backend && npm test`.
 - **3 Workflows exportados en n8n** (`n8n-workflows/WF-01..WF-03.json`) con verificación *fail-closed*.
 
 ---
@@ -28,7 +28,7 @@ Centralizado en `backend/src/utils/tenantScope.js` (`requireStaffCompany(req, { 
 
 ---
 
-## 2. Inventario Exacto de los 12 Agentes de IA (`backend/src/services/agents/`)
+## 2. Inventario Exacto de los 13 Agentes de IA (`backend/src/services/agents/`)
 
 | # | Archivo de Agente | Endpoint(s) | Roles | Proveedor pref. | Propósito y Trazabilidad |
 |---:|---|---|---|---|---|
@@ -44,6 +44,7 @@ Centralizado en `backend/src/utils/tenantScope.js` (`requireStaffCompany(req, { 
 | 10 | `mediaBannerAgent.js` | `POST /api/ai/generar-banner` | `reclutador`, `admin` | `groq` | Copy + banner gráfico `1200×628 px` descargable en PNG con Libro de Marca. |
 | 11 | `adminCopilotAgent.js` | `POST /api/ai/admin-chat` | **`admin` (global SaaS)** | `gemini` | Copiloto Ejecutivo con snapshot en vivo de MySQL + RAG. |
 | 12 | `aiActivityReporterAgent.js` | `GET /api/ai/reporte-ia-publicaciones` | `reclutador`, `admin` | `openrouter` | Informe ejecutivo de gobernanza IA (`bitacora_agentes_ia`) y publicaciones. |
+| 13 | `documentAgent.js` | `POST /api/agents/generar-documento` | `reclutador`, `admin` | `gemini` | Genera borradores PDF en memoria (`oferta`, `rechazo`, `bienvenida`) con datos factuales de MySQL y marca de borrador. |
 
 ---
 
@@ -63,7 +64,7 @@ Centralizado en `backend/src/utils/tenantScope.js` (`requireStaffCompany(req, { 
 | 10 | `resultados_evaluaciones` | Calificaciones calculadas en servidor (sin sobrescritura). | `PK id_resultado`, `UNIQUE(id_evaluacion, id_candidato)` |
 | 11 | `mensajes` | Mensajería validada entre candidato y reclutador de la empresa dueña. | `PK id_mensaje`, `FK id_emisor`, `FK id_receptor`, `FK id_postulacion` |
 | 12 | `auditoria_legal` | Bitácora inmutable de consentimientos y derechos ARCO (Ley N.º 8968). | `PK id_registro`, `FK id_usuario` |
-| 13 | `bitacora_agentes_ia` | Trazabilidad de ejecuciones de los 12 agentes IA y failover. | `PK id_log`, `FK id_usuario` |
+| 13 | `bitacora_agentes_ia` | Trazabilidad de ejecuciones de los 13 agentes IA y failover. | `PK id_log`, `FK id_usuario` |
 | 14 | `tipo_cambio_bccr` | Caché histórica resiliente del tipo de cambio USD/CRC. | `PK id_registro` |
 | 15 | `tokens_revocados` | Revocación real de JWT (`jti`) al cerrar sesión. | `PK jti`, `FK id_usuario` |
 | 16 | `tokens_recuperacion` | Tokens SHA-256 de un solo uso para recuperación SMTP. | `PK id_token`, `FK id_usuario`, `UNIQUE(token_hash)` |

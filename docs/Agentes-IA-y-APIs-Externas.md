@@ -1,4 +1,4 @@
-# Documentación Técnica: 12 Agentes de IA, RAG y APIs Externas — NexaFlow Costa Rica
+# Documentación Técnica: 13 Agentes de IA, RAG y APIs Externas — NexaFlow Costa Rica
 
 ## 1. Arquitectura de Inteligencia Artificial (Failover Multi-Proveedor)
 
@@ -13,7 +13,7 @@ Todos los agentes viven en `backend/src/services/agents/` y se ejecutan a travé
 
 ---
 
-## 2. Catálogo de los 12 Agentes de IA
+## 2. Catálogo de los 13 Agentes de IA
 
 | # | Agente (`backend/src/services/agents/`) | Endpoint | Roles permitidos | Proveedor preferido | Entrada principal | Salida esperada | Pantalla Frontend |
 |---:|---|---|---|---|---|---|---|
@@ -29,6 +29,7 @@ Todos los agentes viven en `backend/src/services/agents/` y se ejecutan a travé
 | 10 | `mediaBannerAgent.js` *(Multimodal)* | `POST /api/ai/generar-banner` | `reclutador`, `admin` | `groq` | `{ titulo, modalidad, ubicacion, area, salario }` | Copy publicitario + banner SVG/PNG `1200×628` | `/panel/vacantes` |
 | 11 | `adminCopilotAgent.js` *(Global SaaS)* | `POST /api/ai/admin-chat` | **`admin` (exclusivo)** | `gemini` | `{ mensaje, historial }` + snapshot global MySQL + RAG | Respuesta ejecutiva con métricas reales y fuentes | Widget flotante `/panel/*` |
 | 12 | `aiActivityReporterAgent.js` | `GET /api/ai/reporte-ia-publicaciones` | `reclutador`, `admin` | `openrouter` | Métricas de `bitacora_agentes_ia`, `vacantes` y `postulaciones` (aislado por `id_empresa` para reclutador) | Informe ejecutivo de gobernanza IA y publicaciones | `/panel/reportes` |
+| 13 | `documentAgent.js` *(PDF Borrador)* | `POST /api/agents/generar-documento` | `reclutador`, `admin` | `gemini` | `{ idPostulacion, tipo: 'oferta'\|'rechazo'\|'bienvenida', condiciones }` + datos factuales de MySQL (aislado por `id_empresa`) | Descarga directa de PDF en memoria con marca `BORRADOR — requiere revisión del reclutador` | `/panel/candidatos`, `/panel/embudo` |
 
 ---
 
