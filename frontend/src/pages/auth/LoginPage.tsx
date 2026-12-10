@@ -178,7 +178,6 @@ const LoginPage: React.FC = () => {
                   required
                   value={correo}
                   onChange={(e) => setCorreo(e.target.value)}
-                  placeholder="nombre@empresa.cr"
                   className="input-field pl-10"
                 />
               </div>
@@ -202,7 +201,6 @@ const LoginPage: React.FC = () => {
                   minLength={6}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
                   className="input-field pl-10"
                 />
               </div>

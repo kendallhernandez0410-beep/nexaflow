@@ -70,7 +70,6 @@ const RegisterPage: React.FC = () => {
               required
               value={nombreCompleto}
               onChange={(e) => setNombreCompleto(e.target.value)}
-              placeholder="Ej. Sofía Mora Jiménez"
               className="input-field"
             />
           </div>
@@ -85,7 +84,6 @@ const RegisterPage: React.FC = () => {
                 required
                 value={correo}
                 onChange={(e) => setCorreo(e.target.value)}
-                placeholder="sofia@correo.cr"
                 className="input-field"
               />
             </div>
@@ -96,7 +94,6 @@ const RegisterPage: React.FC = () => {
                 type="tel"
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
-                placeholder="+506 8888-8888"
                 className="input-field"
               />
             </div>
@@ -111,7 +108,6 @@ const RegisterPage: React.FC = () => {
                 type="text"
                 value={cedula}
                 onChange={(e) => setCedula(e.target.value)}
-                placeholder="1-1234-5678"
                 className="input-field"
               />
             </div>
@@ -126,7 +122,6 @@ const RegisterPage: React.FC = () => {
                 minLength={8}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
                 className="input-field"
               />
             </div>
