@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
 import { Search, MapPin, Bookmark, Send, Briefcase } from 'lucide-react';
+import ApplyJobModal, { SubmittedApplicationData } from '../../components/candidate/ApplyJobModal';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
-import { JobModality } from '../../types';
+import { JobModality, JobVacancy } from '../../types';
 
 const JobsCatalogPage: React.FC = () => {
   const { jobs, savedJobIds, applications, toggleSaveJob, applyToJob } = useAppData();
@@ -12,6 +13,7 @@ const JobsCatalogPage: React.FC = () => {
   const [ubicacion, setUbicacion] = useState('');
   const [area, setArea] = useState('');
   const [modalidad, setModalidad] = useState<'' | JobModality>('');
+  const [applyingJob, setApplyingJob] = useState<JobVacancy | null>(null);
 
   const activeJobs = useMemo(() => jobs.filter((j) => j.estado === 'Activa'), [jobs]);
 
@@ -36,13 +38,17 @@ const JobsCatalogPage: React.FC = () => {
     });
   }, [activeJobs, keyword, ubicacion, area, modalidad]);
 
-  const handleApply = (job: (typeof jobs)[number]) => {
-    const ok = applyToJob(job);
-    if (ok) {
-      toast.success('¡Postulación enviada!', `Te postulaste a ${job.titulo}.`);
-    } else {
+  const handleApply = (job: JobVacancy) => {
+    const already = applications.some((a) => a.vacanteId === job.id);
+    if (already) {
       toast.info('Ya estás postulado', 'Puedes revisar el avance en Mis Postulaciones.');
+      return;
     }
+    setApplyingJob(job);
+  };
+
+  const handleApplicationSubmitted = (job: JobVacancy, submitted: SubmittedApplicationData) => {
+    applyToJob(job, { ...submitted, skipApi: true });
   };
 
   return (
@@ -179,6 +185,11 @@ const JobsCatalogPage: React.FC = () => {
           </div>
         )}
       </div>
+      <ApplyJobModal
+        job={applyingJob}
+        onClose={() => setApplyingJob(null)}
+        onSubmitted={handleApplicationSubmitted}
+      />
     </div>
   );
 };

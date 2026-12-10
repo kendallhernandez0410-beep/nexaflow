@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bookmark, Send, Trash2 } from 'lucide-react';
+import ApplyJobModal, { SubmittedApplicationData } from '../../components/candidate/ApplyJobModal';
 import EmptyState from '../../components/ui/EmptyState';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
+import { JobVacancy } from '../../types';
 
 const SavedJobsPage: React.FC = () => {
   const navigate = useNavigate();
   const { jobs, savedJobIds, applications, toggleSaveJob, applyToJob } = useAppData();
   const toast = useToast();
+  const [applyingJob, setApplyingJob] = useState<JobVacancy | null>(null);
 
   const savedJobs = jobs.filter((j) => savedJobIds.includes(j.id));
 
@@ -58,11 +61,7 @@ const SavedJobsPage: React.FC = () => {
                   <button
                     type="button"
                     disabled={isApplied}
-                    onClick={() => {
-                      if (applyToJob(job)) {
-                        toast.success('Postulación enviada', job.titulo);
-                      }
-                    }}
+                    onClick={() => setApplyingJob(job)}
                     className="btn-primary px-3.5 py-1.5 text-xs"
                   >
                     <Send className="h-3.5 w-3.5" /> {isApplied ? 'Postulado' : 'Postular ahora'}
@@ -73,6 +72,13 @@ const SavedJobsPage: React.FC = () => {
           })}
         </div>
       )}
+      <ApplyJobModal
+        job={applyingJob}
+        onClose={() => setApplyingJob(null)}
+        onSubmitted={(job: JobVacancy, submitted: SubmittedApplicationData) => {
+          applyToJob(job, { ...submitted, skipApi: true });
+        }}
+      />
     </div>
   );
 };
