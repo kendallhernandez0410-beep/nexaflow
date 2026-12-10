@@ -1,16 +1,15 @@
 import React, { useState } from 'react';
-import { Sparkles, Users, FilePenLine, ShieldAlert } from 'lucide-react';
+import { Sparkles, Users, FilePenLine, ShieldAlert, BarChart3 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAppData } from '../../context/AppDataContext';
-import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/LoadingSpinner';
+import AiChartPanel from '../../components/recruiter/AiChartPanel';
 
-type CopilotTab = 'compare' | 'write' | 'compliance';
+type CopilotTab = 'compare' | 'write' | 'compliance' | 'charts';
 
 const AiCopilotPage: React.FC = () => {
   const { candidates, addLegalAudit } = useAppData();
-  const { user } = useAuth();
   const toast = useToast();
 
   const [tab, setTab] = useState<CopilotTab>('compare');
@@ -108,7 +107,7 @@ const AiCopilotPage: React.FC = () => {
       });
       setOutput(JSON.stringify(data.data?.resultado, null, 2));
       addLegalAudit({
-        usuario: user?.correo || 'usuario-autenticado',
+        usuario: 'copiloto-ia@nexaflow.cr',
         accion: 'AUDITORIA_COMPLIANCE_IA',
         leyReferencia: 'Ley N.º 8968 & No Discriminación',
         versionPolitica: 'v1.0-ley-8968',
@@ -135,7 +134,7 @@ const AiCopilotPage: React.FC = () => {
       </div>
 
       {/* Tabs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <button
           type="button"
           onClick={() => {
@@ -179,6 +178,21 @@ const AiCopilotPage: React.FC = () => {
           }`}
         >
           <ShieldAlert className="h-4 w-4" /> Auditar Cumplimiento Ley 8968
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setTab('charts');
+            setOutput('');
+          }}
+          className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
+            tab === 'charts'
+              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
+              : 'border-slate-200 bg-white text-slate-600'
+          }`}
+        >
+          <BarChart3 className="h-4 w-4" /> Pregunta sobre tus datos
         </button>
       </div>
 
@@ -261,6 +275,8 @@ const AiCopilotPage: React.FC = () => {
             </button>
           </>
         )}
+
+        {tab === 'charts' && <AiChartPanel />}
 
         {loading && <LoadingSpinner label="Analizando con inteligencia artificial..." />}
 
