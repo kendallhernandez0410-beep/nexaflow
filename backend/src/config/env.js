@@ -33,6 +33,9 @@ const env = {
     database: process.env.DB_NAME || 'nexaflow',
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD ?? (isProd ? '' : '1234'),
+    ssl: String(process.env.DB_SSL || '').toLowerCase() === 'true',
+    sslRejectUnauthorized:
+      String(process.env.DB_SSL_REJECT_UNAUTHORIZED || 'false').toLowerCase() === 'true',
   },
 
   auth: {

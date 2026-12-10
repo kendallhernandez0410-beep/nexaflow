@@ -1,7 +1,7 @@
 const mysql = require('mysql2/promise');
 const env = require('./env');
 
-const pool = mysql.createPool({
+const poolConfig = {
   host: env.db.host,
   port: Number(env.db.port) || 3306,
   user: env.db.user,
@@ -11,7 +11,15 @@ const pool = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   charset: 'utf8mb4',
-});
+};
+
+if (env.db.ssl) {
+  poolConfig.ssl = {
+    rejectUnauthorized: env.db.sslRejectUnauthorized,
+  };
+}
+
+const pool = mysql.createPool(poolConfig);
 
 // Verificar conexión al iniciar (omitido en modo test para no abrir sockets)
 if (env.nodeEnv !== 'test') {
