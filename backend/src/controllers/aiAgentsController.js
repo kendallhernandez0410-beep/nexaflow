@@ -1,5 +1,6 @@
 const agents = require('../services/agents');
 const aiAuditModel = require('../models/aiAuditModel');
+const legalAuditModel = require('../models/legalAuditModel');
 const jobModel = require('../models/jobModel');
 const reportModel = require('../models/reportModel');
 const db = require('../config/db');
@@ -485,6 +486,93 @@ const aiAgentsController = {
       res.setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`);
       res.setHeader('X-NexaFlow-Agent', 'documentAgent');
       return res.status(200).send(result.pdfBuffer);
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  // Agente 14: CV Ciego (anonimización por mérito en 2 capas + auditoría Ley N.º 8968)
+  async generateBlindCv(req, res, next) {
+    try {
+      const idEmpresa = requireStaffCompany(req);
+      const idPostulacion = Number(req.params.idPostulacion);
+
+      const [rows] = await db.query(
+        `SELECT
+           p.id_postulacion,
+           p.etapa_actual,
+           u.nombre AS candidato_nombre,
+           u.correo AS candidato_correo,
+           c.cedula AS candidato_cedula,
+           c.telefono AS candidato_telefono,
+           c.titular,
+           c.resumen,
+           c.habilidades_json,
+           c.url_cv_pdf,
+           v.id_vacante,
+           v.id_empresa,
+           v.titulo AS vacante_titulo
+         FROM postulaciones p
+         INNER JOIN candidatos c ON p.id_candidato = c.id_candidato
+         INNER JOIN usuarios u ON c.id_usuario = u.id_usuario
+         INNER JOIN vacantes v ON p.id_vacante = v.id_vacante
+         WHERE p.id_postulacion = ? AND v.id_empresa = ?
+         LIMIT 1`,
+        [idPostulacion, idEmpresa]
+      );
+
+      if (!rows || rows.length === 0) {
+        throw new AppError(
+          'Postulación no encontrada o no pertenece a tu empresa.',
+          404,
+          'APPLICATION_NOT_FOUND'
+        );
+      }
+
+      const result = await agents.runBlindCvAgent({
+        postulacion: rows[0],
+        usuarioId: req.user.id,
+      });
+
+      // Registrar en auditoria_legal sin guardar contenido ni datos personales del CV
+      try {
+        await legalAuditModel.record({
+          usuarioId: req.user.id,
+          accion: 'ANONIMIZACION_CV_CIEGO',
+          ipOrigen: req.ip || null,
+          detalles: {
+            finalidad: 'seleccion_sin_sesgo',
+            id_postulacion: idPostulacion,
+            agente: 'blindCvAgent',
+          },
+        });
+      } catch (_) {
+        // No bloquear la entrega si falla auditoría secundaria
+      }
+
+      const formato = String(req.query.formato || req.body?.formato || '').toLowerCase();
+      if (formato === 'pdf') {
+        res.setHeader('Content-Type', 'application/pdf');
+        res.setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`);
+        res.setHeader('X-NexaFlow-Agent', 'blindCvAgent');
+        return res.status(200).send(result.pdfBuffer);
+      }
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          alias: result.alias,
+          idPostulacion: result.idPostulacion,
+          aviso: result.aviso,
+          cvCiego: result.cvCiego,
+          textoPlano: result.textoPlano,
+          fileName: result.fileName,
+          pdfBase64: result.pdfBuffer.toString('base64'),
+          modelo: result.modelo,
+          proveedor: result.proveedor,
+          bitacoraId: result.bitacoraId,
+        },
+      });
     } catch (error) {
       return next(error);
     }

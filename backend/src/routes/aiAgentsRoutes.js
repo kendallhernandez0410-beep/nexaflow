@@ -266,6 +266,18 @@ router.post(
   aiAgentsController.generateDocument
 );
 
+// Agente 14: CV Ciego (anonimización en 2 capas para evaluación por mérito) — Reclutador / Admin
+router.post(
+  '/cv-ciego/:idPostulacion',
+  roleMiddleware('reclutador', 'admin'),
+  validateMiddleware([
+    param('idPostulacion')
+      .isInt({ min: 1 })
+      .withMessage('idPostulacion debe ser un entero positivo.'),
+  ]),
+  aiAgentsController.generateBlindCv
+);
+
 // Bitácora de uso de Agentes de IA
 router.get('/audit-logs', roleMiddleware('reclutador', 'admin'), aiAgentsController.getAiAuditLogs);
 
