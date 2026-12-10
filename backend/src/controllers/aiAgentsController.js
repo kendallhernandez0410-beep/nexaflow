@@ -578,6 +578,21 @@ const aiAgentsController = {
     }
   },
 
+  // Agente 15: Generador seguro de gráficas desde lenguaje natural (catálogo cerrado de métricas)
+  async generateChart(req, res, next) {
+    try {
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const data = await agents.runChartAgent({
+        pregunta: req.body.pregunta,
+        idEmpresa,
+        usuarioId: req.user.id,
+      });
+      return res.status(200).json({ ok: true, data });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   // Consulta de bitácora de uso de agentes IA (aislado por empresa para reclutador; global para admin)
   async getAiAuditLogs(req, res, next) {
     try {

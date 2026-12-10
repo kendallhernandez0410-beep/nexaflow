@@ -278,6 +278,21 @@ router.post(
   aiAgentsController.generateBlindCv
 );
 
+// Agente 15: Generador seguro de gráficas analíticas desde lenguaje natural — Reclutador / Admin
+router.post(
+  '/graficos',
+  roleMiddleware('reclutador', 'admin'),
+  validateMiddleware([
+    body('pregunta')
+      .trim()
+      .notEmpty()
+      .withMessage('pregunta es obligatoria.')
+      .isLength({ max: 300 })
+      .withMessage('La pregunta no puede superar los 300 caracteres.'),
+  ]),
+  aiAgentsController.generateChart
+);
+
 // Bitácora de uso de Agentes de IA
 router.get('/audit-logs', roleMiddleware('reclutador', 'admin'), aiAgentsController.getAiAuditLogs);
 
