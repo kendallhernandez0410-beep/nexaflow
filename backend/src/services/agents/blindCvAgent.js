@@ -152,9 +152,9 @@ const buildBlindCvPdfBuffer = ({ alias, vacanteTitulo, cvCiego }) =>
       size: 'LETTER',
       margins: { top: 52, bottom: 56, left: 52, right: 52 },
       info: {
-        Title: `${alias} — CV Ciego`,
+        Title: `${alias} - CV Ciego`,
         Author: 'NexaFlow Costa Rica',
-        Subject: BLIND_CV_NOTICE,
+        Subject: 'CV Ciego anonimizado para evaluacion por merito',
       },
     });
 
