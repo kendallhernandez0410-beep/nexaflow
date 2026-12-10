@@ -37,7 +37,12 @@ const parseBlobErrorMessage = async (error: unknown): Promise<string> => {
     try {
       const text = await data.text();
       const parsed = JSON.parse(text);
-      return parsed.mensaje || parsed.error || 'No se pudo generar el documento PDF.';
+      return (
+        parsed?.error?.message ||
+        parsed?.mensaje ||
+        parsed?.error ||
+        'No se pudo generar el documento PDF.'
+      );
     } catch {
       return 'No se pudo generar el documento PDF.';
     }
