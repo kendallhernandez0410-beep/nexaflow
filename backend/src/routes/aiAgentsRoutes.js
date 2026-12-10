@@ -1,5 +1,6 @@
 const express = require('express');
-const { body, param } = require('express-validator');
+const { body, param, validationResult } = require('express-validator');
+const { AppError } = require('../middlewares/errorHandler');
 const aiAgentsController = require('../controllers/aiAgentsController');
 const ragController = require('../controllers/ragController');
 const authMiddleware = require('../middlewares/authMiddleware');
@@ -206,6 +207,63 @@ router.get(
   '/reporte-ia-publicaciones',
   roleMiddleware('admin', 'reclutador'),
   aiAgentsController.getAiActivityReport
+);
+
+// Agente 13: Generador de Documentos PDF RR.HH. (oferta, rechazo, bienvenida) — Reclutador / Admin
+const validateDocumentRequest = async (req, res, next) => {
+  const rules = [
+    body('idPostulacion')
+      .isInt({ min: 1 })
+      .withMessage('idPostulacion debe ser un entero positivo.'),
+    body('tipo')
+      .trim()
+      .isIn(['oferta', 'rechazo', 'bienvenida'])
+      .withMessage('tipo debe ser oferta, rechazo o bienvenida.'),
+    body('condiciones')
+      .optional()
+      .isObject()
+      .withMessage('condiciones debe ser un objeto.'),
+    body('condiciones.salario')
+      .optional({ values: 'falsy' })
+      .isLength({ max: 120 })
+      .withMessage('salario no puede superar 120 caracteres.'),
+    body('condiciones.fechaInicio')
+      .optional({ values: 'falsy' })
+      .isLength({ max: 80 })
+      .withMessage('fechaInicio no puede superar 80 caracteres.'),
+    body('condiciones.jornada')
+      .optional({ values: 'falsy' })
+      .isLength({ max: 120 })
+      .withMessage('jornada no puede superar 120 caracteres.'),
+    body('condiciones.modalidad')
+      .optional({ values: 'falsy' })
+      .isLength({ max: 80 })
+      .withMessage('modalidad no puede superar 80 caracteres.'),
+  ];
+
+  for (const rule of rules) {
+    await rule.run(req);
+  }
+
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    const formatted = errors.array().map((err) => ({
+      campo: err.path || err.param,
+      mensaje: err.msg,
+      ubicacion: err.location,
+    }));
+    return next(
+      new AppError('Error de validación en los datos del documento.', 400, 'VALIDATION_ERROR', formatted)
+    );
+  }
+  return next();
+};
+
+router.post(
+  '/generar-documento',
+  roleMiddleware('reclutador', 'admin'),
+  validateDocumentRequest,
+  aiAgentsController.generateDocument
 );
 
 // Bitácora de uso de Agentes de IA

@@ -431,6 +431,65 @@ const aiAgentsController = {
     }
   },
 
+  // Agente 13: Generador de Documentos RR.HH. en PDF (oferta, rechazo, bienvenida)
+  async generateDocument(req, res, next) {
+    try {
+      const idEmpresa = requireStaffCompany(req);
+      const idPostulacion = Number(req.body.idPostulacion);
+      const tipo = String(req.body.tipo || '').trim().toLowerCase();
+      const condiciones =
+        req.body.condiciones && typeof req.body.condiciones === 'object'
+          ? req.body.condiciones
+          : {};
+
+      const [rows] = await db.query(
+        `SELECT
+           p.id_postulacion,
+           p.etapa_actual,
+           u.nombre AS candidato_nombre,
+           u.correo AS candidato_correo,
+           v.id_vacante,
+           v.id_empresa,
+           v.titulo AS vacante_titulo,
+           v.modalidad AS vacante_modalidad,
+           v.ubicacion AS vacante_ubicacion,
+           v.moneda AS vacante_moneda,
+           e.nombre AS empresa_nombre,
+           e.cedula_juridica AS empresa_cedula
+         FROM postulaciones p
+         INNER JOIN candidatos c ON p.id_candidato = c.id_candidato
+         INNER JOIN usuarios u ON c.id_usuario = u.id_usuario
+         INNER JOIN vacantes v ON p.id_vacante = v.id_vacante
+         INNER JOIN empresas e ON v.id_empresa = e.id_empresa
+         WHERE p.id_postulacion = ? AND v.id_empresa = ?
+         LIMIT 1`,
+        [idPostulacion, idEmpresa]
+      );
+
+      if (!rows || rows.length === 0) {
+        throw new AppError(
+          'Postulación no encontrada o no pertenece a tu empresa.',
+          404,
+          'APPLICATION_NOT_FOUND'
+        );
+      }
+
+      const result = await agents.runDocumentAgent({
+        postulacion: rows[0],
+        tipo,
+        condiciones,
+        usuarioId: req.user.id,
+      });
+
+      res.setHeader('Content-Type', 'application/pdf');
+      res.setHeader('Content-Disposition', `attachment; filename="${result.fileName}"`);
+      res.setHeader('X-NexaFlow-Agent', 'documentAgent');
+      return res.status(200).send(result.pdfBuffer);
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   // Consulta de bitácora de uso de agentes IA (aislado por empresa para reclutador; global para admin)
   async getAiAuditLogs(req, res, next) {
     try {
