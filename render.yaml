@@ -4,7 +4,7 @@ services:
     name: nexaflow
     runtime: node
     plan: free
-    buildCommand: npm --prefix frontend install && VITE_API_URL=/api npm --prefix frontend run build && npm --prefix backend install
+    buildCommand: npm --prefix frontend install --include=dev && VITE_API_URL=/api npm --prefix frontend run build && npm --prefix backend install
     startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
