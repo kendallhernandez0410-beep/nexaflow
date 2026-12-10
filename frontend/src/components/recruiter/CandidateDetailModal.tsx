@@ -9,11 +9,13 @@ import {
   Loader2,
   Briefcase,
   CheckCircle2,
+  FileText,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { CandidateProfileRow } from '../../types';
 import { useToast } from '../../context/ToastContext';
 import { downloadCandidateCvPdf } from '../../utils/pdfDownload';
+import GenerateDocumentModal from './GenerateDocumentModal';
 
 interface CandidateDetailModalProps {
   candidate: CandidateProfileRow | null;
@@ -51,6 +53,7 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
   const [summary, setSummary] = useState('');
 
   const [downloadingCv, setDownloadingCv] = useState(false);
+  const [docModalOpen, setDocModalOpen] = useState(false);
 
   useEffect(() => {
     if (!candidate) return;
@@ -230,6 +233,13 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
               >
                 <FileDown className="h-4 w-4" /> Descargar CV (PDF)
               </button>
+              <button
+                type="button"
+                onClick={() => setDocModalOpen(true)}
+                className="btn-secondary shrink-0 text-xs"
+              >
+                <FileText className="h-4 w-4" /> Generar documento
+              </button>
             </div>
           </div>
 
@@ -317,6 +327,13 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
           </button>
         </div>
       </div>
+      {docModalOpen && (
+        <GenerateDocumentModal
+          candidate={candidate}
+          initialType={candidate.etapa === 'Oferta' ? 'oferta' : 'bienvenida'}
+          onClose={() => setDocModalOpen(false)}
+        />
+      )}
     </div>
   );
 };

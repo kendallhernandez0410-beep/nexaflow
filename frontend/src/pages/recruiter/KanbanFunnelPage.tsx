@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { ArrowRight, ArrowLeft } from 'lucide-react';
+import { ArrowRight, ArrowLeft, FileText } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
+import GenerateDocumentModal from '../../components/recruiter/GenerateDocumentModal';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
-import { KanbanStage } from '../../types';
+import { CandidateProfileRow, KanbanStage } from '../../types';
 
 const COLUMNS: KanbanStage[] = ['Postulados', 'Preselección', 'Entrevista', 'Oferta'];
 
@@ -18,6 +19,7 @@ const KanbanFunnelPage: React.FC = () => {
   const { candidates, moveCandidateStage } = useAppData();
   const toast = useToast();
   const [syncingId, setSyncingId] = useState<string | null>(null);
+  const [docCandidate, setDocCandidate] = useState<CandidateProfileRow | null>(null);
 
   const handleMove = async (candidateId: string, candidateName: string, nextStage: KanbanStage) => {
     setSyncingId(candidateId);
@@ -97,6 +99,17 @@ const KanbanFunnelPage: React.FC = () => {
                         Avanzar <ArrowRight className="h-3 w-3" />
                       </button>
                     </div>
+
+                    {col === 'Oferta' && (
+                      <button
+                        type="button"
+                        onClick={() => setDocCandidate(cand)}
+                        className="mt-2.5 flex w-full items-center justify-center gap-1.5 rounded-lg border border-indigo-200 bg-nexa-soft px-2.5 py-1.5 text-[11px] font-bold text-nexa-primary transition-colors hover:bg-indigo-100"
+                      >
+                        <FileText className="h-3.5 w-3.5" />
+                        Generar documento
+                      </button>
+                    )}
                   </div>
                 ))}
 
@@ -110,6 +123,11 @@ const KanbanFunnelPage: React.FC = () => {
           );
         })}
       </div>
+      <GenerateDocumentModal
+        candidate={docCandidate}
+        initialType="oferta"
+        onClose={() => setDocCandidate(null)}
+      />
     </div>
   );
 };
