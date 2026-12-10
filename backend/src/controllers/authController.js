@@ -8,7 +8,7 @@ const AUTH_COOKIE_NAME = 'nexaflow_token';
 const getAuthCookieOptions = () => ({
   httpOnly: true,
   secure: env.nodeEnv === 'production',
-  sameSite: 'lax',
+  sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
   maxAge: 8 * 60 * 60 * 1000,
   path: '/',
 });
@@ -24,7 +24,7 @@ const clearAuthCookie = (res) => {
     res.clearCookie(AUTH_COOKIE_NAME, {
       httpOnly: true,
       secure: env.nodeEnv === 'production',
-      sameSite: 'lax',
+      sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
       path: '/',
     });
   }
