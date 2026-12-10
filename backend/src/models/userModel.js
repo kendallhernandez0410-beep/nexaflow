@@ -113,12 +113,14 @@ const userModel = {
     const userId = insertResult.insertId;
 
     if (rol === 'candidato') {
+      const cleanCedula = typeof cedula === 'string' && cedula.trim() ? cedula.trim() : null;
+      const cleanTelefono = typeof telefono === 'string' && telefono.trim() ? telefono.trim() : null;
       await executor.query(
         `
         INSERT INTO candidatos (id_usuario, cedula, telefono, habilidades_json)
         VALUES (?, ?, ?, ?)
         `,
-        [userId, cedula || null, telefono || null, JSON.stringify([])]
+        [userId, cleanCedula, cleanTelefono, JSON.stringify([])]
       );
     }
 

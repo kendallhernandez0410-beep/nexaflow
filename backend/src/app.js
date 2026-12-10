@@ -28,9 +28,26 @@ app.use(
     hsts: env.nodeEnv === 'production' ? { maxAge: 31536000, includeSubDomains: true } : false,
   })
 );
+const allowedCorsOrigins = new Set(
+  [
+    ...String(env.corsOrigin || '')
+      .split(',')
+      .map((o) => o.trim().replace(/\/$/, ''))
+      .filter(Boolean),
+    process.env.RENDER_EXTERNAL_URL
+      ? String(process.env.RENDER_EXTERNAL_URL).trim().replace(/\/$/, '')
+      : null,
+  ].filter(Boolean)
+);
+
 app.use(
   cors({
-    origin: env.corsOrigin,
+    origin: (origin, callback) => {
+      if (!origin || allowedCorsOrigins.has(origin.replace(/\/$/, ''))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
     credentials: true,
   })
 );

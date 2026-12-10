@@ -25,7 +25,10 @@ if (isProd && (!process.env.JWT_SECRET || process.env.JWT_SECRET.length < 32)) {
 const env = {
   nodeEnv,
   port: toInt(process.env.PORT, 4000),
-  corsOrigin: process.env.CORS_ORIGIN || (isProd ? 'https://nexaflow.cr' : 'http://localhost:5173'),
+  corsOrigin:
+    process.env.CORS_ORIGIN ||
+    process.env.RENDER_EXTERNAL_URL ||
+    (isProd ? 'https://nexaflow.cr' : 'http://localhost:5173'),
 
   db: {
     host: process.env.DB_HOST || 'localhost',
