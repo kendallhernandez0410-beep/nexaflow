@@ -9,6 +9,10 @@ const getAllowedOrigins = () => {
     .map((o) => o.trim().replace(/\/$/, ''))
     .filter(Boolean);
 
+  if (process.env.RENDER_EXTERNAL_URL) {
+    configured.push(String(process.env.RENDER_EXTERNAL_URL).trim().replace(/\/$/, ''));
+  }
+
   if (env.nodeEnv !== 'production') {
     configured.push('http://localhost:5173', 'http://localhost:5174', 'http://localhost:4000');
   }

@@ -1,12 +1,11 @@
 services:
-  # 1. Backend API (Node.js + Express + MySQL en la nube Aiven)
+  # Servicio Unificado NexaFlow Costa Rica (Frontend SPA + Backend API en una sola URL)
   - type: web
-    name: nexaflow-backend
+    name: nexaflow
     runtime: node
     plan: free
-    rootDir: backend
-    buildCommand: npm install
-    startCommand: npm start
+    buildCommand: npm --prefix frontend install && VITE_API_URL=/api npm --prefix frontend run build && npm --prefix backend install
+    startCommand: npm --prefix backend start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV
@@ -29,10 +28,6 @@ services:
         generateValue: true
       - key: JWT_EXPIRES_IN
         value: 8h
-      - key: CORS_ORIGIN
-        sync: false
-      - key: FRONTEND_URL
-        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: OPENROUTER_API_KEY
@@ -46,19 +41,4 @@ services:
       - key: N8N_WEBHOOK_BASE_URL
         sync: false
       - key: N8N_WEBHOOK_SECRET
-        sync: false
-
-  # 2. Frontend SPA (React + TypeScript + Vite)
-  - type: web
-    name: nexaflow-frontend
-    runtime: static
-    rootDir: frontend
-    buildCommand: npm install && npm run build
-    staticPublishPath: dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_URL
         sync: false

@@ -1,3 +1,4 @@
+const fs = require('fs');
 const path = require('path');
 const express = require('express');
 const cors = require('cors');
@@ -20,6 +21,7 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 app.use(
   helmet({
+    contentSecurityPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' },
     frameguard: { action: 'deny' },
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
@@ -66,20 +68,33 @@ if (env.nodeEnv !== 'test') {
 app.get('/api/docs.json', (req, res) => res.status(200).json(swaggerSpec));
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'NexaFlow API Docs' }));
 
-// Ruta raíz informativa
-app.get('/', (req, res) => {
-  res.status(200).json({
-    ok: true,
-    servicio: 'NexaFlow Backend API',
-    version: '1.0.0',
-    health: '/api/v1/health',
-    docs: '/api/docs',
-  });
-});
-
 // Rutas principales versionadas (y alias /api para compatibilidad con el frontend)
 app.use('/api/v1', apiRoutes);
 app.use('/api', apiRoutes);
+
+// En despliegue unificado (una sola URL en Render), servir el SPA compilado de frontend/dist
+const frontendDistPath = path.resolve(__dirname, '../../frontend/dist');
+const frontendIndexPath = path.join(frontendDistPath, 'index.html');
+const hasUnifiedFrontend = env.nodeEnv !== 'test' && fs.existsSync(frontendIndexPath);
+
+if (hasUnifiedFrontend) {
+  app.use(express.static(frontendDistPath));
+  app.get('*', (req, res, next) => {
+    if (req.path.startsWith('/api')) return next();
+    return res.sendFile(frontendIndexPath);
+  });
+} else {
+  // Ruta raíz informativa cuando el backend corre desacoplado
+  app.get('/', (req, res) => {
+    res.status(200).json({
+      ok: true,
+      servicio: 'NexaFlow Backend API',
+      version: '1.0.0',
+      health: '/api/v1/health',
+      docs: '/api/docs',
+    });
+  });
+}
 
 // Manejo centralizado de 404 y errores
 app.use(notFoundHandler);
