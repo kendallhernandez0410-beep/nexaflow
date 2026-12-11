@@ -1,19 +1,17 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { UserCheck, Building2, Lock, Mail, ShieldCheck, ArrowRight, ArrowLeft, KeyRound, X } from 'lucide-react';
+import { Lock, Mail, ShieldCheck, ArrowRight, ArrowLeft, KeyRound, X } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import BrandLogo from '../../components/BrandLogo';
 import ThemeToggle from '../../components/ThemeToggle';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { PortalType } from '../../types';
 
 const LoginPage: React.FC = () => {
   const { login, isLoading } = useAuth();
   const toast = useToast();
 
-  const [portal, setPortal] = useState<PortalType>('candidato');
   const [correo, setCorreo] = useState('');
   const [password, setPassword] = useState('');
   const [aceptoLegal, setAceptoLegal] = useState(false);
@@ -83,7 +81,7 @@ const LoginPage: React.FC = () => {
     }
 
     try {
-      await login(correo, password, portal);
+      await login(correo, password);
     } catch {
       // El toast de error ya se mostró en AuthContext
     }
@@ -124,46 +122,17 @@ const LoginPage: React.FC = () => {
         </p>
       </div>
 
-      {/* Formulario de ingreso dual */}
+      {/* Formulario de ingreso unificado */}
       <div className="flex flex-1 items-center justify-center p-5 sm:p-10">
         <div className="w-full max-w-md space-y-6 rounded-2xl border border-indigo-100 bg-white p-6 shadow-xl shadow-indigo-950/5 sm:p-8">
           <div className="flex items-start justify-between gap-3">
             <div>
               <h2 className="text-2xl font-extrabold text-nexa-slate">Iniciar sesión</h2>
               <p className="mt-1 text-sm text-slate-500">
-                Selecciona tu perfil para acceder a NexaFlow.
+                Ingresa con tu correo y contraseña; detectaremos tu rol automáticamente.
               </p>
             </div>
             <ThemeToggle compact />
-          </div>
-
-          {/* Selector visual dual */}
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setPortal('candidato')}
-              className={`flex flex-col items-center gap-1.5 rounded-xl border-2 p-3.5 text-center transition-all ${
-                portal === 'candidato'
-                  ? 'border-nexa-primary bg-nexa-soft text-nexa-primary shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-200'
-              }`}
-            >
-              <UserCheck className="h-5 w-5" />
-              <span className="text-xs font-bold">Soy Candidato</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setPortal('reclutador-admin')}
-              className={`flex flex-col items-center gap-1.5 rounded-xl border-2 p-3.5 text-center transition-all ${
-                portal === 'reclutador-admin'
-                  ? 'border-nexa-primary bg-nexa-soft text-nexa-primary shadow-sm'
-                  : 'border-slate-200 bg-white text-slate-600 hover:border-indigo-200'
-              }`}
-            >
-              <Building2 className="h-5 w-5" />
-              <span className="text-xs font-bold">Reclutador / Admin</span>
-            </button>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">

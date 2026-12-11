@@ -116,15 +116,17 @@ const authService = {
   },
 
   /**
-   * Login dual:
+   * Login unificado / dual:
+   * - tipoPortal omitido o 'auto' -> detecta automáticamente el rol (candidato, reclutador o admin) por correo
    * - tipoPortal = 'candidato' -> permite únicamente rol 'candidato'
    * - tipoPortal = 'reclutador-admin' -> permite roles 'reclutador' y 'admin'
    */
-  async login({ correo, password, tipoPortal }) {
-    const allowedRolesForPortal = PORTAL_ROLE_MAP[tipoPortal];
-    if (!allowedRolesForPortal) {
+  async login({ correo, password, tipoPortal = 'auto' }) {
+    const isAutoPortal = !tipoPortal || tipoPortal === 'auto';
+    const allowedRolesForPortal = isAutoPortal ? null : PORTAL_ROLE_MAP[tipoPortal];
+    if (!isAutoPortal && !allowedRolesForPortal) {
       throw new AppError(
-        "Tipo de portal inválido. Use 'candidato' o 'reclutador-admin'.",
+        "Tipo de portal inválido. Use 'auto', 'candidato' o 'reclutador-admin'.",
         400,
         'INVALID_PORTAL_TYPE'
       );
@@ -144,7 +146,7 @@ const authService = {
       );
     }
 
-    if (!allowedRolesForPortal.includes(user.rol)) {
+    if (allowedRolesForPortal && !allowedRolesForPortal.includes(user.rol)) {
       throw new AppError(
         `El rol '${user.rol}' no tiene acceso al portal '${tipoPortal}'.`,
         403,
@@ -157,13 +159,19 @@ const authService = {
       throw new AppError('Credenciales inválidas.', 401, 'INVALID_CREDENTIALS');
     }
 
-    const token = signAccessToken(user, tipoPortal);
+    const resolvedPortal = isAutoPortal
+      ? user.rol === 'candidato'
+        ? 'candidato'
+        : 'reclutador-admin'
+      : tipoPortal;
+
+    const token = signAccessToken(user, resolvedPortal);
 
     return {
       token,
       expiresIn: env.auth.jwtExpiresIn,
       rol: user.rol,
-      tipoPortal,
+      tipoPortal: resolvedPortal,
       usuario: {
         id: user.id,
         nombre_completo: user.nombre_completo,

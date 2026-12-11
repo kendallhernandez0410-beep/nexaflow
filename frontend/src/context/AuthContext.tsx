@@ -18,7 +18,7 @@ interface AuthContextValue {
   token: string | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (correo: string, password: string, tipoPortal: PortalType) => Promise<void>;
+  login: (correo: string, password: string, tipoPortal?: PortalType) => Promise<void>;
   register: (payload: RegisterPayload) => Promise<void>;
   logout: (silent?: boolean) => void;
   updateUserProfile: (patch: Partial<AuthUser>) => void;
@@ -165,32 +165,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
   }, [token, user, logout, toast]);
 
-  const login = async (correo: string, password: string, tipoPortal: PortalType) => {
+  const login = async (correo: string, password: string, tipoPortal?: PortalType) => {
     setIsLoading(true);
     try {
-      const primaryEndpoint =
-        tipoPortal === 'candidato' ? '/auth/login/candidato' : '/auth/login/reclutador-admin';
-      const fallbackEndpoint =
-        tipoPortal === 'candidato' ? '/auth/login/reclutador-admin' : '/auth/login/candidato';
-
-      let responseData;
-      try {
-        const res = await axiosClient.post(primaryEndpoint, { correo, password });
-        responseData = res.data;
-      } catch (firstErr: unknown) {
-        const firstApiErr = firstErr as {
-          response?: { status?: number; data?: { error?: { code?: string } } };
-        };
-        if (
-          firstApiErr?.response?.status === 403 &&
-          firstApiErr?.response?.data?.error?.code === 'PORTAL_ROLE_MISMATCH'
-        ) {
-          const retryRes = await axiosClient.post(fallbackEndpoint, { correo, password });
-          responseData = retryRes.data;
-        } else {
-          throw firstErr;
-        }
-      }
+      const { data: responseData } = await axiosClient.post('/auth/login', {
+        correo,
+        password,
+        ...(tipoPortal ? { tipoPortal } : {}),
+      });
 
       const payload = responseData.data;
       const loggedUser: AuthUser = {

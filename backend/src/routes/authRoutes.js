@@ -45,7 +45,7 @@ router.post(
   authController.loginRecruiterAdmin
 );
 
-// Login dual unificado indicando tipoPortal en el body
+// Login unificado: detecta automáticamente el rol (candidato, reclutador o admin) según el correo
 router.post(
   '/login',
   authLimiter,
@@ -53,8 +53,9 @@ router.post(
     body('correo').isEmail().withMessage('Correo electrónico inválido.'),
     body('password').notEmpty().withMessage('La contraseña es requerida.'),
     body('tipoPortal')
-      .isIn(['candidato', 'reclutador-admin'])
-      .withMessage("tipoPortal debe ser 'candidato' o 'reclutador-admin'."),
+      .optional()
+      .isIn(['auto', 'candidato', 'reclutador-admin'])
+      .withMessage("tipoPortal debe ser 'auto', 'candidato' o 'reclutador-admin'."),
   ]),
   authController.loginDual
 );

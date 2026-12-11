@@ -113,14 +113,14 @@ const authController = {
       const result = await authService.login({
         correo: req.body.correo,
         password: req.body.password,
-        tipoPortal: req.body.tipoPortal,
+        tipoPortal: req.body.tipoPortal || 'auto',
       });
 
       setAuthCookie(res, result.token);
 
       return res.status(200).json({
         ok: true,
-        mensaje: `Inicio de sesión exitoso (${req.body.tipoPortal}).`,
+        mensaje: `Inicio de sesión exitoso (${result.tipoPortal}).`,
         data: result,
       });
     } catch (error) {
