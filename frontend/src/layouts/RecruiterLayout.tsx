@@ -13,6 +13,7 @@ import {
   Scale,
   Settings,
   ShieldCheck,
+  Cpu,
   Menu,
   X,
   LogOut,
@@ -35,6 +36,7 @@ const TALENT_NAV = [
 ];
 
 const ADMIN_GOVERNANCE_NAV = [
+  { to: '/panel/analitica-ia', label: 'Analítica IA', icon: Cpu },
   { to: '/panel/finanzas', label: 'Finanzas CR', icon: Landmark },
   { to: '/panel/legal', label: 'Legal Ley 8968', icon: Scale },
   { to: '/panel/ajustes', label: 'Ajustes & Roles', icon: Settings },

@@ -115,6 +115,23 @@ const reportController = {
       return next(error);
     }
   },
+
+  /**
+   * GET /api/reportes/analitica-ia (solo admin)
+   * Analítica detallada de consumo de IA (ejecuciones, tokens estimados, proveedores, tendencia 14d).
+   */
+  async getAiConsumptionAnalytics(req, res, next) {
+    try {
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const data = await reportModel.getAiConsumptionAnalytics({ idEmpresa });
+      return res.status(200).json({
+        ok: true,
+        data,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
 };
 
 module.exports = reportController;

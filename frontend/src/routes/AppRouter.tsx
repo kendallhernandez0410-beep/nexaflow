@@ -38,6 +38,7 @@ const ReportsPage = lazy(() => import('../pages/recruiter/ReportsPage'));
 const FinancePage = lazy(() => import('../pages/recruiter/FinancePage'));
 const LegalAuditPage = lazy(() => import('../pages/recruiter/LegalAuditPage'));
 const SettingsUsersPage = lazy(() => import('../pages/recruiter/SettingsUsersPage'));
+const AdminAiAnalyticsPage = lazy(() => import('../pages/admin/AdminAiAnalyticsPage'));
 
 const PageFallback: React.FC = () => (
   <div className="flex min-h-[50vh] items-center justify-center">
@@ -84,6 +85,7 @@ const AppRouter: React.FC = () => (
           <Route path="reportes" element={<ReportsPage />} />
           {/* Módulos de gobernanza exclusivos para rol 'admin' */}
           <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+            <Route path="analitica-ia" element={<AdminAiAnalyticsPage />} />
             <Route path="finanzas" element={<FinancePage />} />
             <Route path="legal" element={<LegalAuditPage />} />
             <Route path="ajustes" element={<SettingsUsersPage />} />

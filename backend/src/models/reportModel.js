@@ -574,6 +574,160 @@ const reportModel = {
 
     return this.getLatestVacanciesApplicationsReport(scopedId);
   },
+
+  /**
+   * Analítica detallada de consumo de IA para el panel de Administrador (`bitacora_agentes_ia`).
+   * - `idEmpresa = null` -> alcance global de plataforma SaaS.
+   * - `idEmpresa = <int>` -> filtrado por empresa.
+   */
+  async getAiConsumptionAnalytics({ idEmpresa = null } = {}) {
+    const scopeByCompany = Boolean(idEmpresa);
+    const aiJoin = scopeByCompany
+      ? 'INNER JOIN usuarios u ON u.id_usuario = b.id_usuario WHERE u.id_empresa = ?'
+      : 'LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario';
+    const aiDayWhere = scopeByCompany
+      ? 'INNER JOIN usuarios u ON u.id_usuario = b.id_usuario WHERE u.id_empresa = ? AND b.fecha_ejecucion >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)'
+      : 'LEFT JOIN usuarios u ON u.id_usuario = b.id_usuario WHERE b.fecha_ejecucion >= DATE_SUB(CURDATE(), INTERVAL 13 DAY)';
+    const aiParams = scopeByCompany ? [idEmpresa] : [];
+
+    const [summaryRes, byAgentRes, byProviderRes, byDayRes, byUserRes, recentRes] =
+      await Promise.all([
+        db.query(
+          `
+          SELECT
+            COUNT(*) AS total_ejecuciones,
+            SUM(CASE WHEN b.fecha_ejecucion >= DATE_SUB(NOW(), INTERVAL 24 HOUR) THEN 1 ELSE 0 END) AS ejecuciones_24h,
+            SUM(CASE WHEN b.fecha_ejecucion >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS ejecuciones_7d,
+            COUNT(DISTINCT b.nombre_agente) AS agentes_activos,
+            COUNT(DISTINCT SUBSTRING_INDEX(b.modelo_usado, ':', 1)) AS proveedores_activos,
+            COUNT(DISTINCT b.id_usuario) AS usuarios_activos,
+            COALESCE(SUM(CEIL((CHAR_LENGTH(COALESCE(b.entrada_resumen, '')) + CHAR_LENGTH(COALESCE(b.salida_resumen, ''))) / 4)), 0) AS tokens_estimados
+          FROM bitacora_agentes_ia b
+          ${aiJoin}
+          `,
+          aiParams
+        ),
+        db.query(
+          `
+          SELECT
+            b.nombre_agente,
+            COUNT(*) AS total,
+            COALESCE(SUM(CEIL((CHAR_LENGTH(COALESCE(b.entrada_resumen, '')) + CHAR_LENGTH(COALESCE(b.salida_resumen, ''))) / 4)), 0) AS tokens_estimados,
+            MAX(b.fecha_ejecucion) AS ultima_ejecucion
+          FROM bitacora_agentes_ia b
+          ${aiJoin}
+          GROUP BY b.nombre_agente
+          ORDER BY total DESC, ultima_ejecucion DESC
+          `,
+          aiParams
+        ),
+        db.query(
+          `
+          SELECT
+            SUBSTRING_INDEX(b.modelo_usado, ':', 1) AS proveedor,
+            b.modelo_usado,
+            COUNT(*) AS total
+          FROM bitacora_agentes_ia b
+          ${aiJoin}
+          GROUP BY proveedor, b.modelo_usado
+          ORDER BY total DESC
+          `,
+          aiParams
+        ),
+        db.query(
+          `
+          SELECT
+            DATE_FORMAT(b.fecha_ejecucion, '%Y-%m-%d') AS fecha,
+            COUNT(*) AS total
+          FROM bitacora_agentes_ia b
+          ${aiDayWhere}
+          GROUP BY DATE_FORMAT(b.fecha_ejecucion, '%Y-%m-%d')
+          ORDER BY fecha ASC
+          `,
+          aiParams
+        ),
+        db.query(
+          `
+          SELECT
+            COALESCE(u.nombre, 'Sistema') AS usuario,
+            COUNT(*) AS total
+          FROM bitacora_agentes_ia b
+          ${aiJoin}
+          GROUP BY COALESCE(u.nombre, 'Sistema')
+          ORDER BY total DESC
+          LIMIT 8
+          `,
+          aiParams
+        ),
+        db.query(
+          `
+          SELECT
+            b.id_log,
+            b.nombre_agente,
+            b.modelo_usado,
+            COALESCE(u.nombre, 'Sistema') AS usuario,
+            CEIL((CHAR_LENGTH(COALESCE(b.entrada_resumen, '')) + CHAR_LENGTH(COALESCE(b.salida_resumen, ''))) / 4) AS tokens_estimados,
+            b.fecha_ejecucion
+          FROM bitacora_agentes_ia b
+          ${aiJoin}
+          ORDER BY b.fecha_ejecucion DESC
+          LIMIT 20
+          `,
+          aiParams
+        ),
+      ]);
+
+    const s = summaryRes.rows?.[0] || {};
+    const dayMap = new Map(
+      (byDayRes.rows || []).map((r) => [String(r.fecha).slice(0, 10), Number(r.total || 0)])
+    );
+    const porDia = [];
+    const todayUtc = new Date();
+    for (let offset = 13; offset >= 0; offset -= 1) {
+      const d = new Date(
+        Date.UTC(todayUtc.getUTCFullYear(), todayUtc.getUTCMonth(), todayUtc.getUTCDate() - offset)
+      );
+      const key = d.toISOString().slice(0, 10);
+      porDia.push({ fecha: key, total: dayMap.get(key) || 0 });
+    }
+
+    return {
+      alcance: scopeByCompany ? 'empresa' : 'global',
+      resumen: {
+        totalEjecuciones: Number(s.total_ejecuciones || 0),
+        ejecuciones24h: Number(s.ejecuciones_24h || 0),
+        ejecuciones7d: Number(s.ejecuciones_7d || 0),
+        agentesActivos: Number(s.agentes_activos || 0),
+        proveedoresActivos: Number(s.proveedores_activos || 0),
+        usuariosActivos: Number(s.usuarios_activos || 0),
+        tokensEstimados: Number(s.tokens_estimados || 0),
+      },
+      porAgente: (byAgentRes.rows || []).map((r) => ({
+        nombreAgente: r.nombre_agente,
+        total: Number(r.total || 0),
+        tokensEstimados: Number(r.tokens_estimados || 0),
+        ultimaEjecucion: r.ultima_ejecucion,
+      })),
+      porProveedor: (byProviderRes.rows || []).map((r) => ({
+        proveedor: r.proveedor,
+        modeloUsado: r.modelo_usado,
+        total: Number(r.total || 0),
+      })),
+      porDia,
+      porUsuario: (byUserRes.rows || []).map((r) => ({
+        usuario: r.usuario,
+        total: Number(r.total || 0),
+      })),
+      recientes: (recentRes.rows || []).map((r) => ({
+        idLog: Number(r.id_log),
+        nombreAgente: r.nombre_agente,
+        modeloUsado: r.modelo_usado,
+        usuario: r.usuario,
+        tokensEstimados: Number(r.tokens_estimados || 0),
+        fechaEjecucion: r.fecha_ejecucion,
+      })),
+    };
+  },
 };
 
 module.exports = reportModel;

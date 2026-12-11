@@ -65,6 +65,14 @@ router.post(
   reportController.refreshVacanciesApplicationsReport
 );
 
+// GET /api/reportes/analitica-ia (solo admin: consumo detallado de agentes IA, proveedores y tokens)
+router.get(
+  '/analitica-ia',
+  authMiddleware,
+  roleMiddleware('admin'),
+  reportController.getAiConsumptionAnalytics
+);
+
 router.resetRefreshCooldowns = () => {
   refreshCooldownByUser.clear();
 };
