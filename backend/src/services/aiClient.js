@@ -8,8 +8,8 @@ const PROVIDER_CONFIGS = {
   gemini: {
     name: 'gemini',
     baseURL: 'https://generativelanguage.googleapis.com/v1beta/openai/',
-    textModel: 'gemma-4-31b-it',
-    visionModel: 'gemini-2.0-flash',
+    textModel: 'gemini-3-flash-preview',
+    visionModel: 'gemini-3-flash-preview',
     supportsVision: true,
     getApiKey: () => env.ai.geminiApiKey || '',
   },
@@ -28,7 +28,7 @@ const PROVIDER_CONFIGS = {
   groq: {
     name: 'groq',
     baseURL: 'https://api.groq.com/openai/v1',
-    textModel: 'llama-3.3-70b-versatile',
+    textModel: 'openai/gpt-oss-20b',
     visionModel: null,
     supportsVision: false,
     getApiKey: () => env.ai.groqApiKey || '',
@@ -52,7 +52,7 @@ const getProviderClient = (providerName) => {
       new OpenAI({
         apiKey,
         baseURL: cfg.baseURL,
-        timeout: 12000,
+        timeout: 25000,
         maxRetries: 0,
         ...(cfg.extraHeaders ? { defaultHeaders: cfg.extraHeaders() } : {}),
       })
