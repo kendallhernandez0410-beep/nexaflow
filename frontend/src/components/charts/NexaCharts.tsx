@@ -19,31 +19,33 @@ export const VerticalBarChart: React.FC<{
   return (
     <div className="w-full">
       <div
-        className="flex items-end justify-around gap-3 border-b border-slate-200 px-2 pt-4"
+        className="flex items-end justify-around gap-3 border-b border-slate-200 px-2 pt-4 dark:border-slate-700"
         style={{ height }}
       >
         {data.map((item, idx) => {
-          const pct = Math.max(6, Math.round((item.value / maxVal) * 100));
+          const pct = item.value === 0 ? 4 : Math.max(10, Math.round((item.value / maxVal) * 100));
           const color = item.color || DEFAULT_PALETTE[idx % DEFAULT_PALETTE.length];
           return (
             <div key={item.label} className="flex h-full flex-1 flex-col items-center justify-end">
-              <span className="mb-1 text-xs font-extrabold text-nexa-deep">
+              <span className="mb-1 text-xs font-extrabold text-nexa-slate">
                 {item.value}
                 {unit}
               </span>
               <div
-                className="w-full max-w-[54px] rounded-t-xl transition-all duration-500"
-                style={{ height: `${pct}%`, backgroundColor: color }}
+                className="w-full max-w-[48px] rounded-t-lg transition-all duration-500"
+                style={{ height: `${pct}%`, backgroundColor: color, opacity: item.value === 0 ? 0.35 : 1 }}
                 title={`${item.label}: ${item.value}${unit}`}
               />
             </div>
           );
         })}
       </div>
-      <div className="mt-2 flex justify-around gap-2 px-2">
+      <div className="mt-2.5 flex justify-around gap-2 px-2">
         {data.map((item) => (
-          <div key={item.label} className="flex-1 text-center">
-            <p className="truncate text-[11px] font-semibold text-slate-600">{item.label}</p>
+          <div key={item.label} className="min-w-0 flex-1 text-center">
+            <p className="truncate text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+              {item.label}
+            </p>
             {item.helper && <p className="text-[10px] text-slate-400">{item.helper}</p>}
           </div>
         ))}
@@ -100,7 +102,7 @@ export const DonutChart: React.FC<{
             })}
         </svg>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center text-center">
-          <span className="text-2xl font-extrabold text-nexa-deep">{total}</span>
+          <span className="text-2xl font-extrabold text-nexa-slate">{total}</span>
           <span className="text-[10px] font-bold uppercase text-slate-400">{centerLabel}</span>
         </div>
       </div>
@@ -152,13 +154,15 @@ export const HorizontalBarChart: React.FC<{
         return (
           <div key={item.label}>
             <div className="mb-1 flex items-center justify-between gap-2 text-xs">
-              <span className="truncate font-semibold text-nexa-slate">{item.label}</span>
-              <span className="shrink-0 font-extrabold text-nexa-deep">
+              <span className="truncate font-semibold text-nexa-slate" title={item.label}>
+                {item.label}
+              </span>
+              <span className="shrink-0 font-extrabold text-nexa-primary dark:text-indigo-300">
                 {item.value}
                 {unit}
               </span>
             </div>
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EEF2FF]">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-indigo-100 dark:bg-slate-800">
               <div
                 className="h-full rounded-full transition-all duration-500"
                 style={{ width: `${pct}%`, backgroundColor: color }}

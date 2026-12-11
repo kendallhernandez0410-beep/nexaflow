@@ -258,138 +258,157 @@ const RecruiterDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Reporte automático de 24h exclusivo para Administrador */}
-      {isAdmin && <AdminVacanciesApplicationsReport />}
+      {/* Vista Admin: Reporte 24h consolidado + Gobernanza (sin duplicar KPIs ni embudo) */}
+      {isAdmin ? (
+        <>
+          <AdminVacanciesApplicationsReport />
 
-      {/* KPIs principales */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiCard
-          label="Vacantes activas"
-          value={activeJobs}
-          subtitle={`${jobs.length} totales registradas`}
-          icon={<Briefcase className="h-5 w-5" />}
-        />
-        <KpiCard
-          label="Candidatos en embudo"
-          value={candidates.length}
-          subtitle="Distribuidos en 4 etapas"
-          icon={<Users className="h-5 w-5" />}
-        />
-        <KpiCard
-          label="Compatibilidad IA promedio"
-          value={`${avgMatch}%`}
-          subtitle="Evaluación automática de perfiles"
-          icon={<Sparkles className="h-5 w-5" />}
-        />
-        <KpiCard
-          label={isAdmin ? 'Ejecuciones IA auditadas' : 'Entrevistas agendadas'}
-          value={isAdmin ? (aiMonitor?.resumen?.total_ejecuciones ?? 0) : interviews.length}
-          subtitle={
-            isAdmin
-              ? `${aiMonitor?.resumen?.agentes_activos ?? 0} agentes activos`
-              : `${interviews.filter((i) => i.estado === 'Confirmada').length} confirmadas`
-          }
-          icon={isAdmin ? <Cpu className="h-5 w-5" /> : <CalendarClock className="h-5 w-5" />}
-        />
-      </div>
-
-      {/* Fila 1 de Gráficas: Embudo (Barras) + Modalidades (Dona) */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        <div className="card-nexa">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-nexa-primary" />
-              <h2 className="text-sm font-bold text-nexa-slate">
-                Gráfica del Embudo de Selección (Kanban)
-              </h2>
-            </div>
-            <Link
-              to="/panel/embudo"
-              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-            >
-              Kanban <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <VerticalBarChart data={funnelData} />
-        </div>
-
-        <div className="card-nexa">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <PieChart className="h-4 w-4 text-nexa-primary" />
-              <h2 className="text-sm font-bold text-nexa-slate">
-                Distribución de Vacantes por Modalidad
-              </h2>
-            </div>
-            <Link
-              to="/panel/vacantes"
-              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-            >
-              Vacantes <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <DonutChart data={modalityData} centerLabel="Vacantes" />
-        </div>
-      </div>
-
-      {/* Fila 2 de Gráficas: Diferenciada por rol (Admin -> Agentes IA | Reclutador -> Entrevistas) + Ajuste IA */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-        {isAdmin ? (
-          <div className="card-nexa">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Cpu className="h-4 w-4 text-nexa-primary" />
-                <h2 className="text-sm font-bold text-nexa-slate">
-                  Uso en Vivo de Agentes IA (bitacora_agentes_ia)
-                </h2>
+          {/* Gráficas de Gobernanza Admin: Uso de Agentes IA + Vacantes por Modalidad */}
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="card-nexa">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Cpu className="h-4 w-4 text-nexa-primary" />
+                  <h2 className="text-sm font-bold text-nexa-slate">
+                    Uso en Vivo de Agentes IA
+                  </h2>
+                </div>
+                <Link
+                  to="/panel/reportes"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                >
+                  Monitor IA <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </div>
-              <Link
-                to="/panel/reportes"
-                className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-              >
-                Monitor IA <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
+              <HorizontalBarChart data={aiAgentsChartData} />
             </div>
-            <HorizontalBarChart data={aiAgentsChartData} />
-          </div>
-        ) : (
-          <div className="card-nexa">
-            <div className="mb-3 flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CalendarClock className="h-4 w-4 text-nexa-primary" />
-                <h2 className="text-sm font-bold text-nexa-slate">
-                  Estado de Entrevistas Agendadas
-                </h2>
-              </div>
-              <Link
-                to="/panel/calendario"
-                className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-              >
-                Calendario <ArrowRight className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-            <DonutChart data={interviewsStatusData} centerLabel="Citas" />
-          </div>
-        )}
 
-        <div className="card-nexa">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-nexa-primary" />
-              <h2 className="text-sm font-bold text-nexa-slate">
-                Calidad de Candidatos por Ajuste IA
-              </h2>
+            <div className="card-nexa">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PieChart className="h-4 w-4 text-nexa-primary" />
+                  <h2 className="text-sm font-bold text-nexa-slate">
+                    Distribución de Vacantes por Modalidad
+                  </h2>
+                </div>
+                <Link
+                  to="/panel/vacantes"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                >
+                  Vacantes <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <DonutChart data={modalityData} centerLabel="Vacantes" />
             </div>
-            <Link
-              to="/panel/candidatos"
-              className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-            >
-              Candidatos <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
           </div>
-          <HorizontalBarChart data={matchDistribution} />
-        </div>
-      </div>
+        </>
+      ) : (
+        <>
+          {/* Vista Reclutador: KPIs operativos + Gráficas de selección */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard
+              label="Vacantes activas"
+              value={activeJobs}
+              subtitle={`${jobs.length} totales registradas`}
+              icon={<Briefcase className="h-5 w-5" />}
+            />
+            <KpiCard
+              label="Candidatos en embudo"
+              value={candidates.length}
+              subtitle="Distribuidos en 4 etapas"
+              icon={<Users className="h-5 w-5" />}
+            />
+            <KpiCard
+              label="Compatibilidad IA promedio"
+              value={`${avgMatch}%`}
+              subtitle="Evaluación automática de perfiles"
+              icon={<Sparkles className="h-5 w-5" />}
+            />
+            <KpiCard
+              label="Entrevistas agendadas"
+              value={interviews.length}
+              subtitle={`${interviews.filter((i) => i.estado === 'Confirmada').length} confirmadas`}
+              icon={<CalendarClock className="h-5 w-5" />}
+            />
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="card-nexa">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4 text-nexa-primary" />
+                  <h2 className="text-sm font-bold text-nexa-slate">
+                    Embudo de Selección (Kanban)
+                  </h2>
+                </div>
+                <Link
+                  to="/panel/embudo"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                >
+                  Kanban <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <VerticalBarChart data={funnelData} />
+            </div>
+
+            <div className="card-nexa">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <CalendarClock className="h-4 w-4 text-nexa-primary" />
+                  <h2 className="text-sm font-bold text-nexa-slate">
+                    Estado de Entrevistas Agendadas
+                  </h2>
+                </div>
+                <Link
+                  to="/panel/calendario"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                >
+                  Calendario <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <DonutChart data={interviewsStatusData} centerLabel="Citas" />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+            <div className="card-nexa">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PieChart className="h-4 w-4 text-nexa-primary" />
+                  <h2 className="text-sm font-bold text-nexa-slate">
+                    Distribución de Vacantes por Modalidad
+                  </h2>
+                </div>
+                <Link
+                  to="/panel/vacantes"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                >
+                  Vacantes <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <DonutChart data={modalityData} centerLabel="Vacantes" />
+            </div>
+
+            <div className="card-nexa">
+              <div className="mb-3 flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-nexa-primary" />
+                  <h2 className="text-sm font-bold text-nexa-slate">
+                    Calidad de Candidatos por Ajuste IA
+                  </h2>
+                </div>
+                <Link
+                  to="/panel/candidatos"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                >
+                  Candidatos <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+              <HorizontalBarChart data={matchDistribution} />
+            </div>
+          </div>
+        </>
+      )}
 
       {/* Resumen consolidado de todos los módulos del panel */}
       <div className="card-nexa">

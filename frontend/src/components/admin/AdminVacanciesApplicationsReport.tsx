@@ -265,9 +265,9 @@ const AdminVacanciesApplicationsReport: React.FC = () => {
             />
           </div>
 
-          {/* Gráficas: Barras por etapa + Barras horizontales Top 10 vacantes */}
+          {/* Fila 1: Barras por etapa + Línea de últimos 30 días */}
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="card-nexa space-y-3">
+            <div className="card-nexa flex flex-col justify-between space-y-3">
               <div className="flex items-center gap-2">
                 <BarChart3 className="h-4 w-4 text-nexa-primary" />
                 <h3 className="text-sm font-bold text-nexa-slate">
@@ -280,83 +280,93 @@ const AdminVacanciesApplicationsReport: React.FC = () => {
                   value: item.total,
                   color: STAGE_COLORS[idx % STAGE_COLORS.length],
                 }))}
-                height={185}
+                height={190}
               />
             </div>
 
-            <div className="card-nexa space-y-3">
+            <div className="card-nexa flex flex-col justify-between space-y-3">
+              <div className="flex items-center gap-2">
+                <LineChartIcon className="h-4 w-4 text-nexa-primary" />
+                <h3 className="text-sm font-bold text-nexa-slate">
+                  Tendencia de postulaciones — últimos 30 días
+                </h3>
+              </div>
+              <LineChart
+                data={report.porDia.map((d) => ({ label: d.fecha, value: d.total }))}
+                height={190}
+                ariaLabel="Gráfica de línea de postulaciones recibidas en los últimos 30 días"
+              />
+            </div>
+          </div>
+
+          {/* Fila 2: Top 10 barras horizontales + Tabla de vacantes disponibles */}
+          <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+            <div className="card-nexa space-y-3 xl:col-span-5">
               <div className="flex items-center gap-2">
                 <Briefcase className="h-4 w-4 text-nexa-primary" />
                 <h3 className="text-sm font-bold text-nexa-slate">
-                  Top 10 vacantes disponibles con más postulaciones
+                  Top 10 vacantes con más postulaciones
                 </h3>
               </div>
-              <HorizontalBarChart
-                data={report.topVacantes.map((v, idx) => ({
-                  label: v.titulo,
-                  value: v.postulaciones,
-                  color: idx < 3 ? '#4338CA' : '#818CF8',
-                }))}
-              />
+              <div className="max-h-72 overflow-y-auto pr-1">
+                <HorizontalBarChart
+                  data={report.topVacantes.map((v, idx) => ({
+                    label: v.titulo,
+                    value: v.postulaciones,
+                    color: idx < 3 ? '#4338CA' : '#818CF8',
+                  }))}
+                />
+              </div>
             </div>
-          </div>
 
-          {/* Gráfica de línea: últimos 30 días */}
-          <div className="card-nexa space-y-3">
-            <div className="flex items-center gap-2">
-              <LineChartIcon className="h-4 w-4 text-nexa-primary" />
-              <h3 className="text-sm font-bold text-nexa-slate">
-                Tendencia de postulaciones — últimos 30 días
-              </h3>
-            </div>
-            <LineChart
-              data={report.porDia.map((d) => ({ label: d.fecha, value: d.total }))}
-              ariaLabel="Gráfica de línea de postulaciones recibidas en los últimos 30 días"
-            />
-          </div>
-
-          {/* Tabla de vacantes disponibles */}
-          <div className="card-nexa space-y-3">
-            <div className="flex items-center gap-2">
-              <Table2 className="h-4 w-4 text-nexa-primary" />
-              <h3 className="text-sm font-bold text-nexa-slate">
-                Detalle de vacantes disponibles (Top 10)
-              </h3>
-            </div>
-            <div className="overflow-x-auto" tabIndex={0} aria-label="Tabla de vacantes disponibles">
-              <table className="w-full min-w-[600px] text-left text-xs">
-                <thead>
-                  <tr className="border-b border-indigo-100 text-[11px] uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                    <th className="py-2.5 pr-3">Vacante</th>
-                    <th className="px-3 py-2.5">Área / Modalidad</th>
-                    <th className="px-3 py-2.5 text-right">Postulaciones</th>
-                    <th className="px-3 py-2.5 text-right">Días publicada</th>
-                    <th className="py-2.5 pl-3 text-right">Ajuste IA prom.</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                  {report.topVacantes.map((v) => (
-                    <tr
-                      key={v.idVacante}
-                      className="hover:bg-nexa-soft/50 dark:hover:bg-slate-800/50"
-                    >
-                      <td className="py-2.5 pr-3 font-semibold text-nexa-slate">{v.titulo}</td>
-                      <td className="px-3 py-2.5 text-slate-500 dark:text-slate-400">
-                        {v.area} · {v.modalidad}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-bold text-nexa-primary">
-                        {v.postulaciones}
-                      </td>
-                      <td className="px-3 py-2.5 text-right text-slate-600 dark:text-slate-300">
-                        {v.diasPublicada} d
-                      </td>
-                      <td className="py-2.5 pl-3 text-right font-semibold text-nexa-slate">
-                        {v.ajusteIaPromedio !== null ? `${v.ajusteIaPromedio}%` : '—'}
-                      </td>
+            <div className="card-nexa space-y-3 xl:col-span-7">
+              <div className="flex items-center gap-2">
+                <Table2 className="h-4 w-4 text-nexa-primary" />
+                <h3 className="text-sm font-bold text-nexa-slate">
+                  Detalle de vacantes disponibles (Top 10)
+                </h3>
+              </div>
+              <div
+                className="max-h-72 overflow-auto"
+                tabIndex={0}
+                aria-label="Tabla de vacantes disponibles"
+              >
+                <table className="w-full min-w-[520px] text-left text-xs">
+                  <thead className="sticky top-0 bg-white dark:bg-slate-900">
+                    <tr className="border-b border-indigo-100 text-[11px] uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                      <th className="py-2 pr-3">Vacante</th>
+                      <th className="px-2 py-2">Modalidad</th>
+                      <th className="px-2 py-2 text-right">Postul.</th>
+                      <th className="px-2 py-2 text-right">Días</th>
+                      <th className="py-2 pl-2 text-right">IA prom.</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {report.topVacantes.map((v) => (
+                      <tr
+                        key={v.idVacante}
+                        className="hover:bg-nexa-soft/50 dark:hover:bg-slate-800/50"
+                      >
+                        <td className="max-w-[220px] truncate py-2 pr-3 font-semibold text-nexa-slate" title={v.titulo}>
+                          {v.titulo}
+                        </td>
+                        <td className="px-2 py-2 text-slate-500 dark:text-slate-400">
+                          {v.modalidad}
+                        </td>
+                        <td className="px-2 py-2 text-right font-bold text-nexa-primary dark:text-indigo-300">
+                          {v.postulaciones}
+                        </td>
+                        <td className="px-2 py-2 text-right text-slate-600 dark:text-slate-300">
+                          {v.diasPublicada} d
+                        </td>
+                        <td className="py-2 pl-2 text-right font-semibold text-nexa-slate">
+                          {v.ajusteIaPromedio !== null ? `${v.ajusteIaPromedio}%` : '—'}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
           </div>
         </div>
