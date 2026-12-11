@@ -210,20 +210,30 @@ const RecruiterDashboardPage: React.FC = () => {
           icon: <BarChart3 className="h-4 w-4 text-nexa-primary" />,
         },
         {
-          title: 'Finanzas CR & Hacienda',
-          metric: 'En vivo',
-          detail: 'Tipo cambio y consulta de cédulas',
-          to: '/panel/finanzas',
-          icon: <Landmark className="h-4 w-4 text-nexa-primary" />,
+          title: 'Base de Candidatos',
+          metric: `${candidates.length} perfiles`,
+          detail: 'CV Ciego IA y documentos PDF',
+          to: '/panel/candidatos',
+          icon: <Users className="h-4 w-4 text-nexa-primary" />,
         },
       ];
 
   return (
     <div className="space-y-6">
       {/* Banner principal diferenciado por rol */}
-      <div className="flex flex-col justify-between gap-3 rounded-2xl bg-nexa-deep p-6 text-white sm:flex-row sm:items-center">
+      <div
+        className={`flex flex-col justify-between gap-3 rounded-2xl p-6 text-white sm:flex-row sm:items-center ${
+          isAdmin
+            ? 'border-t-4 border-amber-400 bg-gradient-to-r from-[#16133B] to-[#262063]'
+            : 'border-t-4 border-nexa-glow bg-nexa-deep'
+        }`}
+      >
         <div>
-          <p className="text-xs font-semibold uppercase tracking-wider text-nexa-glow">
+          <p
+            className={`text-xs font-semibold uppercase tracking-wider ${
+              isAdmin ? 'text-amber-300' : 'text-nexa-glow'
+            }`}
+          >
             {isAdmin
               ? 'Panel Ejecutivo del Administrador'
               : 'Panel Operativo del Reclutador'}
@@ -233,7 +243,7 @@ const RecruiterDashboardPage: React.FC = () => {
           </h1>
           <p className="mt-1 text-sm text-indigo-200">
             {isAdmin
-              ? 'Visión consolidada en tiempo real de vacantes, embudo Kanban, 12 agentes de IA, finanzas CR y Ley N.º 8968.'
+              ? 'Visión consolidada en tiempo real de vacantes, embudo Kanban, 15 agentes de IA, finanzas CR y Ley N.º 8968.'
               : 'Control visual de tus vacantes activas, embudo de selección, entrevistas y compatibilidad IA de candidatos.'}
           </p>
         </div>

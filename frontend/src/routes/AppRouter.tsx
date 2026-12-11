@@ -82,9 +82,12 @@ const AppRouter: React.FC = () => (
           <Route path="evaluaciones" element={<RecruiterEvaluationsPage />} />
           <Route path="asistente" element={<AiCopilotPage />} />
           <Route path="reportes" element={<ReportsPage />} />
-          <Route path="finanzas" element={<FinancePage />} />
-          <Route path="legal" element={<LegalAuditPage />} />
-          <Route path="ajustes" element={<SettingsUsersPage />} />
+          {/* Módulos de gobernanza exclusivos para rol 'admin' */}
+          <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
+            <Route path="finanzas" element={<FinancePage />} />
+            <Route path="legal" element={<LegalAuditPage />} />
+            <Route path="ajustes" element={<SettingsUsersPage />} />
+          </Route>
         </Route>
       </Route>
 

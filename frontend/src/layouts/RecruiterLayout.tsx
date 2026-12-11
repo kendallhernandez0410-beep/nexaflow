@@ -12,6 +12,7 @@ import {
   Landmark,
   Scale,
   Settings,
+  ShieldCheck,
   Menu,
   X,
   LogOut,
@@ -22,7 +23,7 @@ import ThemeToggle from '../components/ThemeToggle';
 import AdminChatbotWidget from '../components/admin/AdminChatbotWidget';
 import { useAuth } from '../context/AuthContext';
 
-const RECRUITER_NAV = [
+const TALENT_NAV = [
   { to: '/panel/resumen', label: 'Resumen', icon: LayoutDashboard },
   { to: '/panel/vacantes', label: 'Vacantes', icon: Briefcase },
   { to: '/panel/candidatos', label: 'Candidatos', icon: Users },
@@ -31,6 +32,9 @@ const RECRUITER_NAV = [
   { to: '/panel/evaluaciones', label: 'Evaluaciones', icon: ClipboardList },
   { to: '/panel/asistente', label: 'Copiloto IA', icon: Sparkles },
   { to: '/panel/reportes', label: 'Reportes', icon: BarChart3 },
+];
+
+const ADMIN_GOVERNANCE_NAV = [
   { to: '/panel/finanzas', label: 'Finanzas CR', icon: Landmark },
   { to: '/panel/legal', label: 'Legal Ley 8968', icon: Scale },
   { to: '/panel/ajustes', label: 'Ajustes & Roles', icon: Settings },
@@ -39,6 +43,7 @@ const RECRUITER_NAV = [
 const RecruiterLayout: React.FC = () => {
   const { user, logout } = useAuth();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const isAdmin = user?.rol === 'admin';
 
   return (
     <div className="flex min-h-screen bg-slate-50 text-nexa-slate">
@@ -49,11 +54,11 @@ const RecruiterLayout: React.FC = () => {
         />
       )}
 
-      {/* Sidebar Índigo Profundo #1E1B4B */}
+      {/* Sidebar diferenciado por rol */}
       <aside
-        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-nexa-deep text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
-          sidebarOpen ? 'translate-x-0' : '-translate-x-full'
-        }`}
+        className={`fixed inset-y-0 left-0 z-40 flex w-64 flex-col text-white transition-transform duration-200 lg:static lg:translate-x-0 ${
+          isAdmin ? 'bg-[#16133B]' : 'bg-nexa-deep'
+        } ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}`}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
           <BrandLogo light />
@@ -68,13 +73,24 @@ const RecruiterLayout: React.FC = () => {
         </div>
 
         <div className="px-5 py-3">
-          <span className="inline-block rounded-full bg-indigo-500/25 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-indigo-200">
-            Panel {user?.rol === 'admin' ? 'Administrador' : 'Reclutador'}
-          </span>
+          {isAdmin ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/35 bg-amber-400/15 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-amber-200">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              Admin · Plataforma Global
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/25 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-indigo-200">
+              <Briefcase className="h-3.5 w-3.5" />
+              Reclutador · Talento
+            </span>
+          )}
         </div>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-4">
-          {RECRUITER_NAV.map((item) => {
+          <p className="px-3.5 pb-1 pt-1 text-[10px] font-bold uppercase tracking-wider text-indigo-300/60">
+            Operación ATS
+          </p>
+          {TALENT_NAV.map((item) => {
             const Icon = item.icon;
             return (
               <NavLink
@@ -94,6 +110,36 @@ const RecruiterLayout: React.FC = () => {
               </NavLink>
             );
           })}
+
+          {isAdmin && (
+            <div className="mt-4 border-t border-white/10 pt-3">
+              <p className="px-3.5 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-amber-300/80">
+                Gobernanza · Solo Admin
+              </p>
+              <div className="space-y-1">
+                {ADMIN_GOVERNANCE_NAV.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setSidebarOpen(false)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
+                          isActive
+                            ? 'bg-amber-500/25 text-amber-100 ring-1 ring-amber-400/40'
+                            : 'text-indigo-100/80 hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span className="truncate">{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </nav>
 
         <div className="border-t border-white/10 p-4">
@@ -125,18 +171,32 @@ const RecruiterLayout: React.FC = () => {
             </button>
             <div>
               <p className="text-xs font-semibold text-nexa-primary">
-                NexaFlow ATS — Gestión Corporativa
+                {isAdmin
+                  ? 'NexaFlow Admin — Gobernanza y Control Global'
+                  : 'NexaFlow ATS — Portal de Reclutamiento'}
               </p>
-              <p className="text-[11px] text-slate-500">Conectamos talento, impulsamos futuro.</p>
+              <p className="text-[11px] text-slate-500">
+                {isAdmin
+                  ? 'Gestión multi-empresa, cumplimiento Ley N.º 8968 y auditoría IA.'
+                  : 'Atracción de talento, embudo Kanban y evaluación de candidatos.'}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <ThemeToggle />
             <NotificationBell portal="reclutador" />
-            <span className="rounded-full bg-nexa-soft px-3 py-1 text-xs font-semibold capitalize text-nexa-primary">
-              {user?.rol}
-            </span>
+            {isAdmin ? (
+              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-3 py-1 text-xs font-bold text-amber-800">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Administrador
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1 rounded-full bg-nexa-soft px-3 py-1 text-xs font-semibold text-nexa-primary">
+                <Briefcase className="h-3.5 w-3.5" />
+                Reclutador
+              </span>
+            )}
           </div>
         </header>
 
