@@ -1,23 +1,47 @@
 import React, { useState } from 'react';
-import { Sparkles, Users, FilePenLine, ShieldAlert, BarChart3 } from 'lucide-react';
+import {
+  Sparkles,
+  Users,
+  FilePenLine,
+  FileSearch,
+  ShieldAlert,
+  BarChart3,
+  Activity,
+} from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
+import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
 import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import AiChartPanel from '../../components/recruiter/AiChartPanel';
 
-type CopilotTab = 'compare' | 'write' | 'compliance' | 'charts';
+type RecruiterTab = 'compare' | 'write' | 'cv';
+type AdminTab = 'compliance' | 'charts' | 'governance';
+type CopilotTab = RecruiterTab | AdminTab;
 
 const AiCopilotPage: React.FC = () => {
+  const { user } = useAuth();
   const { candidates, addLegalAudit } = useAppData();
   const toast = useToast();
 
-  const [tab, setTab] = useState<CopilotTab>('compare');
+  const isAdmin = user?.rol === 'admin';
+  const [tab, setTab] = useState<CopilotTab>(isAdmin ? 'compliance' : 'compare');
+
+  // Estados Reclutador
   const [selectedIds, setSelectedIds] = useState<string[]>(
     candidates.slice(0, 2).map((c) => c.id)
   );
   const [puestoDraft, setPuestoDraft] = useState('Arquitecto Cloud & DevOps');
   const [reqDraft, setReqDraft] = useState('AWS, Docker, Terraform, CI/CD, Linux');
+  const [cvVacanteTitulo, setCvVacanteTitulo] = useState('Desarrollador Full Stack Senior');
+  const [cvVacanteRequisitos, setCvVacanteRequisitos] = useState(
+    'React, TypeScript, Node.js, MySQL, pruebas unitarias y arquitectura segura.'
+  );
+  const [cvTexto, setCvTexto] = useState(
+    'Ingeniero de Software con 5 años de experiencia desarrollando aplicaciones web con React, TypeScript, Node.js, Express y MySQL. Lideró migraciones a la nube y automatización de pruebas.'
+  );
+
+  // Estados Admin
   const [textToAudit, setTextToAudit] = useState(
     'Buscamos desarrollador joven menor de 28 años, soltero, con fotografía reciente para puesto en San José.'
   );
@@ -36,6 +60,7 @@ const AiCopilotPage: React.FC = () => {
     });
   };
 
+  // --- AGENTES DE RECLUTADOR ---
   const runCompare = async () => {
     const chosen = candidates.filter((c) => selectedIds.includes(c.id));
     if (chosen.length < 2) {
@@ -48,7 +73,7 @@ const AiCopilotPage: React.FC = () => {
     try {
       const { data } = await axiosClient.post('/agents/candidate-comparator', {
         vacanteTitulo: chosen[0].vacanteTitulo,
-        vacanteRequisitos: 'React, TypeScript, Node.js, PostgreSQL',
+        vacanteRequisitos: 'React, TypeScript, Node.js, MySQL',
         candidatos: chosen.map((c) => ({
           id: c.id,
           nombre: c.nombre,
@@ -56,21 +81,20 @@ const AiCopilotPage: React.FC = () => {
           resumen: c.cvTexto,
         })),
       });
-      setOutput(JSON.stringify(data.data?.resultado, null, 2));
+      const r = data.data?.resultado;
+      const lines = (r?.comparativa || []).map(
+        (item: { nombre: string; puntajeAjuste: number; pros?: string[]; contras?: string[] }) =>
+          `• ${item.nombre} — Ajuste: ${item.puntajeAjuste}%\n  Pros: ${(item.pros || []).join(', ') || 'N/D'}\n  Contras: ${(item.contras || []).join(', ') || 'Ninguna relevante'}`
+      );
+      const rec = r?.recomendacionFinal;
+      setOutput(
+        `Comparativa de Candidatos\n\n${lines.join('\n\n')}${
+          rec ? `\n\nRecomendación final: ${rec.nombre}\n${rec.justificacion}` : ''
+        }`
+      );
       toast.success('Comparativa completada', 'Análisis de candidatos listo.');
     } catch {
-      const winner = [...chosen].sort((a, b) => b.compatibilidadIa - a.compatibilidadIa)[0];
-      setOutput(
-        `Comparativa (respaldo local — configura AI_API_KEY para IA en vivo):\n\n` +
-          chosen
-            .map(
-              (c) =>
-                `• ${c.nombre} (${c.compatibilidadIa}%): Pros: ${c.habilidades.slice(0, 3).join(', ')}. Contras: Validar disponibilidad inmediata.`
-            )
-            .join('\n') +
-          `\n\nRecomendación final: ${winner.nombre} por mayor compatibilidad técnica (${winner.compatibilidadIa}%).`
-      );
-      toast.info('Resultado en modo respaldo');
+      toast.error('Error al comparar candidatos', 'No se pudo completar el análisis con IA.');
     } finally {
       setLoading(false);
     }
@@ -85,18 +109,67 @@ const AiCopilotPage: React.FC = () => {
         requisitosBasicos: reqDraft,
         ubicacion: 'Costa Rica',
       });
-      setOutput(JSON.stringify(data.data?.resultado, null, 2));
+      const o = data.data?.oferta || data.data?.resultado || {};
+      const aud = data.data?.auditoria;
+      const sections = [
+        `Título: ${o.titulo_optimizado || o.tituloOptimizado || puestoDraft}`,
+        o.resumen_rol || o.resumenPuesto ? `\nResumen del rol:\n${o.resumen_rol || o.resumenPuesto}` : '',
+        Array.isArray(o.responsabilidades) && o.responsabilidades.length
+          ? `\nResponsabilidades:\n• ${o.responsabilidades.join('\n• ')}`
+          : '',
+        Array.isArray(o.requisitos_indispensables) && o.requisitos_indispensables.length
+          ? `\nRequisitos indispensables:\n• ${o.requisitos_indispensables.join('\n• ')}`
+          : '',
+        Array.isArray(o.beneficios_cr) && o.beneficios_cr.length
+          ? `\nBeneficios (CR):\n• ${o.beneficios_cr.join('\n• ')}`
+          : '',
+        o.rango_salarial_sugerido ? `\nRango salarial sugerido: ${o.rango_salarial_sugerido}` : '',
+        aud
+          ? `\nDictamen Ley N.º 8968: ${aud.aprobado ? 'Aprobado' : 'Requiere revisión'} (${aud.puntaje_cumplimiento ?? 0}/100)`
+          : '',
+      ].filter(Boolean);
+      setOutput(sections.join('\n'));
       toast.success('Oferta redactada', 'Descripción profesional generada con éxito.');
     } catch {
-      setOutput(
-        `Título optimizado: ${puestoDraft}\n\nResumen: Únete a NexaFlow Costa Rica para diseñar soluciones escalables y seguras.\nRequisitos indispensables: ${reqDraft}.\nModalidad inclusiva y libre de sesgos.`
-      );
-      toast.info('Borrador en modo respaldo');
+      toast.error('Error al redactar oferta', 'No se pudo generar la descripción con IA.');
     } finally {
       setLoading(false);
     }
   };
 
+  const runCvAnalyzer = async () => {
+    if (!cvTexto.trim()) {
+      toast.warning('Falta el texto del CV', 'Ingresa el perfil o CV del candidato.');
+      return;
+    }
+    setLoading(true);
+    setOutput('');
+    try {
+      const { data } = await axiosClient.post('/agents/cv-analyzer', {
+        cvTexto,
+        vacanteTitulo: cvVacanteTitulo,
+        vacanteRequisitos: cvVacanteRequisitos,
+      });
+      const r = data.data?.resultado || {};
+      setOutput(
+        [
+          `Compatibilidad estimada: ${r.porcentajeCompatibilidad ?? 0}%`,
+          `\nResumen ejecutivo:\n${r.resumenEjecutivo || 'Sin resumen.'}`,
+          `\nHabilidades técnicas: ${(r.habilidadesTecnicas || []).join(', ') || 'N/D'}`,
+          `Habilidades blandas: ${(r.habilidadesBlandas || []).join(', ') || 'N/D'}`,
+          `\nFortalezas clave:\n• ${(r.fortalezasClave || []).join('\n• ') || 'N/D'}`,
+          `\nBrechas identificadas:\n• ${(r.brechasIdentificadas || []).join('\n• ') || 'Ninguna'}`,
+        ].join('\n')
+      );
+      toast.success('CV analizado', 'Compatibilidad calculada con éxito.');
+    } catch {
+      toast.error('Error al analizar CV', 'No se pudo completar el análisis con IA.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // --- AGENTES DE ADMINISTRADOR ---
   const runCompliance = async () => {
     setLoading(true);
     setOutput('');
@@ -105,9 +178,22 @@ const AiCopilotPage: React.FC = () => {
         texto: textToAudit,
         tipoDocumento: 'oferta_laboral',
       });
-      setOutput(JSON.stringify(data.data?.resultado, null, 2));
+      const r = data.data?.resultado || {};
+      const findings = (r.hallazgos || []).map(
+        (h: { tipo: string; fragmento: string; motivo: string; sugerenciaCorreccion: string }, idx: number) =>
+          `${idx + 1}. [${h.tipo}] "${h.fragmento}"\n   Motivo: ${h.motivo}\n   Corrección: ${h.sugerenciaCorreccion}`
+      );
+      setOutput(
+        [
+          `Cumple Ley N.º 8968: ${r.cumpleLey8968 ? 'SÍ' : 'NO'}`,
+          `Libre de sesgos: ${r.libreDeSesgos ? 'SÍ' : 'NO'}`,
+          `Nivel de riesgo: ${String(r.nivelRiesgo || 'N/D').toUpperCase()}`,
+          findings.length ? `\nHallazgos detectados:\n${findings.join('\n')}` : '\nSin hallazgos de riesgo.',
+          r.textoSugeridoCorregido ? `\nTexto sugerido corregido:\n${r.textoSugeridoCorregido}` : '',
+        ].join('\n')
+      );
       addLegalAudit({
-        usuario: 'copiloto-ia@nexaflow.cr',
+        usuario: user?.correo || 'admin@nexaflow.cr',
         accion: 'AUDITORIA_COMPLIANCE_IA',
         leyReferencia: 'Ley N.º 8968 & No Discriminación',
         versionPolitica: 'v1.0-ley-8968',
@@ -115,10 +201,44 @@ const AiCopilotPage: React.FC = () => {
       });
       toast.success('Auditoría finalizada', 'Revisión de cumplimiento Ley N.º 8968 completada.');
     } catch {
+      toast.error('Error en auditoría legal', 'No se pudo ejecutar la revisión con IA.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const runGovernanceReport = async () => {
+    setLoading(true);
+    setOutput('');
+    try {
+      const { data } = await axiosClient.get('/ai/reporte-ia-publicaciones');
+      const informe = data.data?.informe_ia || {};
+      const stats = data.data?.estadisticas_crudas;
       setOutput(
-        `Auditoría Ley N.º 8968 y Sesgos (respaldo local):\n• Cumple Ley 8968: NO\n• Libre de sesgos: NO\n• Riesgo: ALTO\n• Hallazgos detectados:\n  1. Restricción de edad ("menor de 28 años") → Sesgo discriminatorio.\n  2. Estado civil ("soltero") y fotografía → Dato personal innecesario bajo Ley N.º 8968.\n• Texto sugerido: "Buscamos profesional en desarrollo de software para puesto en San José con experiencia comprobada en el stack requerido."`
+        [
+          informe.titulo_informe || 'Informe Ejecutivo de Gobernanza IA',
+          stats
+            ? `\nMétricas globales: ${stats.bitacoraIa?.total_ejecuciones ?? 0} ejecuciones IA · ${stats.vacantes?.activas ?? 0} vacantes activas (${stats.vacantes?.total ?? 0} totales)`
+            : '',
+          `\nResumen ejecutivo:\n${informe.resumen_ejecutivo || 'Sin resumen.'}`,
+          informe.agente_estrella ? `\nAgente más utilizado:\n${informe.agente_estrella}` : '',
+          informe.analisis_publicaciones
+            ? `\nAnálisis de publicaciones:\n${informe.analisis_publicaciones}`
+            : '',
+          Array.isArray(informe.hallazgos_clave) && informe.hallazgos_clave.length
+            ? `\nHallazgos clave:\n• ${informe.hallazgos_clave.join('\n• ')}`
+            : '',
+          Array.isArray(informe.recomendaciones_optimizacion) &&
+          informe.recomendaciones_optimizacion.length
+            ? `\nRecomendaciones:\n• ${informe.recomendaciones_optimizacion.join('\n• ')}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('\n')
       );
-      toast.warning('Hallazgos detectados (respaldo)');
+      toast.success('Informe de gobernanza generado', 'Análisis ejecutivo completado.');
+    } catch {
+      toast.error('Error al generar informe', 'No se pudo consultar la gobernanza de IA.');
     } finally {
       setLoading(false);
     }
@@ -127,77 +247,118 @@ const AiCopilotPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-nexa-slate">Copiloto IA de Reclutamiento</h1>
+        <h1 className="text-2xl font-extrabold text-nexa-slate">
+          {isAdmin
+            ? 'Centro de Agentes IA — Gobernanza y Analítica'
+            : 'Copiloto IA de Reclutamiento'}
+        </h1>
         <p className="text-sm text-slate-500">
-          Compara candidatos, redacta ofertas profesionales y audita el cumplimiento legal con IA.
+          {isAdmin
+            ? 'Agentes exclusivos de administración: auditoría legal Ley N.º 8968, consultas gráficas sobre datos reales y gobernanza de IA.'
+            : 'Agentes operativos de talento: compara candidatos, redacta vacantes y evalúa compatibilidad de CVs.'}
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <button
-          type="button"
-          onClick={() => {
-            setTab('compare');
-            setOutput('');
-          }}
-          className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-            tab === 'compare'
-              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
-              : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <Users className="h-4 w-4" /> Comparar Candidatos (hasta 3)
-        </button>
+      {/* Pestañas diferenciadas según el rol */}
+      {isAdmin ? (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('compliance');
+              setOutput('');
+            }}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
+              tab === 'compliance'
+                ? 'border-amber-500 bg-amber-50 text-amber-900'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <ShieldAlert className="h-4 w-4" /> Auditar Cumplimiento Ley 8968
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setTab('write');
-            setOutput('');
-          }}
-          className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-            tab === 'write'
-              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
-              : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <FilePenLine className="h-4 w-4" /> Redactar Oferta
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('charts');
+              setOutput('');
+            }}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
+              tab === 'charts'
+                ? 'border-amber-500 bg-amber-50 text-amber-900'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <BarChart3 className="h-4 w-4" /> Pregunta sobre tus datos
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setTab('compliance');
-            setOutput('');
-          }}
-          className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-            tab === 'compliance'
-              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
-              : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <ShieldAlert className="h-4 w-4" /> Auditar Cumplimiento Ley 8968
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('governance');
+              setOutput('');
+            }}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
+              tab === 'governance'
+                ? 'border-amber-500 bg-amber-50 text-amber-900'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <Activity className="h-4 w-4" /> Gobernanza y Uso de IA
+          </button>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <button
+            type="button"
+            onClick={() => {
+              setTab('compare');
+              setOutput('');
+            }}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
+              tab === 'compare'
+                ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <Users className="h-4 w-4" /> Comparar Candidatos (hasta 3)
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setTab('charts');
-            setOutput('');
-          }}
-          className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-            tab === 'charts'
-              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
-              : 'border-slate-200 bg-white text-slate-600'
-          }`}
-        >
-          <BarChart3 className="h-4 w-4" /> Pregunta sobre tus datos
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => {
+              setTab('write');
+              setOutput('');
+            }}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
+              tab === 'write'
+                ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <FilePenLine className="h-4 w-4" /> Redactar Oferta
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTab('cv');
+              setOutput('');
+            }}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
+              tab === 'cv'
+                ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
+                : 'border-slate-200 bg-white text-slate-600'
+            }`}
+          >
+            <FileSearch className="h-4 w-4" /> Analizar CV vs Vacante
+          </button>
+        </div>
+      )}
 
       <div className="card-nexa space-y-4">
-        {tab === 'compare' && (
+        {/* Vistas de Reclutador */}
+        {!isAdmin && tab === 'compare' && (
           <>
             <p className="text-xs font-semibold text-slate-600">
               Selecciona entre 2 y 3 candidatos para comparar pros, contras y recomendación:
@@ -234,7 +395,7 @@ const AiCopilotPage: React.FC = () => {
           </>
         )}
 
-        {tab === 'write' && (
+        {!isAdmin && tab === 'write' && (
           <>
             <input
               type="text"
@@ -256,13 +417,43 @@ const AiCopilotPage: React.FC = () => {
           </>
         )}
 
-        {tab === 'compliance' && (
+        {!isAdmin && tab === 'cv' && (
+          <>
+            <input
+              type="text"
+              value={cvVacanteTitulo}
+              onChange={(e) => setCvVacanteTitulo(e.target.value)}
+              placeholder="Título de la vacante"
+              className="input-field"
+            />
+            <textarea
+              rows={2}
+              value={cvVacanteRequisitos}
+              onChange={(e) => setCvVacanteRequisitos(e.target.value)}
+              placeholder="Requisitos clave de la vacante"
+              className="input-field"
+            />
+            <textarea
+              rows={4}
+              value={cvTexto}
+              onChange={(e) => setCvTexto(e.target.value)}
+              placeholder="Pega aquí el resumen o texto del CV del candidato..."
+              className="input-field"
+            />
+            <button type="button" disabled={loading} onClick={runCvAnalyzer} className="btn-primary">
+              <FileSearch className="h-4 w-4" /> Analizar Compatibilidad del CV
+            </button>
+          </>
+        )}
+
+        {/* Vistas de Administrador */}
+        {isAdmin && tab === 'compliance' && (
           <>
             <textarea
               rows={4}
               value={textToAudit}
               onChange={(e) => setTextToAudit(e.target.value)}
-              placeholder="Pega aquí la oferta laboral o texto a auditar..."
+              placeholder="Pega aquí la oferta laboral o política a auditar bajo Ley N.º 8968..."
               className="input-field"
             />
             <button
@@ -276,7 +467,24 @@ const AiCopilotPage: React.FC = () => {
           </>
         )}
 
-        {tab === 'charts' && <AiChartPanel />}
+        {isAdmin && tab === 'charts' && <AiChartPanel />}
+
+        {isAdmin && tab === 'governance' && (
+          <div className="space-y-3">
+            <p className="text-xs text-slate-600">
+              Genera un informe ejecutivo en vivo sobre el consumo de todos los agentes de IA,
+              proveedores activos y desempeño global de las vacantes publicadas.
+            </p>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={runGovernanceReport}
+              className="btn-primary"
+            >
+              <Activity className="h-4 w-4" /> Generar Informe de Gobernanza IA
+            </button>
+          </div>
+        )}
 
         {loading && <LoadingSpinner label="Analizando con inteligencia artificial..." />}
 
