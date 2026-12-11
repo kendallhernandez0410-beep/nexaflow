@@ -317,6 +317,172 @@ const reportModel = {
       },
     };
   },
+
+  /**
+   * Snapshot analítico parametrizado (sin IA) de vacantes disponibles (`estado = 'Activa'`)
+   * y postulaciones para el dashboard del Administrador.
+   * - `idEmpresa = null` -> alcance global de plataforma SaaS.
+   * - `idEmpresa = <int>` -> filtrado estrictamente a esa empresa.
+   */
+  async getVacanciesApplicationsSnapshot(idEmpresa = null) {
+    const scopedId =
+      idEmpresa !== null && idEmpresa !== undefined && Number.isInteger(Number(idEmpresa))
+        ? Number(idEmpresa)
+        : null;
+    const scopeByCompany = scopedId !== null;
+
+    const vacCompanyCond = scopeByCompany ? ' AND v.id_empresa = ?' : '';
+    const appCompanyWhere = scopeByCompany ? 'WHERE v.id_empresa = ?' : '';
+    const appCompanyAnd = scopeByCompany ? ' AND v.id_empresa = ?' : '';
+    const companyParams = scopeByCompany ? [scopedId] : [];
+
+    const [
+      vacKpisRes,
+      appKpisRes,
+      byStageRes,
+      topVacanciesRes,
+      byDayRes,
+    ] = await Promise.all([
+      db.query(
+        `
+        SELECT
+          COUNT(*) AS vacantes_disponibles,
+          SUM(CASE WHEN COALESCE(pc.cnt, 0) = 0 THEN 1 ELSE 0 END) AS vacantes_sin_postulaciones
+        FROM vacantes v
+        LEFT JOIN (
+          SELECT id_vacante, COUNT(*) AS cnt
+          FROM postulaciones
+          GROUP BY id_vacante
+        ) pc ON pc.id_vacante = v.id_vacante
+        WHERE v.estado = 'Activa'${vacCompanyCond}
+        `,
+        companyParams
+      ),
+      db.query(
+        `
+        SELECT
+          COUNT(*) AS postulaciones_totales,
+          SUM(CASE WHEN p.fecha_envio >= DATE_SUB(NOW(), INTERVAL 24 HOUR) THEN 1 ELSE 0 END) AS postulaciones_24h,
+          SUM(CASE WHEN p.fecha_envio >= DATE_SUB(NOW(), INTERVAL 7 DAY) THEN 1 ELSE 0 END) AS postulaciones_7d
+        FROM postulaciones p
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+        ${appCompanyWhere}
+        `,
+        companyParams
+      ),
+      db.query(
+        `
+        SELECT p.etapa_actual AS etapa, COUNT(*) AS total
+        FROM postulaciones p
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+        ${appCompanyWhere}
+        GROUP BY p.etapa_actual
+        `,
+        companyParams
+      ),
+      db.query(
+        `
+        SELECT
+          v.id_vacante,
+          v.titulo,
+          v.area,
+          v.modalidad,
+          v.ubicacion,
+          GREATEST(0, DATEDIFF(CURDATE(), DATE(v.fecha_publicacion))) AS dias_publicada,
+          COUNT(p.id_postulacion) AS total_postulaciones,
+          ROUND(AVG(p.puntaje_ia), 1) AS ajuste_ia_promedio
+        FROM vacantes v
+        LEFT JOIN postulaciones p ON p.id_vacante = v.id_vacante
+        WHERE v.estado = 'Activa'${vacCompanyCond}
+        GROUP BY v.id_vacante, v.titulo, v.area, v.modalidad, v.ubicacion, v.fecha_publicacion
+        ORDER BY total_postulaciones DESC, ajuste_ia_promedio DESC, v.id_vacante ASC
+        LIMIT 10
+        `,
+        companyParams
+      ),
+      db.query(
+        `
+        SELECT
+          DATE_FORMAT(p.fecha_envio, '%Y-%m-%d') AS fecha,
+          COUNT(*) AS total
+        FROM postulaciones p
+        INNER JOIN vacantes v ON v.id_vacante = p.id_vacante
+        WHERE p.fecha_envio >= DATE_SUB(CURDATE(), INTERVAL 29 DAY)${appCompanyAnd}
+        GROUP BY DATE_FORMAT(p.fecha_envio, '%Y-%m-%d')
+        ORDER BY fecha ASC
+        `,
+        companyParams
+      ),
+    ]);
+
+    const vacRow = vacKpisRes.rows?.[0] || {};
+    const appRow = appKpisRes.rows?.[0] || {};
+
+    const vacantesDisponibles = Number(vacRow.vacantes_disponibles || 0);
+    const vacantesSinPostulaciones = Number(vacRow.vacantes_sin_postulaciones || 0);
+    const postulacionesTotales = Number(appRow.postulaciones_totales || 0);
+    const postulacionesUltimas24h = Number(appRow.postulaciones_24h || 0);
+    const postulacionesUltimos7d = Number(appRow.postulaciones_7d || 0);
+    const promedioPostulacionesPorVacante =
+      vacantesDisponibles > 0
+        ? Number((postulacionesTotales / vacantesDisponibles).toFixed(2))
+        : 0;
+
+    // Garantizar todas las etapas del embudo, incluso con 0
+    const KANBAN_STAGES = ['Postulados', 'Preselección', 'Entrevista', 'Oferta'];
+    const stageMap = new Map(
+      (byStageRes.rows || []).map((r) => [String(r.etapa), Number(r.total || 0)])
+    );
+    const porEtapa = KANBAN_STAGES.map((etapa) => ({
+      etapa,
+      total: stageMap.get(etapa) || 0,
+    }));
+
+    const topVacantes = (topVacanciesRes.rows || []).map((r) => ({
+      idVacante: Number(r.id_vacante),
+      titulo: r.titulo,
+      area: r.area,
+      modalidad: r.modalidad,
+      ubicacion: r.ubicacion,
+      postulaciones: Number(r.total_postulaciones || 0),
+      diasPublicada: Number(r.dias_publicada || 0),
+      ajusteIaPromedio:
+        r.ajuste_ia_promedio !== null && r.ajuste_ia_promedio !== undefined
+          ? Number(r.ajuste_ia_promedio)
+          : null,
+    }));
+
+    // Rellenar los últimos 30 días continuos con 0 en días sin datos
+    const dayMap = new Map(
+      (byDayRes.rows || []).map((r) => [String(r.fecha).slice(0, 10), Number(r.total || 0)])
+    );
+    const porDia = [];
+    const todayUtc = new Date();
+    for (let offset = 29; offset >= 0; offset -= 1) {
+      const d = new Date(
+        Date.UTC(todayUtc.getUTCFullYear(), todayUtc.getUTCMonth(), todayUtc.getUTCDate() - offset)
+      );
+      const key = d.toISOString().slice(0, 10);
+      porDia.push({
+        fecha: key,
+        total: dayMap.get(key) || 0,
+      });
+    }
+
+    return {
+      kpis: {
+        vacantesDisponibles,
+        postulacionesTotales,
+        postulacionesUltimas24h,
+        postulacionesUltimos7d,
+        promedioPostulacionesPorVacante,
+        vacantesSinPostulaciones,
+      },
+      porEtapa,
+      topVacantes,
+      porDia,
+    };
+  },
 };
 
 module.exports = reportModel;
