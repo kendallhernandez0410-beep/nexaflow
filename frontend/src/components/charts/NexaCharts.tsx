@@ -7,7 +7,7 @@ export interface ChartDatum {
   helper?: string;
 }
 
-const DEFAULT_PALETTE = ['#1E1B4B', '#4338CA', '#818CF8', '#10B981', '#F59E0B', '#6366F1'];
+const DEFAULT_PALETTE = ['#6366F1', '#4338CA', '#818CF8', '#10B981', '#F59E0B', '#0EA5E9'];
 
 export const VerticalBarChart: React.FC<{
   data: ChartDatum[];
@@ -261,7 +261,7 @@ export const LineChart: React.FC<{
     padTop + plotH
   ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
 
-  const gridLevels = [0, 0.5, 1];
+  const gridLevels = maxVal <= 1 ? [0, 1] : [0, 0.5, 1];
   const labelStep = Math.max(1, Math.ceil(data.length / 6));
 
   return (

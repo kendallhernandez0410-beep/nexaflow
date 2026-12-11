@@ -73,22 +73,22 @@ const RecruiterDashboardPage: React.FC = () => {
     color: ['#818CF8', '#6366F1', '#4338CA', '#10B981'][idx],
   }));
 
-  // Gráfica 2: Vacantes por Modalidad (Dona)
+  // Gráfica 2: Vacantes por Modalidad (Dona con colores visibles en modo claro y oscuro)
   const modalityData = [
     { label: 'Remoto', value: jobs.filter((j) => j.modalidad === 'Remoto').length, color: '#4338CA' },
     { label: 'Híbrido', value: jobs.filter((j) => j.modalidad === 'Híbrido').length, color: '#818CF8' },
     {
       label: 'Presencial',
       value: jobs.filter((j) => j.modalidad === 'Presencial').length,
-      color: '#1E1B4B',
+      color: '#10B981',
     },
   ];
 
-  // Gráfica 3 (Admin): Top Agentes IA desde MySQL
+  // Gráfica 3 (Admin): Top Agentes IA desde MySQL (colores con contraste en modo oscuro)
   const aiAgentsChartData = (aiMonitor?.porAgente || []).slice(0, 6).map((a, idx) => ({
     label: a.nombre_agente,
     value: Number(a.total || 0),
-    color: ['#1E1B4B', '#4338CA', '#6366F1', '#818CF8', '#10B981', '#F59E0B'][idx % 6],
+    color: ['#6366F1', '#4338CA', '#818CF8', '#10B981', '#F59E0B', '#0EA5E9'][idx % 6],
   }));
 
   // Gráfica 3 (Reclutador): Estado de Entrevistas Agendadas (Dona)
@@ -221,9 +221,9 @@ const RecruiterDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Banner principal diferenciado por rol */}
+      {/* Banner principal compacto diferenciado por rol */}
       <div
-        className={`flex flex-col justify-between gap-3 rounded-2xl p-6 text-white sm:flex-row sm:items-center ${
+        className={`flex flex-col justify-between gap-3 rounded-2xl px-5 py-4 text-white sm:flex-row sm:items-center ${
           isAdmin
             ? 'border-t-4 border-amber-400 bg-gradient-to-r from-[#16133B] to-[#262063]'
             : 'border-t-4 border-nexa-glow bg-nexa-deep'
@@ -231,7 +231,7 @@ const RecruiterDashboardPage: React.FC = () => {
       >
         <div>
           <p
-            className={`text-xs font-semibold uppercase tracking-wider ${
+            className={`text-[11px] font-semibold uppercase tracking-wider ${
               isAdmin ? 'text-amber-300' : 'text-nexa-glow'
             }`}
           >
@@ -239,13 +239,13 @@ const RecruiterDashboardPage: React.FC = () => {
               ? 'Panel Ejecutivo del Administrador'
               : 'Panel Operativo del Reclutador'}
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold">
+          <h1 className="mt-0.5 text-xl font-extrabold sm:text-2xl">
             {isAdmin ? 'Resumen Global y Gobernanza NexaFlow' : 'Resumen de Reclutamiento y Talento'}
           </h1>
-          <p className="mt-1 text-sm text-indigo-200">
+          <p className="mt-0.5 text-xs text-indigo-200 sm:text-sm">
             {isAdmin
-              ? 'Visión consolidada en tiempo real de vacantes, embudo Kanban, 15 agentes de IA, finanzas CR y Ley N.º 8968.'
-              : 'Control visual de tus vacantes activas, embudo de selección, entrevistas y compatibilidad IA de candidatos.'}
+              ? 'Control consolidado de vacantes, postulaciones cada 24 h y 15 agentes de IA.'
+              : 'Control visual de tus vacantes activas, embudo de selección, entrevistas y compatibilidad IA.'}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -258,50 +258,12 @@ const RecruiterDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Vista Admin: Reporte 24h consolidado + Gobernanza (sin duplicar KPIs ni embudo) */}
+      {/* Vista Admin: 1 solo panel ejecutivo compacto con pestañas */}
       {isAdmin ? (
-        <>
-          <AdminVacanciesApplicationsReport />
-
-          {/* Gráficas de Gobernanza Admin: Uso de Agentes IA + Vacantes por Modalidad */}
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="card-nexa">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Cpu className="h-4 w-4 text-nexa-primary" />
-                  <h2 className="text-sm font-bold text-nexa-slate">
-                    Uso en Vivo de Agentes IA
-                  </h2>
-                </div>
-                <Link
-                  to="/panel/reportes"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-                >
-                  Monitor IA <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <HorizontalBarChart data={aiAgentsChartData} />
-            </div>
-
-            <div className="card-nexa">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <PieChart className="h-4 w-4 text-nexa-primary" />
-                  <h2 className="text-sm font-bold text-nexa-slate">
-                    Distribución de Vacantes por Modalidad
-                  </h2>
-                </div>
-                <Link
-                  to="/panel/vacantes"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-                >
-                  Vacantes <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <DonutChart data={modalityData} centerLabel="Vacantes" />
-            </div>
-          </div>
-        </>
+        <AdminVacanciesApplicationsReport
+          aiAgentsData={aiAgentsChartData}
+          modalityData={modalityData}
+        />
       ) : (
         <>
           {/* Vista Reclutador: KPIs operativos + Gráficas de selección */}
@@ -410,39 +372,41 @@ const RecruiterDashboardPage: React.FC = () => {
         </>
       )}
 
-      {/* Resumen consolidado de todos los módulos del panel */}
-      <div className="card-nexa">
-        <div className="mb-4 flex items-center justify-between">
-          <div>
-            <h2 className="text-base font-bold text-nexa-slate">
-              {isAdmin ? 'Resumen por Módulo — Administrador' : 'Resumen por Módulo — Reclutador'}
-            </h2>
-            <p className="text-xs text-slate-500">
-              Acceso rápido y métricas clave de cada sección de tu panel.
-            </p>
+      {/* Resumen por módulo (solo Reclutador; el Admin ya tiene acceso directo en el menú lateral) */}
+      {!isAdmin && (
+        <div className="card-nexa">
+          <div className="mb-4 flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-nexa-slate">
+                Resumen por Módulo — Reclutador
+              </h2>
+              <p className="text-xs text-slate-500">
+                Acceso rápido y métricas clave de cada sección de tu panel.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {moduleSummary.map((mod) => (
+              <Link
+                key={mod.title}
+                to={mod.to}
+                className="group flex items-start justify-between rounded-xl border border-indigo-100 bg-slate-50/70 p-4 transition-all hover:border-nexa-primary hover:bg-nexa-soft/50"
+              >
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    {mod.icon}
+                    <span className="text-xs font-bold text-nexa-slate">{mod.title}</span>
+                  </div>
+                  <p className="text-lg font-extrabold text-nexa-deep">{mod.metric}</p>
+                  <p className="text-[11px] text-slate-500">{mod.detail}</p>
+                </div>
+                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-nexa-primary" />
+              </Link>
+            ))}
           </div>
         </div>
-
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {moduleSummary.map((mod) => (
-            <Link
-              key={mod.title}
-              to={mod.to}
-              className="group flex items-start justify-between rounded-xl border border-indigo-100 bg-slate-50/70 p-4 transition-all hover:border-nexa-primary hover:bg-nexa-soft/50"
-            >
-              <div className="space-y-1">
-                <div className="flex items-center gap-2">
-                  {mod.icon}
-                  <span className="text-xs font-bold text-nexa-slate">{mod.title}</span>
-                </div>
-                <p className="text-lg font-extrabold text-nexa-deep">{mod.metric}</p>
-                <p className="text-[11px] text-slate-500">{mod.detail}</p>
-              </div>
-              <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-nexa-primary" />
-            </Link>
-          ))}
-        </div>
-      </div>
+      )}
     </div>
   );
 };
