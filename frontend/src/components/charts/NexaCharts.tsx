@@ -217,3 +217,122 @@ export const RadialGaugeChart: React.FC<{
     </div>
   );
 };
+
+export const LineChart: React.FC<{
+  data: ChartDatum[];
+  height?: number;
+  color?: string;
+  ariaLabel?: string;
+}> = ({ data, height = 210, color = '#4338CA', ariaLabel = 'Gráfica de tendencia temporal' }) => {
+  if (!data.length) {
+    return (
+      <div className="flex h-44 items-center justify-center rounded-xl border border-dashed border-slate-200 text-xs text-slate-500">
+        Sin datos para graficar.
+      </div>
+    );
+  }
+
+  const width = 640;
+  const padLeft = 36;
+  const padRight = 16;
+  const padTop = 18;
+  const padBottom = 34;
+  const plotW = width - padLeft - padRight;
+  const plotH = height - padTop - padBottom;
+  const maxVal = Math.max(1, ...data.map((d) => d.value));
+
+  const points = data.map((d, idx) => {
+    const x =
+      data.length === 1
+        ? padLeft + plotW / 2
+        : padLeft + (idx / (data.length - 1)) * plotW;
+    const y = padTop + plotH - (d.value / maxVal) * plotH;
+    return { x, y, label: d.label, value: d.value };
+  });
+
+  const linePath = points
+    .map((p, idx) => `${idx === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
+    .join(' ');
+  const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(
+    padTop + plotH
+  ).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
+
+  const gridLevels = [0, 0.5, 1];
+  const labelStep = Math.max(1, Math.ceil(data.length / 6));
+
+  return (
+    <div className="w-full overflow-x-auto">
+      <svg
+        viewBox={`0 0 ${width} ${height}`}
+        className="h-auto w-full min-w-[320px]"
+        role="img"
+        aria-label={ariaLabel}
+      >
+        <defs>
+          <linearGradient id="nexaLineAreaGrad" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor={color} stopOpacity="0.28" />
+            <stop offset="100%" stopColor={color} stopOpacity="0.02" />
+          </linearGradient>
+        </defs>
+
+        {gridLevels.map((lvl) => {
+          const y = padTop + plotH - lvl * plotH;
+          const tickVal = Math.round(maxVal * lvl);
+          return (
+            <g key={lvl}>
+              <line
+                x1={padLeft}
+                y1={y}
+                x2={width - padRight}
+                y2={y}
+                stroke="currentColor"
+                strokeOpacity="0.14"
+                strokeDasharray="3 3"
+              />
+              <text
+                x={padLeft - 8}
+                y={y + 4}
+                textAnchor="end"
+                fontSize="10"
+                fill="currentColor"
+                fillOpacity="0.65"
+              >
+                {tickVal}
+              </text>
+            </g>
+          );
+        })}
+
+        <path d={areaPath} fill="url(#nexaLineAreaGrad)" />
+        <path
+          d={linePath}
+          fill="none"
+          stroke={color}
+          strokeWidth="2.5"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+
+        {points.map((p, idx) => (
+          <g key={`${p.label}-${idx}`}>
+            <circle cx={p.x} cy={p.y} r={p.value > 0 ? 3.5 : 2} fill={color}>
+              <title>{`${p.label}: ${p.value}`}</title>
+            </circle>
+            {(idx % labelStep === 0 || idx === points.length - 1) && (
+              <text
+                x={p.x}
+                y={height - 10}
+                textAnchor="middle"
+                fontSize="10"
+                fill="currentColor"
+                fillOpacity="0.7"
+              >
+                {p.label.slice(5)}
+              </text>
+            )}
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+};
