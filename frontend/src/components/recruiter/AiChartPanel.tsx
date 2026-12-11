@@ -62,12 +62,18 @@ const AiChartPanel: React.FC = () => {
       }
     } catch (err: unknown) {
       const errObj = err as {
-        response?: { data?: { error?: { message?: string }; mensaje?: string } };
+        code?: string;
+        message?: string;
+        response?: { status?: number; data?: { error?: { message?: string }; mensaje?: string } };
       };
       const msg =
         errObj?.response?.data?.error?.message ||
         errObj?.response?.data?.mensaje ||
-        'No se pudo generar la gráfica en este momento.';
+        (errObj?.code === 'ECONNABORTED'
+          ? 'La consulta tardó demasiado en responder. Intenta nuevamente.'
+          : errObj?.response?.status
+            ? `Error HTTP ${errObj.response.status} al generar la gráfica.`
+            : 'No se pudo generar la gráfica en este momento.');
       setErrorMsg(msg);
       toast.error('Error al consultar datos', msg);
     } finally {
