@@ -483,6 +483,97 @@ const reportModel = {
       porDia,
     };
   },
+
+  async listCompanyIds() {
+    const { rows } = await db.query('SELECT id_empresa FROM empresas ORDER BY id_empresa ASC');
+    return (rows || []).map((r) => Number(r.id_empresa));
+  },
+
+  async getLatestVacanciesApplicationsReport(idEmpresa = null) {
+    const scopeKey =
+      idEmpresa !== null && idEmpresa !== undefined && Number.isInteger(Number(idEmpresa))
+        ? String(Number(idEmpresa))
+        : 'global';
+
+    const { rows } = await db.query(
+      `
+      SELECT id, id_empresa, fecha_corte, generado_en, datos
+      FROM reportes_vacantes_postulaciones
+      WHERE alcance_clave = ?
+      ORDER BY fecha_corte DESC, generado_en DESC
+      LIMIT 1
+      `,
+      [scopeKey]
+    );
+    const row = rows?.[0];
+    if (!row) return null;
+
+    let parsedDatos = row.datos;
+    if (typeof parsedDatos === 'string') {
+      try {
+        parsedDatos = JSON.parse(parsedDatos);
+      } catch (_) {
+        parsedDatos = {};
+      }
+    }
+
+    return {
+      id: Number(row.id),
+      idEmpresa: row.id_empresa !== null && row.id_empresa !== undefined ? Number(row.id_empresa) : null,
+      fechaCorte:
+        row.fecha_corte instanceof Date
+          ? row.fecha_corte.toISOString().slice(0, 10)
+          : String(row.fecha_corte).slice(0, 10),
+      generadoEn:
+        row.generado_en instanceof Date
+          ? row.generado_en.toISOString()
+          : new Date(row.generado_en).toISOString(),
+      datos: parsedDatos,
+    };
+  },
+
+  async upsertVacanciesApplicationsReport({ idEmpresa = null, fechaCorte, generadoEn, datos }) {
+    const scopedId =
+      idEmpresa !== null && idEmpresa !== undefined && Number.isInteger(Number(idEmpresa))
+        ? Number(idEmpresa)
+        : null;
+    const scopeKey = scopedId !== null ? String(scopedId) : 'global';
+    const generatedAtSql = (generadoEn instanceof Date ? generadoEn : new Date(generadoEn || Date.now()))
+      .toISOString()
+      .slice(0, 19)
+      .replace('T', ' ');
+
+    await db.query(
+      `
+      INSERT INTO reportes_vacantes_postulaciones (id_empresa, alcance_clave, fecha_corte, generado_en, datos)
+      VALUES (?, ?, ?, ?, ?)
+      ON DUPLICATE KEY UPDATE
+        generado_en = VALUES(generado_en),
+        datos = VALUES(datos)
+      `,
+      [scopedId, scopeKey, fechaCorte, generatedAtSql, JSON.stringify(datos)]
+    );
+
+    // Conservar únicamente los últimos 30 reportes por alcance y eliminar los más antiguos
+    await db.query(
+      `
+      DELETE FROM reportes_vacantes_postulaciones
+      WHERE alcance_clave = ?
+        AND id NOT IN (
+          SELECT id FROM (
+            SELECT id
+            FROM reportes_vacantes_postulaciones
+            WHERE alcance_clave = ?
+            ORDER BY fecha_corte DESC, generado_en DESC
+            LIMIT 30
+          ) AS recientes
+        )
+      `,
+      [scopeKey, scopeKey]
+    );
+
+    return this.getLatestVacanciesApplicationsReport(scopedId);
+  },
 };
 
 module.exports = reportModel;

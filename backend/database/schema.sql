@@ -12,6 +12,7 @@ USE nexaflow;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS reportes_vacantes_postulaciones;
 DROP TABLE IF EXISTS historial_entrevistas_ia;
 DROP TABLE IF EXISTS documentos_rag;
 DROP TABLE IF EXISTS tokens_recuperacion;
@@ -380,6 +381,25 @@ CREATE TABLE historial_entrevistas_ia (
   INDEX idx_historial_entrevistas_vacante (id_vacante),
   CONSTRAINT fk_historial_entrevistas_usuario
     FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 19. reportes_vacantes_postulaciones (Snapshots diarios de vacantes y postulaciones)
+-- ----------------------------------------------------------------------------
+CREATE TABLE reportes_vacantes_postulaciones (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  id_empresa INT NULL,
+  alcance_clave VARCHAR(40) NOT NULL DEFAULT 'global',
+  fecha_corte DATE NOT NULL,
+  generado_en DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  datos JSON NOT NULL,
+  UNIQUE KEY uq_reportes_vp_alcance_fecha (alcance_clave, fecha_corte),
+  UNIQUE KEY uq_reportes_vp_empresa_fecha (id_empresa, fecha_corte),
+  INDEX idx_reportes_vp_alcance_generado (alcance_clave, generado_en),
+  CONSTRAINT fk_reportes_vp_empresa
+    FOREIGN KEY (id_empresa) REFERENCES empresas(id_empresa)
     ON UPDATE CASCADE
     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
