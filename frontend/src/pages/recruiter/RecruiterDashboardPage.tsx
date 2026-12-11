@@ -42,6 +42,7 @@ const RecruiterDashboardPage: React.FC = () => {
   const { user } = useAuth();
   const { jobs, candidates, interviews, evaluations, legalAudits, internalUsers } = useAppData();
   const [aiMonitor, setAiMonitor] = useState<AiMonitorSummary | null>(null);
+  const [recruiterTab, setRecruiterTab] = useState<'funnel' | 'quality'>('funnel');
 
   const isAdmin = user?.rol === 'admin';
 
@@ -220,45 +221,8 @@ const RecruiterDashboardPage: React.FC = () => {
       ];
 
   return (
-    <div className="space-y-6">
-      {/* Banner principal compacto diferenciado por rol */}
-      <div
-        className={`flex flex-col justify-between gap-3 rounded-2xl px-5 py-4 text-white sm:flex-row sm:items-center ${
-          isAdmin
-            ? 'border-t-4 border-amber-400 bg-gradient-to-r from-[#16133B] to-[#262063]'
-            : 'border-t-4 border-nexa-glow bg-nexa-deep'
-        }`}
-      >
-        <div>
-          <p
-            className={`text-[11px] font-semibold uppercase tracking-wider ${
-              isAdmin ? 'text-amber-300' : 'text-nexa-glow'
-            }`}
-          >
-            {isAdmin
-              ? 'Panel Ejecutivo del Administrador'
-              : 'Panel Operativo del Reclutador'}
-          </p>
-          <h1 className="mt-0.5 text-xl font-extrabold sm:text-2xl">
-            {isAdmin ? 'Resumen Global y Gobernanza NexaFlow' : 'Resumen de Reclutamiento y Talento'}
-          </h1>
-          <p className="mt-0.5 text-xs text-indigo-200 sm:text-sm">
-            {isAdmin
-              ? 'Control consolidado de vacantes, postulaciones cada 24 h y 15 agentes de IA.'
-              : 'Control visual de tus vacantes activas, embudo de selección, entrevistas y compatibilidad IA.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link to="/panel/reportes" className="btn-secondary shrink-0 text-xs">
-            <BarChart3 className="h-4 w-4" /> Reportes IA
-          </Link>
-          <Link to="/panel/asistente" className="btn-primary shrink-0 text-xs">
-            <Sparkles className="h-4 w-4" /> Abrir Copiloto IA
-          </Link>
-        </div>
-      </div>
-
-      {/* Vista Admin: 1 solo panel ejecutivo compacto con pestañas */}
+    <div className="space-y-4">
+      {/* Vista Admin: entra directo al reporte ejecutivo compacto (sin banner gigante redundante) */}
       {isAdmin ? (
         <AdminVacanciesApplicationsReport
           aiAgentsData={aiAgentsChartData}
@@ -266,8 +230,8 @@ const RecruiterDashboardPage: React.FC = () => {
         />
       ) : (
         <>
-          {/* Vista Reclutador: KPIs operativos + Gráficas de selección */}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {/* Vista Reclutador: KPIs operativos + 2 pestañas compactas de gráficas */}
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
             <KpiCard
               label="Vacantes activas"
               value={activeJobs}
@@ -281,9 +245,9 @@ const RecruiterDashboardPage: React.FC = () => {
               icon={<Users className="h-5 w-5" />}
             />
             <KpiCard
-              label="Compatibilidad IA promedio"
+              label="Compatibilidad IA prom."
               value={`${avgMatch}%`}
-              subtitle="Evaluación automática de perfiles"
+              subtitle="Evaluación automática"
               icon={<Sparkles className="h-5 w-5" />}
             />
             <KpiCard
@@ -294,118 +258,109 @@ const RecruiterDashboardPage: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="card-nexa">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <BarChart3 className="h-4 w-4 text-nexa-primary" />
-                  <h2 className="text-sm font-bold text-nexa-slate">
-                    Embudo de Selección (Kanban)
-                  </h2>
-                </div>
-                <Link
-                  to="/panel/embudo"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-                >
-                  Kanban <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <VerticalBarChart data={funnelData} />
-            </div>
-
-            <div className="card-nexa">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <CalendarClock className="h-4 w-4 text-nexa-primary" />
-                  <h2 className="text-sm font-bold text-nexa-slate">
-                    Estado de Entrevistas Agendadas
-                  </h2>
-                </div>
-                <Link
-                  to="/panel/calendario"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-                >
-                  Calendario <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <DonutChart data={interviewsStatusData} centerLabel="Citas" />
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setRecruiterTab('funnel')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                recruiterTab === 'funnel'
+                  ? 'bg-nexa-primary text-white'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              <BarChart3 className="h-3.5 w-3.5" /> Embudo y Entrevistas
+            </button>
+            <button
+              type="button"
+              onClick={() => setRecruiterTab('quality')}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition-colors ${
+                recruiterTab === 'quality'
+                  ? 'bg-nexa-primary text-white'
+                  : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
+              }`}
+            >
+              <Sparkles className="h-3.5 w-3.5" /> Modalidades y Ajuste IA
+            </button>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
-            <div className="card-nexa">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <PieChart className="h-4 w-4 text-nexa-primary" />
-                  <h2 className="text-sm font-bold text-nexa-slate">
-                    Distribución de Vacantes por Modalidad
-                  </h2>
-                </div>
-                <Link
-                  to="/panel/vacantes"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-                >
-                  Vacantes <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <DonutChart data={modalityData} centerLabel="Vacantes" />
-            </div>
-
-            <div className="card-nexa">
-              <div className="mb-3 flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4 text-nexa-primary" />
-                  <h2 className="text-sm font-bold text-nexa-slate">
-                    Calidad de Candidatos por Ajuste IA
-                  </h2>
-                </div>
-                <Link
-                  to="/panel/candidatos"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
-                >
-                  Candidatos <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-              <HorizontalBarChart data={matchDistribution} />
-            </div>
-          </div>
-        </>
-      )}
-
-      {/* Resumen por módulo (solo Reclutador; el Admin ya tiene acceso directo en el menú lateral) */}
-      {!isAdmin && (
-        <div className="card-nexa">
-          <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-nexa-slate">
-                Resumen por Módulo — Reclutador
-              </h2>
-              <p className="text-xs text-slate-500">
-                Acceso rápido y métricas clave de cada sección de tu panel.
-              </p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {moduleSummary.map((mod) => (
-              <Link
-                key={mod.title}
-                to={mod.to}
-                className="group flex items-start justify-between rounded-xl border border-indigo-100 bg-slate-50/70 p-4 transition-all hover:border-nexa-primary hover:bg-nexa-soft/50"
-              >
-                <div className="space-y-1">
+          {recruiterTab === 'funnel' ? (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="card-nexa">
+                <div className="mb-3 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    {mod.icon}
-                    <span className="text-xs font-bold text-nexa-slate">{mod.title}</span>
+                    <BarChart3 className="h-4 w-4 text-nexa-primary" />
+                    <h2 className="text-sm font-bold text-nexa-slate">
+                      Embudo de Selección (Kanban)
+                    </h2>
                   </div>
-                  <p className="text-lg font-extrabold text-nexa-deep">{mod.metric}</p>
-                  <p className="text-[11px] text-slate-500">{mod.detail}</p>
+                  <Link
+                    to="/panel/embudo"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                  >
+                    Kanban <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
                 </div>
-                <ArrowRight className="h-4 w-4 text-slate-300 transition-transform group-hover:translate-x-0.5 group-hover:text-nexa-primary" />
-              </Link>
-            ))}
-          </div>
-        </div>
+                <VerticalBarChart data={funnelData} height={155} />
+              </div>
+
+              <div className="card-nexa">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <CalendarClock className="h-4 w-4 text-nexa-primary" />
+                    <h2 className="text-sm font-bold text-nexa-slate">
+                      Estado de Entrevistas Agendadas
+                    </h2>
+                  </div>
+                  <Link
+                    to="/panel/calendario"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                  >
+                    Calendario <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <DonutChart data={interviewsStatusData} centerLabel="Citas" />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <div className="card-nexa">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <PieChart className="h-4 w-4 text-nexa-primary" />
+                    <h2 className="text-sm font-bold text-nexa-slate">
+                      Distribución de Vacantes por Modalidad
+                    </h2>
+                  </div>
+                  <Link
+                    to="/panel/vacantes"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                  >
+                    Vacantes <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <DonutChart data={modalityData} centerLabel="Vacantes" />
+              </div>
+
+              <div className="card-nexa">
+                <div className="mb-3 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="h-4 w-4 text-nexa-primary" />
+                    <h2 className="text-sm font-bold text-nexa-slate">
+                      Calidad de Candidatos por Ajuste IA
+                    </h2>
+                  </div>
+                  <Link
+                    to="/panel/candidatos"
+                    className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                  >
+                    Candidatos <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
+                <HorizontalBarChart data={matchDistribution} />
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

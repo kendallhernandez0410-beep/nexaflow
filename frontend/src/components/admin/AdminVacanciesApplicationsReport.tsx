@@ -142,7 +142,7 @@ const AdminVacanciesApplicationsReport: React.FC<AdminVacanciesApplicationsRepor
   return (
     <section
       aria-labelledby="admin-vacancies-report-heading"
-      className="space-y-4 rounded-2xl border border-indigo-100 bg-white/80 p-4 shadow-xs dark:border-slate-800 dark:bg-slate-900/70 sm:p-5"
+      className="space-y-3 rounded-2xl border border-indigo-100 bg-white/80 p-3.5 shadow-xs dark:border-slate-800 dark:bg-slate-900/70 sm:p-4"
     >
       {/* Encabezado compacto + fechas + botón Actualizar */}
       <div className="flex flex-col justify-between gap-3 border-b border-indigo-100 pb-3 dark:border-slate-800 sm:flex-row sm:items-center">
@@ -354,7 +354,7 @@ const AdminVacanciesApplicationsReport: React.FC<AdminVacanciesApplicationsRepor
                     value: item.total,
                     color: STAGE_COLORS[idx % STAGE_COLORS.length],
                   }))}
-                  height={170}
+                  height={145}
                 />
               </div>
 
@@ -367,7 +367,7 @@ const AdminVacanciesApplicationsReport: React.FC<AdminVacanciesApplicationsRepor
                 </div>
                 <LineChart
                   data={report.porDia.map((d) => ({ label: d.fecha, value: d.total }))}
-                  height={170}
+                  height={145}
                   ariaLabel="Gráfica de línea de postulaciones recibidas en los últimos 30 días"
                 />
               </div>
