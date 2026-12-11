@@ -1,4 +1,5 @@
 const reportModel = require('../models/reportModel');
+const adminVacanciesReportService = require('../services/adminVacanciesReportService');
 const { requireStaffCompany } = require('../utils/tenantScope');
 
 const escapeCsvCell = (value) => {
@@ -68,6 +69,44 @@ const reportController = {
     try {
       const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
       const data = await reportModel.getAiMonitorMetrics({ idEmpresa });
+      return res.status(200).json({
+        ok: true,
+        data,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  /**
+   * GET /api/reportes/vacantes-postulaciones (solo admin)
+   * Devuelve el snapshot diario más reciente (regenerándolo si superó 24h o no existe).
+   */
+  async getVacanciesApplicationsReport(req, res, next) {
+    try {
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const data = await adminVacanciesReportService.getOrRefreshVacanciesReport(idEmpresa, {
+        forceRefresh: false,
+      });
+      return res.status(200).json({
+        ok: true,
+        data,
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  /**
+   * POST /api/reportes/vacantes-postulaciones/actualizar (solo admin, máx 1 vez cada 10 min)
+   * Fuerza la regeneración inmediata del reporte para el alcance del admin.
+   */
+  async refreshVacanciesApplicationsReport(req, res, next) {
+    try {
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const data = await adminVacanciesReportService.getOrRefreshVacanciesReport(idEmpresa, {
+        forceRefresh: true,
+      });
       return res.status(200).json({
         ok: true,
         data,

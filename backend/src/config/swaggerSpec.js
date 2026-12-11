@@ -179,7 +179,31 @@ const swaggerSpec = {
     },
     '/hacienda/tipo-cambio': { get: { tags: ['APIs Externas CR'], summary: 'Tipo de cambio de referencia Hacienda CR', responses: { 200: { description: 'Tipo de cambio' } } } },
     '/reportes/exportar-csv': { get: { tags: ['Reportes y Monitoreo'], summary: 'Exporta reporte de candidatos/embudo en CSV', responses: { 200: { description: 'Archivo CSV' } } } },
-    '/reportes/ia-monitor': { get: { tags: ['Reportes y Monitoreo'], summary: 'Monitor en vivo de los 10 agentes IA (bitacora_agentes_ia y failover)', responses: { 200: { description: 'Métricas y últimas ejecuciones de IA' } } } },
+    '/reportes/ia-monitor': { get: { tags: ['Reportes y Monitoreo'], summary: 'Monitor en vivo de los agentes IA (bitacora_agentes_ia y failover)', responses: { 200: { description: 'Métricas y últimas ejecuciones de IA' } } } },
+    '/reportes/vacantes-postulaciones': {
+      get: {
+        tags: ['Reportes y Monitoreo'],
+        summary: 'Reporte diario (24h) de vacantes disponibles y postulaciones (solo rol admin)',
+        responses: {
+          200: {
+            description:
+              'Snapshot con generadoEn, proximaActualizacion, alcance (empresa|global), kpis, porEtapa, topVacantes y porDia',
+          },
+          403: { description: 'Acceso denegado (solo rol admin)' },
+        },
+      },
+    },
+    '/reportes/vacantes-postulaciones/actualizar': {
+      post: {
+        tags: ['Reportes y Monitoreo'],
+        summary: 'Fuerza la regeneración inmediata del reporte de vacantes y postulaciones (solo admin, 1 vez cada 10 min)',
+        responses: {
+          200: { description: 'Reporte regenerado y persistido' },
+          403: { description: 'Acceso denegado (solo rol admin)' },
+          429: { description: 'Límite de actualización alcanzado (máximo 1 vez cada 10 minutos por usuario)' },
+        },
+      },
+    },
     '/external/webhooks/n8n/receive/{evento}': {
       post: {
         tags: ['Webhooks n8n'],
