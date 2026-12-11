@@ -3,8 +3,8 @@
 **Versión auditada:** Diciembre 2026 (rama `kendall`)  
 **Cifras exactas verificadas en código fuente:**
 - **15 Agentes de Inteligencia Artificial** en `backend/src/services/agents/` (con enrutador multi-proveedor `aiClient.js` y failover automático entre Google Gemini, OpenRouter y Groq).
-- **18 Tablas relacionales en 3FN** en `backend/database/schema.sql` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`).
-- **23 Suites de pruebas unitarias Jest (109 pruebas pasando)** ejecutables con `cd backend && npm test`.
+- **19 Tablas relacionales en 3FN** en `backend/database/schema.sql` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`).
+- **25 Suites de pruebas unitarias Jest (123 pruebas pasando)** ejecutables con `cd backend && npm test`.
 - **3 Workflows exportados en n8n** (`n8n-workflows/WF-01..WF-03.json`) con verificación *fail-closed*.
 
 ---
@@ -50,7 +50,7 @@ Centralizado en `backend/src/utils/tenantScope.js` (`requireStaffCompany(req, { 
 
 ---
 
-## 3. Diccionario de Datos Exacto — 18 Tablas en 3FN (`backend/database/schema.sql`)
+## 3. Diccionario de Datos Exacto — 19 Tablas en 3FN (`backend/database/schema.sql`)
 
 | # | Tabla | Propósito | Relación / Clave clave |
 |---:|---|---|---|
@@ -72,3 +72,14 @@ Centralizado en `backend/src/utils/tenantScope.js` (`requireStaffCompany(req, { 
 | 16 | `tokens_recuperacion` | Tokens SHA-256 de un solo uso para recuperación SMTP. | `PK id_token`, `FK id_usuario`, `UNIQUE(token_hash)` |
 | 17 | `documentos_rag` | Chunks (~600 chars) sincronizados desde Google Drive con `id_empresa INT NULL` (`NULL` = global, numérico = privado de empresa) e índice `FULLTEXT(contenido, nombre_documento)`. | `PK id_fragmento`, `FK id_empresa -> empresas`, `INDEX(drive_file_id, categoria)` |
 | 18 | `historial_entrevistas_ia` | Memoria persistente de turnos (`user`/`assistant`) del Simulador de Entrevistas por candidato y vacante. | `PK id_mensaje`, `FK id_usuario -> usuarios ON DELETE CASCADE` |
+| 19 | `reportes_vacantes_postulaciones` | Snapshots diarios (24 h, retención de 30 cortes por alcance) de vacantes disponibles y postulaciones para el dashboard Admin (`id_empresa NULL` = global). | `PK id`, `UNIQUE(alcance_clave, fecha_corte)`, `FK id_empresa -> empresas ON DELETE CASCADE` |
+
+---
+
+## 4. Reporte Diario Automático de Vacantes y Postulaciones (Admin — 24 h)
+- **Consultas SQL parametrizadas sin IA:** `reportModel.getVacanciesApplicationsSnapshot(idEmpresa)` calcula KPIs, distribución de las 4 etapas (incluyendo `0`), Top 10 vacantes disponibles (`estado = 'Activa'`) y serie continua de 30 días.
+- **Actualización dual cada 24 horas (`adminVacanciesReportService.js`):**
+  1. **Cron diario (`node-cron`):** corre a las `00:05` (`America/Costa_Rica`) generando el corte global y por cada empresa, con candado anti-concurrencia (`GET_LOCK` + memoria) e inserción idempotente (`ON DUPLICATE KEY UPDATE`).
+  2. **Regeneración de respaldo en lectura:** `GET /api/reportes/vacantes-postulaciones` regenera automáticamente si el último corte superó 24 h o no existe; si falla, devuelve el último reporte guardado con el aviso `datos de <fecha>`.
+- **Actualización manual controlada:** `POST /api/reportes/vacantes-postulaciones/actualizar` (solo rol `admin`) limitado a **1 vez cada 10 minutos por usuario** (`429 Too Many Requests`).
+- **Integración opcional con n8n (documentada, inactiva):** puede dispararse desde WF-03 (`daily_sync`) exponiendo un webhook protegido con `x-nexaflow-webhook-secret` que invoque `runDailyReportJob()`.

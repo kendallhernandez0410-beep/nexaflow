@@ -1,7 +1,7 @@
 # Diagrama Entidad-Relación (DER) y Diccionario de Datos — NexaFlow Costa Rica
 
 **Motor:** MySQL 8.0+ (`InnoDB`, `utf8mb4_unicode_ci`)  
-**Normalización:** Tercera Forma Normal (3FN) — **18 tablas relacionales** definidas en `backend/database/schema.sql`.
+**Normalización:** Tercera Forma Normal (3FN) — **19 tablas relacionales** definidas en `backend/database/schema.sql`.
 
 ---
 
@@ -14,6 +14,7 @@ erDiagram
   empresas ||--o{ vacantes : "publica"
   empresas ||--o{ evaluaciones : "crea"
   empresas ||--o{ documentos_rag : "indexa_privado"
+  empresas ||--o{ reportes_vacantes_postulaciones : "consolida_diario"
   usuarios ||--o| candidatos : "tiene_perfil"
   usuarios ||--o{ historial_entrevistas_ia : "conversa_ia"
   vacantes ||--o{ postulaciones : "recibe"
@@ -193,3 +194,4 @@ erDiagram
 | 16 | `tokens_recuperacion` | Tokens de un solo uso (SHA-256) para recuperación de contraseña vía SMTP. | `id_token` | `FK id_usuario -> usuarios`, `UNIQUE(token_hash)` |
 | 17 | `documentos_rag` | Fragmentos indexados (Google Drive → MySQL RAG) con aislamiento multi-tenant (`id_empresa NULL` = global, numérico = privado de empresa) e índice `FULLTEXT(contenido, nombre_documento)`. | `id_fragmento` | `FK id_empresa -> empresas`, `INDEX(drive_file_id, categoria)` |
 | 18 | `historial_entrevistas_ia` | Memoria persistente de conversaciones del Simulador de Entrevistas IA (`rol`: `user`/`assistant`). | `id_mensaje` | `FK id_usuario -> usuarios (ON DELETE CASCADE)` |
+| 19 | `reportes_vacantes_postulaciones` | Snapshots diarios (retención de últimos 30 cortes por alcance) de vacantes disponibles y postulaciones para el dashboard del Administrador (`id_empresa NULL` = global). | `id` | `UNIQUE(alcance_clave, fecha_corte)`, `FK id_empresa -> empresas (ON DELETE CASCADE)` |

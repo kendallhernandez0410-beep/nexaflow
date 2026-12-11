@@ -2,7 +2,7 @@
 
 > **"Conectamos talento, impulsamos futuro."**
 
-Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada para el mercado laboral costarricense. Combina arquitectura por capas en **Node.js + Express**, interfaz moderna en **React + TypeScript + Tailwind CSS**, base de datos normalizada en **MySQL 8.0 (18 tablas en 3FN)**, aislamiento **multi-tenant por empresa (`id_empresa` / `requireStaffCompany`)**, control de acceso basado en roles (**RBAC**), **15 agentes de Inteligencia Artificial** (incluyendo RAG Google Drive → MySQL, voz, visión documental, banners 1200×628, Copiloto Ejecutivo Admin, generador de documentos PDF RR.HH., CV Ciego anonimizado y generador seguro de gráficas analíticas), integraciones en vivo con el **Banco Central de Costa Rica (BCCR)** y el **Ministerio de Hacienda**, automatizaciones con **n8n**, correo SMTP transaccional y gobernanza de datos personales bajo la **Ley N.º 8968 de Costa Rica**.
+Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada para el mercado laboral costarricense. Combina arquitectura por capas en **Node.js + Express**, interfaz moderna en **React + TypeScript + Tailwind CSS**, base de datos normalizada en **MySQL 8.0 (19 tablas en 3FN)**, aislamiento **multi-tenant por empresa (`id_empresa` / `requireStaffCompany`)**, control de acceso basado en roles (**RBAC**), **15 agentes de Inteligencia Artificial** (incluyendo RAG Google Drive → MySQL, voz, visión documental, banners 1200×628, Copiloto Ejecutivo Admin, generador de documentos PDF RR.HH., CV Ciego anonimizado y generador seguro de gráficas analíticas), integraciones en vivo con el **Banco Central de Costa Rica (BCCR)** y el **Ministerio de Hacienda**, automatizaciones con **n8n**, correo SMTP transaccional y gobernanza de datos personales bajo la **Ley N.º 8968 de Costa Rica**.
 
 ---
 
@@ -12,11 +12,11 @@ Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada 
 |---|---|
 | **Frontend** | React 18, TypeScript, Vite, Tailwind CSS (Libro de Marca: `#1E1B4B`, `#4338CA`, `#818CF8`, `#EEF2FF`, `#0F172A`), React Router v6, Context API, Axios con interceptores JWT, Lucide Icons |
 | **Backend** | Node.js, Express (arquitectura por capas: `config`, `models`, `middlewares`, `services`, `controllers`, `routes`), `pdf-parse` + `multer` (lectura real de CVs en PDF) |
-| **Base de Datos** | MySQL 8.0+ (`mysql2/promise`, motor `InnoDB`, `utf8mb4_unicode_ci`), esquema normalizado en Tercera Forma Normal (3FN) con **18 tablas** (incluyendo `documentos_rag` con `id_empresa` + índice `FULLTEXT` e `historial_entrevistas_ia`) |
+| **Base de Datos** | MySQL 8.0+ (`mysql2/promise`, motor `InnoDB`, `utf8mb4_unicode_ci`), esquema normalizado en Tercera Forma Normal (3FN) con **19 tablas** (incluyendo `documentos_rag` con `id_empresa` + índice `FULLTEXT`, `historial_entrevistas_ia` y `reportes_vacantes_postulaciones`) |
 | **Seguridad y Multi-Tenant** | JWT en cookie `httpOnly` + revocación real (`tokens_revocados`), revalidación viva de rol/`idEmpresa`, aislamiento multi-tenant por `id_empresa` (`requireStaffCompany`) en ATS/IA/Reportes/RAG, `bcrypt` (12 rondas), recuperación SMTP SHA-256, `helmet`, `rate-limit`, `maskPii`, Ley N.º 8968 y Derechos ARCO |
 | **Inteligencia Artificial** | OpenAI SDK con failover automático entre **Google AI Studio (Gemini/Gemma)**, **OpenRouter** y **Groq Cloud**, **15 agentes especializados** (14 de dominio ATS/RAG/PDF/CV Ciego/Gráficas + `adminCopilotAgent` de alcance global exclusivo `admin`) con trazabilidad en `bitacora_agentes_ia` |
 | **Integraciones y Automatización** | API Web Service BCCR (compra/venta CRC/USD con caché resiliente en MySQL `cache_db`), API Pública Ministerio de Hacienda CR, sincronización RAG desde Google Drive, 3 workflows exportados en **n8n** (*fail-closed*) |
-| **Pruebas Unitarias** | Jest + Supertest (**23 suites, 109 pruebas unitarias automatizadas**) |
+| **Pruebas Unitarias** | Jest + Supertest (**25 suites, 123 pruebas unitarias automatizadas**) |
 
 ---
 
@@ -31,7 +31,7 @@ Nexaflow/
 │   ├── jest.config.js
 │   ├── package.json
 │   ├── database/
-│   │   ├── schema.sql                # Esquema relacional MySQL 8.0+ (18 tablas en 3FN)
+│   │   ├── schema.sql                # Esquema relacional MySQL 8.0+ (19 tablas en 3FN)
 │   │   ├── seed.sql                  # Datos iniciales de Costa Rica con hash bcrypt real
 │   │   ├── seedUsers.js              # Rotación segura de claves semilla vía SEED_DEFAULT_PASSWORD
 │   │   └── migrateRag.js             # Migración idempotente para documentos_rag e historial_entrevistas_ia
@@ -46,7 +46,7 @@ Nexaflow/
 │   │   ├── services/                 # Auth/ARCO, BCCR/Hacienda/n8n, driveRagService y los 15 Agentes de IA
 │   │   ├── controllers/              # Controladores HTTP desacoplados (incluyendo ragController)
 │   │   └── routes/                   # Rutas /api/* (/auth, /ai, /agents, /postulaciones, /reportes, /external, /webhooks)
-│   └── tests/                        # Pruebas unitarias Jest (23 suites, 109 pruebas)
+│   └── tests/                        # Pruebas unitarias Jest (25 suites, 123 pruebas)
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -66,10 +66,10 @@ Nexaflow/
 │   ├── WF-02-notificaciones-kanban.json
 │   └── WF-03-bccr-y-auditoria-ley8968.json
 └── docs/                             # Documentación formal del proyecto FWD Costa Rica
-    ├── DOCUMENTACION_TECNICA.md      # Referencia consolidada: 15 agentes IA, 18 tablas 3FN, multi-tenant y RAG
+    ├── DOCUMENTACION_TECNICA.md      # Referencia consolidada: 15 agentes IA, 19 tablas 3FN, multi-tenant y RAG
     ├── Anteproyecto-y-Cronograma.md  # Portada, objetivos, RF, RNF, HU, pantallas y cronograma
     ├── Anteproyecto-NexaFlow-CR.pdf  # Anteproyecto formateado en PDF listo para entrega
-    ├── DER-y-Diccionario-de-Datos.md # Diagrama ER (Mermaid) y diccionario de las 18 tablas 3FN
+    ├── DER-y-Diccionario-de-Datos.md # Diagrama ER (Mermaid) y diccionario de las 19 tablas 3FN
     ├── Agentes-IA-y-APIs-Externas.md # Ficha técnica de los 15 agentes IA, RAG, BCCR y Hacienda CR
     ├── Libro-de-Marca-NexaFlow.md    # Concepto, logos, paleta HEX/RGB/CMYK, tipografía y usos
     └── mockups/                      # 10 capturas reales (escritorio/móvil) + NexaFlow-Capturas-Sistema.pdf
@@ -169,7 +169,7 @@ Ejecuta la suite completa con un único comando:
 cd backend && npm test
 ```
 
-**Módulos cubiertos (23 suites — 109 pruebas unitarias):**
+**Módulos cubiertos (25 suites — 123 pruebas unitarias):**
 - `tests/authMiddleware.test.js`: token ausente/inválido/expirado/revocado (`401`), cookie `httpOnly`, cuenta suspendida (`403`) y revalidación viva de rol/`idEmpresa` en BD.
 - `tests/csrfOriginMiddleware.test.js`: protección CSRF por validación de cabecera `Origin`/`Referer` para mutaciones con cookie `httpOnly`.
 - `tests/roleMiddleware.test.js`: validación de permisos RBAC en servidor (`401` / `403` / acceso autorizado).
@@ -193,6 +193,8 @@ cd backend && npm test
 - `tests/blindCvAgent.test.js`: CV Ciego anonimizado en 2 capas (`Candidato #<id>`), bloqueo `422` ante fuga de nombre/correo/teléfono, auditoría `auditoria_legal`, aislamiento por empresa y RBAC `403`.
 - `tests/chartAgent.test.js`: catálogo cerrado de 6 métricas parametrizadas (`chartMetrics.js`), aislamiento por empresa, rechazo de métricas desconocidas/inyección SQL sin ejecutar consultas y RBAC `403`.
 - `tests/mailService.test.js`: pruebas de envío SMTP real (mock Nodemailer), comportamiento honesto sin SMTP y enlaces de recuperación/ARCO.
+- `tests/agentResultsSchema.test.js`: contratos Zod para los 15 agentes de IA, reintento único ante salida inválida y error `502` (`AI_INVALID_OUTPUT_SCHEMA`).
+- `tests/adminVacanciesReport.test.js`: reporte diario (24 h) de vacantes disponibles y postulaciones (RBAC `403`, aislamiento por empresa vs. global, 30 días continuos, caché `<24h`, regeneración `>24h`, idempotencia diaria, respaldo ante fallo y enfriamiento `429` cada 10 min).
 
 ---
 
