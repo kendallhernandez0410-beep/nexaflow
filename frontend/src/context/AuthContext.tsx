@@ -168,11 +168,31 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const login = async (correo: string, password: string, tipoPortal: PortalType) => {
     setIsLoading(true);
     try {
-      const endpoint =
+      const primaryEndpoint =
         tipoPortal === 'candidato' ? '/auth/login/candidato' : '/auth/login/reclutador-admin';
+      const fallbackEndpoint =
+        tipoPortal === 'candidato' ? '/auth/login/reclutador-admin' : '/auth/login/candidato';
 
-      const { data } = await axiosClient.post(endpoint, { correo, password });
-      const payload = data.data;
+      let responseData;
+      try {
+        const res = await axiosClient.post(primaryEndpoint, { correo, password });
+        responseData = res.data;
+      } catch (firstErr: unknown) {
+        const firstApiErr = firstErr as {
+          response?: { status?: number; data?: { error?: { code?: string } } };
+        };
+        if (
+          firstApiErr?.response?.status === 403 &&
+          firstApiErr?.response?.data?.error?.code === 'PORTAL_ROLE_MISMATCH'
+        ) {
+          const retryRes = await axiosClient.post(fallbackEndpoint, { correo, password });
+          responseData = retryRes.data;
+        } else {
+          throw firstErr;
+        }
+      }
+
+      const payload = responseData.data;
       const loggedUser: AuthUser = {
         ...payload.usuario,
         titular:

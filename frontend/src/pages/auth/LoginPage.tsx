@@ -162,7 +162,7 @@ const LoginPage: React.FC = () => {
               }`}
             >
               <Building2 className="h-5 w-5" />
-              <span className="text-xs font-bold">Soy Reclutador</span>
+              <span className="text-xs font-bold">Reclutador / Admin</span>
             </button>
           </div>
 
