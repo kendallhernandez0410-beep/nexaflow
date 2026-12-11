@@ -1,6 +1,10 @@
 const app = require('./app');
 const env = require('./config/env');
 const db = require('./config/db');
+const {
+  startDailyReportScheduler,
+  stopDailyReportScheduler,
+} = require('./services/adminVacanciesReportService');
 
 const startServer = async () => {
   try {
@@ -14,6 +18,7 @@ const startServer = async () => {
 
   const server = app.listen(env.port, () => {
     console.log(`[NexaFlow] API corriendo en http://localhost:${env.port}/api/v1 (${env.nodeEnv})`);
+    startDailyReportScheduler();
   });
 
   server.on('error', (error) => {
@@ -27,6 +32,7 @@ const startServer = async () => {
 
   const gracefulShutdown = async (signal) => {
     console.log(`[NexaFlow] Señal ${signal} recibida. Cerrando servidor...`);
+    stopDailyReportScheduler();
     server.close(async () => {
       await db.pool.end();
       process.exit(0);
