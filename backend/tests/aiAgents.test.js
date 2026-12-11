@@ -270,7 +270,17 @@ describe('Los 8 Agentes de IA (OpenAI SDK + bitacora_agentes_ia)', () => {
     mockCreateCompletion
       .mockRejectedValueOnce(rateLimitErr)
       .mockResolvedValueOnce({
-        choices: [{ message: { content: JSON.stringify({ ok: true, fuente: 'openrouter' }) } }],
+        choices: [
+          {
+            message: {
+              content: JSON.stringify({
+                titulo_optimizado: 'Ingeniero QA Senior',
+                ok: true,
+                fuente: 'openrouter',
+              }),
+            },
+          },
+        ],
         usage: { prompt_tokens: 50, completion_tokens: 40, total_tokens: 90 },
       });
     aiAuditModel.logUsage.mockResolvedValueOnce({ id: 'log-failover-1' });

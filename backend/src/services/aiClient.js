@@ -2,6 +2,7 @@ const OpenAI = require('openai');
 const env = require('../config/env');
 const aiAuditModel = require('../models/aiAuditModel');
 const { AppError } = require('../middlewares/errorHandler');
+const { getAgentSchema, validateAgentResult } = require('../schemas/agentResults');
 
 const PROVIDER_CONFIGS = {
   gemini: {
@@ -127,6 +128,8 @@ const runAgent = async ({
   expectJson,
   temperature = 0.3,
   inputPayload = {},
+  outputSchema = null,
+  skipSchemaValidation = false,
 }) => {
   const startedAt = Date.now();
   const resolvedAgentName = nombre_agente || agentName || 'unknownAgent';
@@ -135,9 +138,11 @@ const runAgent = async ({
   const requiresVision = Boolean(imageBase64);
   const sanitizedPrompt = requiresVision ? String(userPrompt || '') : maskPii(String(userPrompt || ''));
   const promptResumen = `${resolvedAgentName}: ${sanitizedPrompt.slice(0, 220)}`;
+  const activeSchema = skipSchemaValidation ? null : outputSchema || getAgentSchema(resolvedAgentName);
 
   const providerOrder = buildProviderOrder(proveedorPreferido, requiresVision);
   const errorsByProvider = [];
+  let lastSchemaErrors = null;
 
   for (const providerName of providerOrder) {
     const entry = getProviderClient(providerName);
@@ -164,20 +169,76 @@ const runAgent = async ({
           ]
         : sanitizedPrompt;
 
-      const completion = await client.chat.completions.create({
-        model,
-        temperature,
-        ...(wantJson && !requiresVision ? { response_format: { type: 'json_object' } } : {}),
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userContent },
-        ],
-      });
+      const baseMessages = [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userContent },
+      ];
 
-      const rawContent = completion.choices?.[0]?.message?.content || '';
-      const parsedOutput = wantJson ? parseJsonResponse(rawContent) : { texto: rawContent.trim() };
+      let parsedOutput = null;
+      let usage = {};
+      let lastRawContent = '';
+      let schemaErrors = null;
 
-      const usage = completion.usage || {};
+      // Hasta 2 intentos: intento inicial + 1 reintento si la salida no cumple el esquema
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        const messages =
+          attempt === 0
+            ? baseMessages
+            : [
+                ...baseMessages,
+                { role: 'assistant', content: lastRawContent || '{}' },
+                {
+                  role: 'user',
+                  content: `Tu respuesta anterior no cumplió el esquema requerido (${(schemaErrors || []).join('; ')}). Corrige todos los campos y devuelve ÚNICAMENTE un JSON válido que cumpla la estructura solicitada.`,
+                },
+              ];
+
+        const completion = await client.chat.completions.create({
+          model,
+          temperature: attempt === 0 ? temperature : Math.min(temperature, 0.2),
+          ...(wantJson && !requiresVision ? { response_format: { type: 'json_object' } } : {}),
+          messages,
+        });
+
+        lastRawContent = completion.choices?.[0]?.message?.content || '';
+        usage = completion.usage || {};
+
+        let candidateOutput;
+        try {
+          candidateOutput = wantJson ? parseJsonResponse(lastRawContent) : { texto: lastRawContent.trim() };
+        } catch (parseErr) {
+          schemaErrors = [`JSON inválido: ${parseErr.message}`];
+          if (attempt === 0) {
+            continue;
+          }
+          break;
+        }
+
+        if (!activeSchema) {
+          parsedOutput = candidateOutput;
+          schemaErrors = null;
+          break;
+        }
+
+        const validation = validateAgentResult(resolvedAgentName, candidateOutput, activeSchema);
+        if (validation.ok) {
+          parsedOutput = validation.data;
+          schemaErrors = null;
+          break;
+        }
+
+        schemaErrors = validation.errors;
+        if (attempt === 1) {
+          break;
+        }
+      }
+
+      if (schemaErrors) {
+        lastSchemaErrors = schemaErrors;
+        errorsByProvider.push(`${providerName} (esquema inválido): ${schemaErrors.join('; ')}`);
+        continue;
+      }
+
       const latenciaMs = Date.now() - startedAt;
       const modeloRegistrado = `${providerName}:${model}`;
 
@@ -239,6 +300,14 @@ const runAgent = async ({
       'Ninguna llave de IA está configurada (GEMINI_API_KEY, OPENROUTER_API_KEY o GROQ_API_KEY).',
       503,
       'AI_NOT_CONFIGURED'
+    );
+  }
+
+  if (lastSchemaErrors) {
+    throw new AppError(
+      `La respuesta del modelo para '${resolvedAgentName}' no cumplió el esquema esperado tras reintentar: ${lastSchemaErrors.join('; ')}`,
+      502,
+      'AI_INVALID_OUTPUT_SCHEMA'
     );
   }
 
