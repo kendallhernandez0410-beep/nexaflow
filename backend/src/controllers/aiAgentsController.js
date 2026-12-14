@@ -1,4 +1,5 @@
 const agents = require('../services/agents');
+const { extractCvTextFromDisk } = require('../services/agents/blindCvAgent');
 const aiAuditModel = require('../models/aiAuditModel');
 const legalAuditModel = require('../models/legalAuditModel');
 const jobModel = require('../models/jobModel');
@@ -240,6 +241,7 @@ const aiAgentsController = {
                c.titular,
                c.resumen,
                c.habilidades_json,
+               c.url_cv_pdf,
                v.id_empresa,
                v.titulo AS vacante_titulo,
                v.descripcion AS vacante_descripcion,
@@ -280,11 +282,21 @@ const aiAgentsController = {
         }
       }
 
-      const cvTexto = `${record.candidato_nombre} — ${record.titular || ''}\nHabilidades: ${skills.join(', ')}\nResumen: ${record.resumen || ''}`;
+      const pdfText = await extractCvTextFromDisk(record.url_cv_pdf);
+      const cvTexto = [
+        `${record.candidato_nombre} — ${record.titular || ''}`,
+        `Habilidades registradas: ${skills.join(', ')}`,
+        record.resumen ? `Resumen del perfil: ${record.resumen}` : '',
+        pdfText ? `Contenido extraído del CV PDF:\n${pdfText.slice(0, 6000)}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
       const vacanteRequisitos = `${record.vacante_descripcion || ''} (${record.vacante_area || ''}, ${record.vacante_modalidad || ''})`;
 
       let puntajeIa = Number(record.puntaje_ia || 80);
       let habilidadesDetectadas = skills;
+      let fortalezasClave = [];
+      let brechasIdentificadas = [];
       let resumenAjuste = '';
 
       try {
@@ -299,16 +311,28 @@ const aiAgentsController = {
         if (Array.isArray(out.habilidadesTecnicas) && out.habilidadesTecnicas.length > 0) {
           habilidadesDetectadas = out.habilidadesTecnicas;
         }
+        if (Array.isArray(out.fortalezasClave)) {
+          fortalezasClave = out.fortalezasClave;
+        }
+        if (Array.isArray(out.brechasIdentificadas)) {
+          brechasIdentificadas = out.brechasIdentificadas;
+        }
         resumenAjuste =
           out.resumenEjecutivo ||
           `Perfil evaluado para ${record.vacante_titulo} con compatibilidad del ${puntajeIa}%.`;
       } catch (_) {
-        // Respaldo determinístico basado en coincidencia real de habilidades + descripción
+        // Respaldo determinístico basado en coincidencia real de habilidades + CV PDF + descripción
         const haystack = `${record.vacante_titulo} ${record.vacante_descripcion} ${record.vacante_area}`.toLowerCase();
-        const matched = skills.filter((s) => haystack.includes(String(s).toLowerCase()));
-        const bonus = Math.min(20, matched.length * 6);
-        puntajeIa = Math.max(68, Math.min(98, 76 + bonus));
+        const cvLower = `${cvTexto}`.toLowerCase();
+        const matched = skills.filter(
+          (s) => haystack.includes(String(s).toLowerCase()) || cvLower.includes(String(s).toLowerCase())
+        );
+        const bonus = Math.min(24, matched.length * 6);
+        puntajeIa = Math.max(45, Math.min(96, 60 + bonus));
         habilidadesDetectadas = skills.length > 0 ? skills : ['Resolución de problemas', 'Trabajo en equipo'];
+        fortalezasClave = matched.length > 0 ? [`Coincidencia directa en ${matched.join(', ')}`] : [];
+        brechasIdentificadas =
+          puntajeIa < 75 ? ['Validar experiencia práctica específica en los requisitos del puesto'] : [];
         resumenAjuste = `${record.candidato_nombre} presenta un ajuste de ${puntajeIa}% frente a "${record.vacante_titulo}". Destaca en ${habilidadesDetectadas.slice(0, 4).join(', ')}${matched.length > 0 ? ` con coincidencia directa en ${matched.join(', ')}` : ''}.`;
 
         try {
@@ -317,7 +341,7 @@ const aiAgentsController = {
             agente: 'cvAnalyzerAgent',
             modelo: 'nexaflow-cv-matcher-v1',
             promptResumen: `Recálculo de afinidad postulación #${idPostulacion} (${record.candidato_nombre})`,
-            entrada: { idPostulacion, vacante: record.vacante_titulo },
+            entrada: { idPostulacion, vacante: record.vacante_titulo, cvPdfLeido: Boolean(pdfText) },
             salida: { puntaje_ia: puntajeIa, habilidades_detectadas: habilidadesDetectadas, resumen_ajuste: resumenAjuste },
             estado: 'exito',
           });
@@ -326,6 +350,10 @@ const aiAgentsController = {
         }
       }
 
+      const veredicto =
+        puntajeIa >= 75 ? 'Cumple' : puntajeIa >= 50 ? 'Cumple parcialmente' : 'No cumple';
+      const cumplePuesto = puntajeIa >= 75;
+
       await db.query(
         `
         UPDATE postulaciones
@@ -333,7 +361,7 @@ const aiAgentsController = {
             notas_reclutador = ?
         WHERE id_postulacion = ?
         `,
-        [puntajeIa, resumenAjuste, idPostulacion]
+        [puntajeIa, `[${veredicto} - ${puntajeIa}%] ${resumenAjuste}`, idPostulacion]
       );
 
       return res.status(200).json({
@@ -341,7 +369,12 @@ const aiAgentsController = {
         data: {
           id_postulacion: idPostulacion,
           puntaje_ia: puntajeIa,
+          cumple_puesto: cumplePuesto,
+          veredicto,
+          cv_pdf_leido: Boolean(pdfText),
           habilidades_detectadas: habilidadesDetectadas,
+          fortalezas_clave: fortalezasClave,
+          brechas_identificadas: brechasIdentificadas,
           resumen_ajuste: resumenAjuste,
         },
       });

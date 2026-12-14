@@ -28,14 +28,26 @@ interface CandidateDetailModalProps {
   ) => void;
 }
 
-const getAffinityTier = (score: number): { label: string; badgeClass: string } => {
-  if (score >= 85) {
-    return { label: 'Alto', badgeClass: 'bg-emerald-100 text-emerald-700' };
+const getAffinityTier = (score: number): { label: string; verdict: string; badgeClass: string } => {
+  if (score >= 75) {
+    return {
+      label: 'Cumple con el puesto',
+      verdict: 'Cumple',
+      badgeClass: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200',
+    };
   }
-  if (score >= 70) {
-    return { label: 'Medio', badgeClass: 'bg-amber-100 text-amber-800' };
+  if (score >= 50) {
+    return {
+      label: 'Cumple parcialmente',
+      verdict: 'Cumple parcialmente',
+      badgeClass: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+    };
   }
-  return { label: 'Bajo', badgeClass: 'bg-rose-100 text-rose-700' };
+  return {
+    label: 'No cumple con el puesto',
+    verdict: 'No cumple',
+    badgeClass: 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200',
+  };
 };
 
 const API_ORIGIN = (import.meta.env.VITE_API_URL || 'http://localhost:4000/api').replace(
@@ -52,6 +64,9 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
   const [recalculating, setRecalculating] = useState(false);
   const [score, setScore] = useState(0);
   const [detectedSkills, setDetectedSkills] = useState<string[]>([]);
+  const [strengths, setStrengths] = useState<string[]>([]);
+  const [gaps, setGaps] = useState<string[]>([]);
+  const [pdfRead, setPdfRead] = useState<boolean | null>(null);
   const [summary, setSummary] = useState('');
 
   const [downloadingCv, setDownloadingCv] = useState(false);
@@ -62,6 +77,9 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
     if (!candidate) return;
     setScore(candidate.compatibilidadIa);
     setDetectedSkills(candidate.habilidades || []);
+    setStrengths([]);
+    setGaps([]);
+    setPdfRead(null);
     setSummary(
       candidate.resumenAjuste ||
         candidate.cvTexto ||
@@ -107,6 +125,9 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
         setScore(nextScore);
         setDetectedSkills(nextSkills);
+        setStrengths(Array.isArray(res.fortalezas_clave) ? res.fortalezas_clave : []);
+        setGaps(Array.isArray(res.brechas_identificadas) ? res.brechas_identificadas : []);
+        setPdfRead(typeof res.cv_pdf_leido === 'boolean' ? res.cv_pdf_leido : null);
         setSummary(nextSummary);
         onDiagnosisUpdated(candidate.id, {
           compatibilidadIa: nextScore,
@@ -114,8 +135,8 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
           resumenAjuste: nextSummary,
         });
         toast.success(
-          'Ajuste recalculado con IA',
-          `${candidate.nombre}: ${nextScore}% de compatibilidad guardado en MySQL.`
+          `Dictamen IA: ${res.veredicto || getAffinityTier(nextScore).verdict}`,
+          `${candidate.nombre}: ${nextScore}% de compatibilidad con "${candidate.vacanteTitulo}".`
         );
       } else {
         const { data } = await axiosClient.post('/ai/cv-analyzer', {
@@ -132,13 +153,18 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
 
         setScore(nextScore);
         setDetectedSkills(nextSkills);
+        setStrengths(Array.isArray(out?.fortalezasClave) ? out.fortalezasClave : []);
+        setGaps(Array.isArray(out?.brechasIdentificadas) ? out.brechasIdentificadas : []);
         setSummary(nextSummary);
         onDiagnosisUpdated(candidate.id, {
           compatibilidadIa: nextScore,
           habilidades: nextSkills,
           resumenAjuste: nextSummary,
         });
-        toast.success('Ajuste recalculado con IA', `${candidate.nombre}: ${nextScore}%`);
+        toast.success(
+          `Dictamen IA: ${getAffinityTier(nextScore).verdict}`,
+          `${candidate.nombre}: ${nextScore}%`
+        );
       }
     } catch {
       const nextScore = Math.min(98, Math.max(72, score + (score >= 95 ? -1 : 2)));
@@ -302,10 +328,48 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
               </div>
             </div>
 
-            <div className="rounded-xl bg-white/90 p-3.5 text-xs leading-relaxed text-slate-700">
-              <p className="mb-1 font-bold text-nexa-deep">Resumen de ajuste:</p>
+            <div className="rounded-xl bg-white/90 p-3.5 text-xs leading-relaxed text-slate-700 dark:bg-slate-900/80 dark:text-slate-200">
+              <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
+                <p className="font-bold text-nexa-deep dark:text-indigo-200">
+                  Evaluación IA frente al puesto:
+                </p>
+                {pdfRead !== null && (
+                  <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-200">
+                    {pdfRead ? 'CV PDF leído por IA' : 'Perfil evaluado por IA'}
+                  </span>
+                )}
+              </div>
               <p>{summary}</p>
             </div>
+
+            {(strengths.length > 0 || gaps.length > 0) && (
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {strengths.length > 0 && (
+                  <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs dark:border-emerald-500/30 dark:bg-emerald-500/10">
+                    <p className="mb-1 font-bold text-emerald-800 dark:text-emerald-200">
+                      Requisitos que cumple
+                    </p>
+                    <ul className="list-disc space-y-0.5 pl-4 text-emerald-900 dark:text-emerald-100">
+                      {strengths.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+                {gaps.length > 0 && (
+                  <div className="rounded-xl border border-rose-200 bg-rose-50/70 p-3 text-xs dark:border-rose-500/30 dark:bg-rose-500/10">
+                    <p className="mb-1 font-bold text-rose-800 dark:text-rose-200">
+                      Brechas / requisitos faltantes
+                    </p>
+                    <ul className="list-disc space-y-0.5 pl-4 text-rose-900 dark:text-rose-100">
+                      {gaps.map((item, idx) => (
+                        <li key={idx}>{item}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
               <span className="text-[11px] text-slate-500">

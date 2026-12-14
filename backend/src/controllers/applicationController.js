@@ -125,11 +125,17 @@ const applicationController = {
         };
       }
 
+      const veredicto =
+        puntajeIa >= 75 ? 'Cumple' : puntajeIa >= 50 ? 'Cumple parcialmente' : 'No cumple';
+      const cumplePuesto = puntajeIa >= 75;
+
       const postulacion = await jobModel.upsertApplication({
         idCandidato: candidato.id_candidato,
         idVacante: vacante.id,
         puntajeIa,
-        notasReclutador: analisisIa?.resumenEjecutivo || null,
+        notasReclutador: analisisIa?.resumenEjecutivo
+          ? `[${veredicto} - ${puntajeIa}%] ${analisisIa.resumenEjecutivo}`
+          : `[${veredicto} - ${puntajeIa}%]`,
       });
 
       // Disparo automático fire-and-forget hacia n8n WF-01 (campos mínimos requeridos por el workflow)
@@ -146,11 +152,13 @@ const applicationController = {
 
       return res.status(201).json({
         ok: true,
-        mensaje: 'Postulación registrada y CV PDF analizado exitosamente.',
+        mensaje: `Postulación registrada y CV analizado con IA (${veredicto} · ${puntajeIa}%).`,
         data: {
           postulacion,
           urlCvPdf,
           origenAnalisis,
+          cumplePuesto,
+          veredicto,
           caracteresExtraidosPdf: extractedCvText.length,
           extractoCv: extractedCvText.slice(0, 400),
           analisisIa,
