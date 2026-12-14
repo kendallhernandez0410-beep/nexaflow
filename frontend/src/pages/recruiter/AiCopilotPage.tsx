@@ -7,6 +7,9 @@ import {
   ShieldAlert,
   BarChart3,
   Activity,
+  Upload,
+  FileText,
+  X,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -37,9 +40,7 @@ const AiCopilotPage: React.FC = () => {
   const [cvVacanteRequisitos, setCvVacanteRequisitos] = useState(
     'React, TypeScript, Node.js, MySQL, pruebas unitarias y arquitectura segura.'
   );
-  const [cvTexto, setCvTexto] = useState(
-    'Ingeniero de Software con 5 años de experiencia desarrollando aplicaciones web con React, TypeScript, Node.js, Express y MySQL. Lideró migraciones a la nube y automatización de pruebas.'
-  );
+  const [cvFile, setCvFile] = useState<File | null>(null);
 
   // Estados Admin
   const [textToAudit, setTextToAudit] = useState(
@@ -137,23 +138,44 @@ const AiCopilotPage: React.FC = () => {
     }
   };
 
+  const handleSelectCvPdf = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) return;
+    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+      toast.warning('Formato no válido', 'Selecciona un archivo en formato PDF.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.warning('Archivo demasiado grande', 'El PDF debe pesar máximo 5 MB.');
+      e.target.value = '';
+      return;
+    }
+    setCvFile(file);
+  };
+
   const runCvAnalyzer = async () => {
-    if (!cvTexto.trim()) {
-      toast.warning('Falta el texto del CV', 'Ingresa el perfil o CV del candidato.');
+    if (!cvFile) {
+      toast.warning('Falta el archivo PDF', 'Sube el CV en formato PDF para analizarlo.');
       return;
     }
     setLoading(true);
     setOutput('');
     try {
-      const { data } = await axiosClient.post('/agents/cv-analyzer', {
-        cvTexto,
-        vacanteTitulo: cvVacanteTitulo,
-        vacanteRequisitos: cvVacanteRequisitos,
+      const formData = new FormData();
+      formData.append('cv', cvFile);
+      formData.append('vacanteTitulo', cvVacanteTitulo);
+      formData.append('vacanteRequisitos', cvVacanteRequisitos);
+
+      const { data } = await axiosClient.post('/agents/cv-analyzer', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
-      const r = data.data?.resultado || {};
+      const payload = data.data || {};
+      const r = payload.resultado || {};
       setOutput(
         [
-          `Compatibilidad estimada: ${r.porcentajeCompatibilidad ?? 0}%`,
+          `Archivo analizado: ${payload.archivoProcesado || cvFile.name}`,
+          `Compatibilidad estimada: ${r.porcentajeCompatibilidad ?? 0}% · Probabilidad ${payload.probabilidad || 'N/D'} (${payload.veredicto || 'Evaluado'})`,
           `\nResumen ejecutivo:\n${r.resumenEjecutivo || 'Sin resumen.'}`,
           `\nHabilidades técnicas: ${(r.habilidadesTecnicas || []).join(', ') || 'N/D'}`,
           `Habilidades blandas: ${(r.habilidadesBlandas || []).join(', ') || 'N/D'}`,
@@ -161,9 +183,13 @@ const AiCopilotPage: React.FC = () => {
           `\nBrechas identificadas:\n• ${(r.brechasIdentificadas || []).join('\n• ') || 'Ninguna'}`,
         ].join('\n')
       );
-      toast.success('CV analizado', 'Compatibilidad calculada con éxito.');
-    } catch {
-      toast.error('Error al analizar CV', 'No se pudo completar el análisis con IA.');
+      toast.success('CV PDF analizado', `Compatibilidad calculada para "${cvFile.name}".`);
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
+      toast.error(
+        'Error al analizar CV',
+        apiErr?.response?.data?.error?.message || 'No se pudo leer el PDF o completar el análisis.'
+      );
     } finally {
       setLoading(false);
     }
@@ -433,15 +459,54 @@ const AiCopilotPage: React.FC = () => {
               placeholder="Requisitos clave de la vacante"
               className="input-field"
             />
-            <textarea
-              rows={4}
-              value={cvTexto}
-              onChange={(e) => setCvTexto(e.target.value)}
-              placeholder="Pega aquí el resumen o texto del CV del candidato..."
-              className="input-field"
-            />
-            <button type="button" disabled={loading} onClick={runCvAnalyzer} className="btn-primary">
-              <FileSearch className="h-4 w-4" /> Analizar Compatibilidad del CV
+            <div className="rounded-xl border-2 border-dashed border-indigo-200 bg-nexa-soft/40 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-nexa-primary/10 text-nexa-primary">
+                    {cvFile ? <FileText className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-nexa-slate">
+                      {cvFile ? cvFile.name : 'Subir CV del candidato en formato PDF (máx. 5 MB)'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {cvFile
+                        ? `${Math.max(1, Math.round(cvFile.size / 1024))} KB · Listo para evaluar`
+                        : 'La IA leerá el PDF en memoria y evaluará su compatibilidad frente a la vacante.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="btn-secondary cursor-pointer text-xs">
+                    <Upload className="h-3.5 w-3.5" />
+                    {cvFile ? 'Cambiar PDF' : 'Seleccionar PDF'}
+                    <input
+                      type="file"
+                      accept=".pdf,application/pdf"
+                      onChange={handleSelectCvPdf}
+                      className="hidden"
+                    />
+                  </label>
+                  {cvFile && (
+                    <button
+                      type="button"
+                      onClick={() => setCvFile(null)}
+                      aria-label="Quitar PDF"
+                      className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              disabled={loading || !cvFile}
+              onClick={runCvAnalyzer}
+              className="btn-primary"
+            >
+              <FileSearch className="h-4 w-4" /> Analizar Compatibilidad del CV (PDF)
             </button>
           </>
         )}
