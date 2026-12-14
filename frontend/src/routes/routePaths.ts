@@ -11,6 +11,7 @@ export const AUTH_ROUTES = {
 export const CANDIDATE_ROUTES = {
   DASHBOARD: '/inicio',
   JOBS: '/vacantes',
+  CAREER_PATH: '/mi-ruta-profesional',
   SAVED_JOBS: '/guardadas',
   APPLICATIONS: '/mis-postulaciones',
   INTERVIEWS: '/entrevistas',

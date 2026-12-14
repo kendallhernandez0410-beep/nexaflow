@@ -3,6 +3,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import {
   LayoutDashboard,
   Briefcase,
+  Compass,
   Bookmark,
   FileCheck2,
   CalendarDays,
@@ -23,6 +24,7 @@ import { useAuth } from '../context/AuthContext';
 const CANDIDATE_NAV = [
   { to: '/inicio', label: 'Inicio', icon: LayoutDashboard },
   { to: '/vacantes', label: 'Vacantes', icon: Briefcase },
+  { to: '/mi-ruta-profesional', label: 'Mi Ruta Profesional', icon: Compass },
   { to: '/guardadas', label: 'Guardadas', icon: Bookmark },
   { to: '/mis-postulaciones', label: 'Mis Postulaciones', icon: FileCheck2 },
   { to: '/entrevistas', label: 'Entrevistas', icon: CalendarDays },

@@ -17,6 +17,7 @@ const RecoverPasswordPage = lazy(() => import('../pages/auth/RecoverPasswordPage
 // Portal del Candidato
 const CandidateDashboardPage = lazy(() => import('../pages/candidate/CandidateDashboardPage'));
 const JobsCatalogPage = lazy(() => import('../pages/candidate/JobsCatalogPage'));
+const CareerPathPage = lazy(() => import('../pages/candidate/CareerPathPage'));
 const SavedJobsPage = lazy(() => import('../pages/candidate/SavedJobsPage'));
 const MyApplicationsPage = lazy(() => import('../pages/candidate/MyApplicationsPage'));
 const CandidateInterviewsPage = lazy(() => import('../pages/candidate/CandidateInterviewsPage'));
@@ -60,6 +61,7 @@ const AppRouter: React.FC = () => (
         <Route element={<CandidateLayout />}>
           <Route path={CANDIDATE_ROUTES.DASHBOARD} element={<CandidateDashboardPage />} />
           <Route path={CANDIDATE_ROUTES.JOBS} element={<JobsCatalogPage />} />
+          <Route path={CANDIDATE_ROUTES.CAREER_PATH} element={<CareerPathPage />} />
           <Route path={CANDIDATE_ROUTES.SAVED_JOBS} element={<SavedJobsPage />} />
           <Route path={CANDIDATE_ROUTES.APPLICATIONS} element={<MyApplicationsPage />} />
           <Route path={CANDIDATE_ROUTES.INTERVIEWS} element={<CandidateInterviewsPage />} />
