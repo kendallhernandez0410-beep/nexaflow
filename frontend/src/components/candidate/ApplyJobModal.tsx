@@ -9,6 +9,10 @@ import {
   AlertCircle,
   CheckCircle2,
   Sparkles,
+  Bot,
+  Wand2,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -36,6 +40,21 @@ interface CvPreviewAnalysis {
   brechas: string[];
 }
 
+interface AssistantSuggestions {
+  experienciaAnos?: string | null;
+  disponibilidad?: string | null;
+  expectativaSalarial?: string | null;
+  resumenExperiencia?: string | null;
+  motivacion?: string | null;
+}
+
+interface AssistantMessage {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  sugerencias?: AssistantSuggestions;
+}
+
 const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted }) => {
   const { user } = useAuth();
   const toast = useToast();
@@ -53,6 +72,12 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  // Chatbot asistente para autocompletar el formulario
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [chatMessages, setChatMessages] = useState<AssistantMessage[]>([]);
+
   useEffect(() => {
     if (!job) return;
     setResumenExperiencia(user?.cv_texto || '');
@@ -64,9 +89,123 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
     setAnalyzingCv(false);
     setAceptoCompartir(true);
     setErrorMsg(null);
+    setChatOpen(false);
+    setChatInput('');
+    setChatMessages([
+      {
+        id: 'welcome',
+        role: 'assistant',
+        content: `Hola, puedo ayudarte a completar tu postulación para "${job.titulo}" y sugerirte textos o expectativa salarial. Escríbeme o usa un botón rápido.`,
+      },
+    ]);
   }, [job, user?.cv_texto]);
 
   if (!job) return null;
+
+  const applySuggestionsToForm = (sug?: AssistantSuggestions) => {
+    if (!sug) return 0;
+    let applied = 0;
+    if (sug.experienciaAnos) {
+      setExperienciaAnos(sug.experienciaAnos);
+      applied += 1;
+    }
+    if (sug.disponibilidad) {
+      setDisponibilidad(sug.disponibilidad);
+      applied += 1;
+    }
+    if (sug.expectativaSalarial) {
+      setExpectativaSalarial(sug.expectativaSalarial);
+      applied += 1;
+    }
+    if (sug.resumenExperiencia) {
+      setResumenExperiencia(sug.resumenExperiencia);
+      applied += 1;
+    }
+    if (sug.motivacion) {
+      setMotivacion(sug.motivacion);
+      applied += 1;
+    }
+    if (applied > 0) {
+      toast.success('Campos autocompletados', `Se rellenaron ${applied} campo(s) del formulario.`);
+    }
+    return applied;
+  };
+
+  const hasAnySuggestion = (sug?: AssistantSuggestions) =>
+    Boolean(
+      sug &&
+        (sug.experienciaAnos ||
+          sug.disponibilidad ||
+          sug.expectativaSalarial ||
+          sug.resumenExperiencia ||
+          sug.motivacion)
+    );
+
+  const handleAskAssistant = async (promptText: string, autoApply = false) => {
+    const clean = promptText.trim();
+    if (!clean || chatLoading) return;
+
+    const userMsg: AssistantMessage = {
+      id: `u-${Date.now()}`,
+      role: 'user',
+      content: clean,
+    };
+    const nextHistory = [...chatMessages, userMsg];
+    setChatMessages(nextHistory);
+    setChatInput('');
+    setChatLoading(true);
+
+    try {
+      const salaryRef =
+        job.salarioMin || job.salarioMax
+          ? `${job.moneda || 'CRC'} ${job.salarioMin ?? ''} - ${job.salarioMax ?? ''}`
+          : '';
+      const cvContext = [
+        resumenExperiencia.trim(),
+        cvAnalysis ? `Resumen del CV analizado: ${cvAnalysis.resumen}. Fortalezas: ${cvAnalysis.fortalezas.join(', ')}` : '',
+        user?.habilidades?.length ? `Habilidades del perfil: ${user.habilidades.join(', ')}` : '',
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const { data } = await axiosClient.post('/agents/asistente-postulacion', {
+        mensaje: clean,
+        vacanteTitulo: job.titulo,
+        vacanteEmpresa: job.empresa,
+        vacanteDescripcion: job.descripcion,
+        vacanteArea: job.area,
+        vacanteModalidad: job.modalidad,
+        vacanteSalario: salaryRef,
+        cvTexto: cvContext,
+        historial: nextHistory.slice(-6).map((m) => ({ role: m.role, content: m.content })),
+      });
+
+      const payload = data?.data || {};
+      const sugerencias: AssistantSuggestions | undefined = payload.sugerencias;
+      const botMsg: AssistantMessage = {
+        id: `a-${Date.now()}`,
+        role: 'assistant',
+        content: payload.respuesta || 'Aquí tienes mis sugerencias para tu postulación.',
+        sugerencias,
+      };
+      setChatMessages((prev) => [...prev, botMsg]);
+
+      if (autoApply && hasAnySuggestion(sugerencias)) {
+        applySuggestionsToForm(sugerencias);
+      }
+    } catch {
+      setChatMessages((prev) => [
+        ...prev,
+        {
+          id: `e-${Date.now()}`,
+          role: 'assistant',
+          content: 'No pude consultar al asistente en este momento. Intenta nuevamente en unos segundos.',
+        },
+      ]);
+    } finally {
+      setChatLoading(false);
+    }
+  };
 
   const runInstantCvAnalysis = async (file: File) => {
     setAnalyzingCv(true);
@@ -243,6 +382,125 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
 
         {/* Formulario */}
         <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto p-6">
+          {/* Asistente Chatbot para autocompletar el formulario */}
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/50 dark:border-slate-700 dark:bg-slate-800/60">
+            <button
+              type="button"
+              onClick={() => setChatOpen((prev) => !prev)}
+              className="flex w-full items-center justify-between gap-2 px-3.5 py-2.5 text-left text-xs font-bold text-nexa-deep dark:text-indigo-200"
+            >
+              <span className="flex items-center gap-2">
+                <Bot className="h-4 w-4 text-nexa-primary" />
+                Asistente IA para autocompletar el formulario
+              </span>
+              {chatOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+            </button>
+
+            {chatOpen && (
+              <div className="space-y-3 border-t border-indigo-200/70 p-3.5 dark:border-slate-700">
+                {/* Chips rápidos */}
+                <div className="flex flex-wrap gap-1.5">
+                  <button
+                    type="button"
+                    disabled={chatLoading}
+                    onClick={() =>
+                      handleAskAssistant(
+                        'Autocompleta mi expectativa salarial, resumen de experiencia y motivación para esta vacante.',
+                        true
+                      )
+                    }
+                    className="inline-flex items-center gap-1 rounded-full bg-nexa-primary px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-nexa-deep disabled:opacity-60"
+                  >
+                    <Wand2 className="h-3 w-3" /> Autocompletar todo
+                  </button>
+                  <button
+                    type="button"
+                    disabled={chatLoading}
+                    onClick={() =>
+                      handleAskAssistant(
+                        '¿Qué expectativa salarial mensual razonable debería poner para este puesto en Costa Rica?',
+                        false
+                      )
+                    }
+                    className="rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-nexa-slate hover:bg-nexa-soft dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    Sugerir salario
+                  </button>
+                  <button
+                    type="button"
+                    disabled={chatLoading}
+                    onClick={() =>
+                      handleAskAssistant(
+                        'Redacta una motivación breve y profesional de por qué me interesa esta vacante.',
+                        false
+                      )
+                    }
+                    className="rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-nexa-slate hover:bg-nexa-soft dark:border-slate-600 dark:bg-slate-900 dark:text-slate-200"
+                  >
+                    Redactar motivación
+                  </button>
+                </div>
+
+                {/* Historial compacto */}
+                <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
+                  {chatMessages.map((m) => (
+                    <div
+                      key={m.id}
+                      className={`rounded-lg px-3 py-2 text-[11px] leading-relaxed ${
+                        m.role === 'user'
+                          ? 'ml-6 bg-nexa-primary text-white'
+                          : 'mr-4 bg-white text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700'
+                      }`}
+                    >
+                      <p>{m.content}</p>
+                      {m.role === 'assistant' && hasAnySuggestion(m.sugerencias) && (
+                        <button
+                          type="button"
+                          onClick={() => applySuggestionsToForm(m.sugerencias)}
+                          className="mt-2 inline-flex items-center gap-1 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                        >
+                          <Wand2 className="h-3 w-3" /> Aplicar sugerencias al formulario
+                        </button>
+                      )}
+                    </div>
+                  ))}
+                  {chatLoading && (
+                    <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin text-nexa-primary" />
+                      Preparando sugerencias...
+                    </div>
+                  )}
+                </div>
+
+                {/* Input de chat */}
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={chatInput}
+                    onChange={(e) => setChatInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAskAssistant(chatInput, false);
+                      }
+                    }}
+                    placeholder="Pregúntale cómo llenar un campo o pídele redactar tu resumen..."
+                    className="input-field flex-1 text-xs"
+                  />
+                  <button
+                    type="button"
+                    disabled={chatLoading || !chatInput.trim()}
+                    onClick={() => handleAskAssistant(chatInput, false)}
+                    className="btn-primary shrink-0 px-3 text-xs"
+                    aria-label="Enviar consulta al asistente"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-nexa-slate">

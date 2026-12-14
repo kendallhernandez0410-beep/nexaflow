@@ -98,6 +98,17 @@ router.post(
   aiAgentsController.careerCoach
 );
 
+// Asistente Chatbot de Postulación (autocompleta campos del formulario y orienta al candidato)
+router.post(
+  '/asistente-postulacion',
+  roleMiddleware('candidato', 'reclutador', 'admin'),
+  validateMiddleware([
+    body('mensaje').trim().notEmpty().isLength({ max: 600 }).withMessage('mensaje es obligatorio (máx. 600 caracteres).'),
+    body('vacanteTitulo').trim().notEmpty().withMessage('vacanteTitulo es obligatorio.'),
+  ]),
+  aiAgentsController.applicationAssistant
+);
+
 // Agente 6: Simulador de Entrevista con RAG + Memoria (Candidato / Reclutador / Admin)
 const interviewValidation = validateMiddleware([
   body('puesto').trim().notEmpty().withMessage('puesto es obligatorio.'),

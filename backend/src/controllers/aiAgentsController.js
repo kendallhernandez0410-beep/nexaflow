@@ -290,6 +290,95 @@ const aiAgentsController = {
     }
   },
 
+  // Asistente Chatbot para el Formulario de Postulación (orienta y autocompleta campos)
+  async applicationAssistant(req, res, next) {
+    try {
+      const { runAgent } = require('../services/aiClient');
+      const {
+        mensaje,
+        vacanteTitulo,
+        vacanteEmpresa = 'la empresa',
+        vacanteDescripcion = '',
+        vacanteArea = '',
+        vacanteModalidad = '',
+        vacanteSalario = '',
+        cvTexto = '',
+        historial = [],
+      } = req.body;
+
+      const historyBlock = Array.isArray(historial)
+        ? historial
+            .slice(-6)
+            .map((h) => `${h.role === 'user' ? 'Candidato' : 'Asistente'}: ${String(h.content || '').slice(0, 300)}`)
+            .join('\n')
+        : '';
+
+      const systemPrompt = `Eres el Asistente de Postulación de NexaFlow Costa Rica.
+Ayudas al candidato a completar su formulario de postulación de forma profesional, honesta y alineada con la vacante.
+Reglas:
+- Nunca inventes títulos o experiencia falsa que contradiga el CV o mensaje del candidato.
+- Si el candidato pide autocompletar campos o redactar respuestas, llena los campos aplicables dentro de "sugerencias".
+- Valores válidos para "experienciaAnos": "Menos de 1 año", "1 a 2 años", "3 a 5 años", "Más de 5 años" o null.
+- Valores válidos para "disponibilidad": "Inmediata", "15 días", "30 días", "A convenir" o null.
+- Devuelve ÚNICAMENTE un JSON válido con esta estructura exacta:
+{
+  "respuesta": string (mensaje breve y claro en español de Costa Rica, máx. 450 caracteres),
+  "sugerencias": {
+    "experienciaAnos": "Menos de 1 año" | "1 a 2 años" | "3 a 5 años" | "Más de 5 años" | null,
+    "disponibilidad": "Inmediata" | "15 días" | "30 días" | "A convenir" | null,
+    "expectativaSalarial": string | null,
+    "resumenExperiencia": string | null,
+    "motivacion": string | null
+  }
+}`;
+
+      const userPrompt = `Vacante: ${vacanteTitulo}
+Empresa: ${vacanteEmpresa}
+Área: ${vacanteArea || 'N/D'} | Modalidad: ${vacanteModalidad || 'N/D'}
+Rango salarial de referencia: ${vacanteSalario || 'No especificado (mercado Costa Rica)'}
+Descripción: ${String(vacanteDescripcion || '').slice(0, 1200)}
+Contexto / CV del candidato: ${String(cvTexto || 'No proporcionado aún').slice(0, 2000)}
+${historyBlock ? `\nHistorial reciente:\n${historyBlock}\n` : ''}
+Consulta del candidato: ${mensaje}`;
+
+      const aiRes = await runAgent({
+        id_usuario: req.user.id,
+        nombre_agente: 'careerCoachAgent',
+        proveedorPreferido: 'gemini',
+        systemPrompt,
+        userPrompt,
+        jsonMode: true,
+        skipSchemaValidation: true,
+        temperature: 0.35,
+        inputPayload: { modo: 'asistente_postulacion', vacanteTitulo },
+      });
+
+      const raw = aiRes?.resultado || {};
+      const sug = raw.sugerencias && typeof raw.sugerencias === 'object' ? raw.sugerencias : {};
+      const validExp = ['Menos de 1 año', '1 a 2 años', '3 a 5 años', 'Más de 5 años'];
+      const validDisp = ['Inmediata', '15 días', '30 días', 'A convenir'];
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          respuesta:
+            String(raw.respuesta || '').trim() ||
+            'Listo, preparé sugerencias basadas en la vacante para ayudarte a completar el formulario.',
+          sugerencias: {
+            experienciaAnos: validExp.includes(sug.experienciaAnos) ? sug.experienciaAnos : null,
+            disponibilidad: validDisp.includes(sug.disponibilidad) ? sug.disponibilidad : null,
+            expectativaSalarial: sug.expectativaSalarial ? String(sug.expectativaSalarial).trim() : null,
+            resumenExperiencia: sug.resumenExperiencia ? String(sug.resumenExperiencia).trim() : null,
+            motivacion: sug.motivacion ? String(sug.motivacion).trim() : null,
+          },
+          modelo: aiRes?.modelo || null,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   // Agente 6: Simulador de Entrevista (Chat y Voz multimodal con RAG + Memoria)
   async simulateInterview(req, res, next) {
     try {
