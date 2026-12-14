@@ -9,7 +9,9 @@ import {
   ArrowRight,
   TrendingUp,
   Loader2,
-  BookOpen,
+  AlertTriangle,
+  Award,
+  Layers,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -19,13 +21,18 @@ import { useToast } from '../../context/ToastContext';
 interface AiCareerPlan {
   puntajeCvActual: number;
   puntosFuertes: string[];
+  mejorasPrioritarias: Array<{
+    seccion: string;
+    recomendacion: string;
+    impacto: string;
+  }>;
   palabrasClaveSugeridas: string[];
   planAccion30Dias: string[];
 }
 
 const CareerPathPage: React.FC = () => {
   const { user } = useAuth();
-  const { jobs, applications } = useAppData();
+  const { jobs, applications, interviews, evaluations } = useAppData();
   const toast = useToast();
 
   const activeJobs = useMemo(() => jobs.filter((j) => j.estado === 'Activa'), [jobs]);
@@ -41,17 +48,29 @@ const CareerPathPage: React.FC = () => {
         applications.reduce((acc, a) => acc + a.compatibilidadIa, 0) / applications.length
       )
     : 0;
+  const completedEvals = evaluations.filter((e) => e.estado === 'Completada').length;
 
-  const recommendedJobs = useMemo(() => {
-    const query = targetRole.toLowerCase();
-    const matched = activeJobs.filter(
-      (j) =>
-        j.titulo.toLowerCase().includes(query) ||
-        j.area.toLowerCase().includes(query) ||
-        query.split(/\s+/).some((w) => w.length >= 4 && j.titulo.toLowerCase().includes(w))
+  const targetJob = useMemo(() => {
+    const q = targetRole.trim().toLowerCase();
+    return (
+      activeJobs.find((j) => j.titulo.toLowerCase() === q) ||
+      activeJobs.find((j) => j.titulo.toLowerCase().includes(q)) ||
+      activeJobs[0] ||
+      null
     );
-    return (matched.length > 0 ? matched : activeJobs).slice(0, 3);
   }, [activeJobs, targetRole]);
+
+  // Habilidades sugeridas que aún NO están en el perfil del candidato
+  const missingSkills = useMemo(() => {
+    const ownedLower = new Set(userSkills.map((s) => s.toLowerCase()));
+    const source =
+      aiPlan?.palabrasClaveSugeridas?.length
+        ? aiPlan.palabrasClaveSugeridas
+        : targetJob?.requisitos?.length
+          ? targetJob.requisitos
+          : ['Docker', 'CI/CD', 'Seguridad OWASP', 'Pruebas automatizadas'];
+    return source.filter((skill) => !ownedLower.has(skill.toLowerCase()));
+  }, [aiPlan, targetJob, userSkills]);
 
   const handleGeneratePath = async () => {
     if (!targetRole.trim()) {
@@ -60,16 +79,20 @@ const CareerPathPage: React.FC = () => {
     }
     setLoadingPlan(true);
     try {
-      const cvContext = [
-        user?.titular || '',
-        user?.cv_texto || '',
-        userSkills.length ? `Habilidades actuales: ${userSkills.join(', ')}` : '',
-        applications.length
-          ? `Postulaciones recientes: ${applications.map((a) => a.vacanteTitulo).join(', ')}`
-          : '',
-      ]
-        .filter(Boolean)
-        .join('\n') || `Candidato interesado en crecer hacia ${targetRole}.`;
+      const cvContext =
+        [
+          user?.titular || '',
+          user?.cv_texto || '',
+          userSkills.length ? `Habilidades actuales: ${userSkills.join(', ')}` : '',
+          applications.length
+            ? `Postulaciones actuales: ${applications
+                .map((a) => `${a.vacanteTitulo} (${a.etapa}, ${a.compatibilidadIa}%)`)
+                .join(', ')}`
+            : '',
+          targetJob?.descripcion ? `Requisitos del puesto objetivo: ${targetJob.descripcion}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n') || `Candidato interesado en crecer hacia ${targetRole}.`;
 
       const { data } = await axiosClient.post('/agents/career-coach', {
         cvTexto: cvContext,
@@ -81,12 +104,13 @@ const CareerPathPage: React.FC = () => {
       setAiPlan({
         puntajeCvActual: Number(r.puntajeCvActual ?? avgMatch),
         puntosFuertes: Array.isArray(r.puntosFuertes) ? r.puntosFuertes : [],
+        mejorasPrioritarias: Array.isArray(r.mejorasPrioritarias) ? r.mejorasPrioritarias : [],
         palabrasClaveSugeridas: Array.isArray(r.palabrasClaveSugeridas)
           ? r.palabrasClaveSugeridas
           : [],
         planAccion30Dias: Array.isArray(r.planAccion30Dias) ? r.planAccion30Dias : [],
       });
-      toast.success('Ruta profesional actualizada', `Plan personalizado generado para "${targetRole}".`);
+      toast.success('Ruta analizada con IA', `Comparativa generada para "${targetRole}".`);
     } catch {
       toast.error(
         'No se pudo generar con IA',
@@ -97,18 +121,18 @@ const CareerPathPage: React.FC = () => {
     }
   };
 
-  const defaultPlanSteps = [
-    'Actualizar tu perfil y CV en PDF destacando logros medibles y proyectos recientes.',
-    'Completar las evaluaciones técnicas y practicar una entrevista simulada en Coach IA.',
-    'Postular a las vacantes alineadas con tu meta y dar seguimiento desde Mis Postulaciones.',
+  const defaultMissingSteps = [
+    `Reforzar experiencia práctica en los requisitos clave de "${targetRole}".`,
+    'Cuantificar logros reales en tu CV (porcentajes de mejora, proyectos entregados o tiempos reducidos).',
+    'Completar evaluaciones técnicas pendientes y practicar en el Simulador de Entrevistas IA.',
   ];
 
   const actionSteps =
-    aiPlan && aiPlan.planAccion30Dias.length > 0 ? aiPlan.planAccion30Dias : defaultPlanSteps;
+    aiPlan && aiPlan.planAccion30Dias.length > 0 ? aiPlan.planAccion30Dias : defaultMissingSteps;
 
   return (
     <div className="space-y-5">
-      {/* Encabezado + selector de meta */}
+      {/* Encabezado + selector de puesto objetivo */}
       <div className="card-nexa space-y-4">
         <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
           <div className="flex items-start gap-3">
@@ -118,7 +142,7 @@ const CareerPathPage: React.FC = () => {
             <div>
               <h1 className="text-xl font-extrabold text-nexa-slate">Mi Ruta Profesional</h1>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Define tu próximo objetivo laboral, identifica habilidades clave y sigue tu plan paso a paso.
+                Compara a la izquierda tu trayectoria real actual y a la derecha exactamente lo que te falta para alcanzar tu meta.
               </p>
             </div>
           </div>
@@ -128,14 +152,13 @@ const CareerPathPage: React.FC = () => {
           </Link>
         </div>
 
-        {/* Selector de meta + botón IA */}
         <div className="flex flex-col gap-2.5 sm:flex-row">
           <input
             type="text"
             list="nexaflow-role-options"
             value={targetRole}
             onChange={(e) => setTargetRole(e.target.value)}
-            placeholder="¿A qué puesto quieres llegar? (ej. Desarrollador Full Stack Senior)"
+            placeholder="¿A qué puesto quieres llegar?"
             className="input-field flex-1 text-xs"
           />
           <datalist id="nexaflow-role-options">
@@ -151,143 +174,245 @@ const CareerPathPage: React.FC = () => {
           >
             {loadingPlan ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Trazando ruta...
+                <Loader2 className="h-4 w-4 animate-spin" /> Analizando brechas...
               </>
             ) : (
               <>
-                <Sparkles className="h-4 w-4" /> Generar ruta con IA
+                <Sparkles className="h-4 w-4" /> Analizar mi ruta con IA
               </>
             )}
           </button>
         </div>
       </div>
 
-      {/* 3 indicadores de progreso */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <div className="card-nexa flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-              Objetivo actual
-            </p>
-            <p className="mt-1 line-clamp-1 text-sm font-extrabold text-nexa-slate">{targetRole}</p>
-          </div>
-          <Target className="h-5 w-5 shrink-0 text-nexa-primary" />
-        </div>
-
-        <div className="card-nexa flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-              Nivel de preparación
-            </p>
-            <p className="mt-1 text-xl font-extrabold text-nexa-primary">
-              {aiPlan ? `${aiPlan.puntajeCvActual}%` : avgMatch > 0 ? `${avgMatch}%` : 'Inicial'}
-            </p>
-          </div>
-          <TrendingUp className="h-5 w-5 shrink-0 text-emerald-600" />
-        </div>
-
-        <div className="card-nexa flex items-center justify-between gap-3">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-500">
-              Habilidades registradas
-            </p>
-            <p className="mt-1 text-xl font-extrabold text-nexa-slate">{userSkills.length}</p>
-          </div>
-          <BookOpen className="h-5 w-5 shrink-0 text-nexa-primary" />
-        </div>
-      </div>
-
-      {/* Línea de tiempo de la ruta + Habilidades y Vacantes recomendadas */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        {/* Plan de acción (7 cols) */}
-        <div className="card-nexa space-y-4 lg:col-span-7">
+      {/* Dos paneles lado a lado: Mi Ruta Profesional Real vs Lo que me falta */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* ==================== PANEL IZQUIERDO: MI RUTA PROFESIONAL REAL ==================== */}
+        <section className="card-nexa flex flex-col space-y-4 border-t-4 border-emerald-500">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-sm font-extrabold text-nexa-slate">
-              Plan de Acción Sugerido (30 días)
-            </h2>
-            <span className="rounded-full bg-nexa-soft px-2.5 py-0.5 text-[11px] font-bold text-nexa-primary">
-              {aiPlan ? 'Personalizado con IA' : 'Guía base'}
+            <div className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-emerald-600" />
+              <div>
+                <h2 className="text-base font-extrabold text-nexa-slate">
+                  Mi Ruta Profesional Real
+                </h2>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Tu perfil, experiencia y avance actual comprobado
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-extrabold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
+              {aiPlan ? `${aiPlan.puntajeCvActual}% listo` : avgMatch > 0 ? `${avgMatch}% afinidad` : 'Activo'}
             </span>
           </div>
 
-          <ol className="space-y-3">
-            {actionSteps.map((step, idx) => (
-              <li
-                key={idx}
-                className="flex items-start gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50"
-              >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-nexa-primary text-xs font-extrabold text-white">
-                  {idx + 1}
-                </span>
-                <p className="text-xs leading-relaxed text-slate-700 dark:text-slate-200">{step}</p>
-              </li>
-            ))}
-          </ol>
+          {/* Resumen de perfil actual */}
+          <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-800/50">
+            <p className="text-xs font-bold text-nexa-slate">
+              {user?.nombre_completo || 'Candidato'}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
+              {user?.titular || 'Profesional en desarrollo'} · {user?.ubicacion || 'Costa Rica'}
+            </p>
+            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-slate-200/70 pt-2.5 text-center dark:border-slate-700">
+              <div>
+                <p className="text-sm font-extrabold text-nexa-primary">{applications.length}</p>
+                <p className="text-[10px] text-slate-500">Postulaciones</p>
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-emerald-600">{interviews.length}</p>
+                <p className="text-[10px] text-slate-500">Entrevistas</p>
+              </div>
+              <div>
+                <p className="text-sm font-extrabold text-nexa-slate">
+                  {completedEvals}/{evaluations.length}
+                </p>
+                <p className="text-[10px] text-slate-500">Evaluaciones</p>
+              </div>
+            </div>
+          </div>
 
+          {/* Habilidades que ya dominas */}
+          <div>
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-nexa-slate">
+              <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
+              Habilidades que ya tienes ({userSkills.length})
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {userSkills.length > 0 ? (
+                userSkills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="rounded-full bg-emerald-100/80 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200"
+                  >
+                    {skill}
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs text-slate-500">
+                  Agrega tus habilidades en{' '}
+                  <Link to="/mi-perfil" className="font-semibold text-nexa-primary underline">
+                    Mi Perfil
+                  </Link>
+                  .
+                </span>
+              )}
+            </div>
+          </div>
+
+          {/* Fortalezas detectadas por IA */}
           {aiPlan && aiPlan.puntosFuertes.length > 0 && (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5 dark:border-emerald-500/30 dark:bg-emerald-500/10">
-              <p className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-200">
-                <CheckCircle2 className="h-4 w-4" /> Fortalezas de tu perfil
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 dark:border-emerald-500/30 dark:bg-emerald-500/10">
+              <p className="mb-1 text-xs font-bold text-emerald-800 dark:text-emerald-200">
+                Fortalezas confirmadas por IA
               </p>
-              <ul className="list-disc space-y-1 pl-5 text-xs text-emerald-900 dark:text-emerald-100">
+              <ul className="list-disc space-y-1 pl-4 text-xs text-emerald-900 dark:text-emerald-100">
                 {aiPlan.puntosFuertes.map((f, i) => (
                   <li key={i}>{f}</li>
                 ))}
               </ul>
             </div>
           )}
-        </div>
 
-        {/* Columna derecha: Competencias + Vacantes alineadas (5 cols) */}
-        <div className="space-y-5 lg:col-span-5">
-          <div className="card-nexa space-y-3">
-            <h2 className="text-sm font-extrabold text-nexa-slate">
-              Habilidades clave para tu ruta
-            </h2>
-            <div className="flex flex-wrap gap-1.5">
-              {(aiPlan?.palabrasClaveSugeridas?.length
-                ? aiPlan.palabrasClaveSugeridas
-                : userSkills.length > 0
-                  ? userSkills
-                  : ['React', 'TypeScript', 'Node.js', 'SQL', 'Comunicación']
-              ).map((skill) => (
-                <span
-                  key={skill}
-                  className="rounded-full bg-nexa-soft px-3 py-1 text-xs font-semibold text-nexa-primary"
-                >
-                  {skill}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          <div className="card-nexa space-y-3">
+          {/* Historial real de procesos */}
+          <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-extrabold text-nexa-slate">Vacantes alineadas</h2>
+              <p className="flex items-center gap-1.5 text-xs font-bold text-nexa-slate">
+                <Layers className="h-3.5 w-3.5 text-nexa-primary" />
+                Tu avance real en procesos
+              </p>
               <Link
-                to="/vacantes"
-                className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+                to="/mis-postulaciones"
+                className="inline-flex items-center gap-1 text-[11px] font-bold text-nexa-primary hover:text-nexa-glow"
               >
-                Ver todas <ArrowRight className="h-3.5 w-3.5" />
+                Ver todas <ArrowRight className="h-3 w-3" />
               </Link>
             </div>
+            {applications.length > 0 ? (
+              <div className="space-y-2">
+                {applications.slice(0, 4).map((app) => (
+                  <div
+                    key={app.id}
+                    className="flex items-center justify-between gap-2 rounded-xl border border-slate-200/80 px-3 py-2 text-xs dark:border-slate-800"
+                  >
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-nexa-slate">{app.vacanteTitulo}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {app.empresa} · Etapa: <strong>{app.etapa}</strong>
+                      </p>
+                    </div>
+                    <span className="shrink-0 rounded-full bg-nexa-soft px-2.5 py-0.5 text-[11px] font-bold text-nexa-primary">
+                      {app.compatibilidadIa}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-xl border border-dashed border-slate-300 p-3 text-xs text-slate-500 dark:border-slate-700">
+                Aún no tienes postulaciones registradas. Postula a tu primera vacante para ver tu avance aquí.
+              </p>
+            )}
+          </div>
+        </section>
 
-            <div className="space-y-2.5">
-              {recommendedJobs.map((job) => (
-                <Link
-                  key={job.id}
-                  to="/vacantes"
-                  className="block rounded-xl border border-slate-200/80 p-3 transition-colors hover:border-nexa-primary hover:bg-nexa-soft/40 dark:border-slate-800"
-                >
-                  <p className="text-xs font-bold text-nexa-slate">{job.titulo}</p>
-                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400">
-                    {job.empresa} · {job.modalidad} · {job.ubicacion}
-                  </p>
-                </Link>
-              ))}
+        {/* ==================== PANEL DERECHO: LO QUE ME FALTA ==================== */}
+        <section className="card-nexa flex flex-col space-y-4 border-t-4 border-amber-500">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Target className="h-5 w-5 text-amber-500" />
+              <div>
+                <h2 className="text-base font-extrabold text-nexa-slate">
+                  Lo que me falta para mi meta
+                </h2>
+                <p className="line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400">
+                  Objetivo: {targetRole}
+                </p>
+              </div>
+            </div>
+            <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-extrabold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">
+              {aiPlan ? 'Análisis IA' : 'Brechas clave'}
+            </span>
+          </div>
+
+          {/* Habilidades que te faltan desarrollar */}
+          <div>
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-nexa-slate">
+              <AlertTriangle className="h-3.5 w-3.5 text-amber-500" />
+              Competencias por adquirir o reforzar
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {missingSkills.length > 0 ? (
+                missingSkills.map((skill) => (
+                  <span
+                    key={skill}
+                    className="rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200"
+                  >
+                    + {skill}
+                  </span>
+                ))
+              ) : (
+                <span className="text-xs text-emerald-700 dark:text-emerald-300">
+                  Ya cuentas con las habilidades base; pulsa "Analizar mi ruta con IA" para detectar brechas avanzadas.
+                </span>
+              )}
             </div>
           </div>
-        </div>
+
+          {/* Mejoras prioritarias detectadas por IA */}
+          {aiPlan && aiPlan.mejorasPrioritarias.length > 0 && (
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-nexa-slate">Brechas prioritarias a cerrar</p>
+              <div className="space-y-2">
+                {aiPlan.mejorasPrioritarias.slice(0, 3).map((m, i) => (
+                  <div
+                    key={i}
+                    className="rounded-xl border border-amber-200/80 bg-amber-50/50 p-3 text-xs dark:border-amber-500/25 dark:bg-amber-500/10"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-nexa-slate">{m.seccion}</span>
+                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 dark:bg-slate-900 dark:text-amber-300">
+                        Impacto {m.impacto}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+                      {m.recomendacion}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Plan paso a paso para cerrar la brecha */}
+          <div className="space-y-2">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-nexa-slate">
+              <TrendingUp className="h-3.5 w-3.5 text-nexa-primary" />
+              Próximos pasos para lograrlo (30 días)
+            </p>
+            <ol className="space-y-2">
+              {actionSteps.map((step, idx) => (
+                <li
+                  key={idx}
+                  className="flex items-start gap-2.5 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3 text-xs dark:border-slate-800 dark:bg-slate-800/50"
+                >
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-nexa-primary text-[11px] font-extrabold text-white">
+                    {idx + 1}
+                  </span>
+                  <span className="leading-relaxed text-slate-700 dark:text-slate-200">{step}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+
+          <div className="mt-auto flex flex-wrap gap-2 pt-2">
+            <Link to="/ayuda" className="btn-primary text-xs">
+              <Sparkles className="h-3.5 w-3.5" /> Mejorar mi CV en Coach IA
+            </Link>
+            <Link to="/mi-perfil" className="btn-secondary text-xs">
+              Actualizar Mi Perfil
+            </Link>
+          </div>
+        </section>
       </div>
     </div>
   );
