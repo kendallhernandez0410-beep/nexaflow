@@ -4,14 +4,13 @@ import { useTheme } from '../context/ThemeContext';
 interface BrandLogoProps {
   light?: boolean;
   showSlogan?: boolean;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: 'sm' | 'md' | 'lg';
 }
 
 const HEIGHT_CLASS = {
-  sm: 'h-8',
-  md: 'h-11',
-  lg: 'h-14',
-  xl: 'h-16',
+  sm: 'h-7',
+  md: 'h-9',
+  lg: 'h-11',
 };
 
 const BrandLogo: React.FC<BrandLogoProps> = ({
@@ -27,10 +26,10 @@ const BrandLogo: React.FC<BrandLogoProps> = ({
       <img
         src={useLightAsset ? '/nexaflow-logo-light.png' : '/nexaflow-logo.png'}
         alt="NexaFlow Costa Rica"
-        className={`${HEIGHT_CLASS[size]} w-auto object-contain select-none drop-shadow-xs transition-transform duration-200 hover:scale-[1.02]`}
+        className={`${HEIGHT_CLASS[size]} w-auto object-contain select-none`}
       />
       {showSlogan && (
-        <p className={`mt-1.5 text-[11px] font-medium ${useLightAsset ? 'text-indigo-200' : 'text-slate-500'}`}>
+        <p className={`mt-1 text-[11px] ${useLightAsset ? 'text-indigo-200/80' : 'text-slate-500'}`}>
           Conectamos talento, impulsamos futuro.
         </p>
       )}

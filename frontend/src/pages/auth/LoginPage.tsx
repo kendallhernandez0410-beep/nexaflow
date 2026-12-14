@@ -93,7 +93,7 @@ const LoginPage: React.FC = () => {
       <div className="flex flex-col justify-between bg-nexa-deep px-6 py-8 text-white lg:w-[44%] lg:p-12">
         <div className="flex items-center justify-between gap-4">
           <Link to="/" aria-label="Volver a la página de inicio de NexaFlow">
-            <BrandLogo light size="xl" showSlogan />
+            <BrandLogo light size="lg" showSlogan />
           </Link>
           <Link
             to="/"
@@ -127,8 +127,8 @@ const LoginPage: React.FC = () => {
         <div className="w-full max-w-md space-y-6 rounded-2xl border border-indigo-100 bg-white p-6 shadow-xl shadow-indigo-950/5 sm:p-8">
           <div className="flex items-start justify-between gap-3">
             <div>
-              <div className="mb-3">
-                <BrandLogo size="md" />
+              <div className="mb-3 lg:hidden">
+                <BrandLogo size="sm" />
               </div>
               <h2 className="text-2xl font-extrabold text-nexa-slate">Iniciar sesión</h2>
               <p className="mt-1 text-sm text-slate-500">

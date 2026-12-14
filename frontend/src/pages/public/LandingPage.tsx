@@ -2,30 +2,48 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
-  Briefcase,
   Building2,
-  CheckCircle2,
-  Compass,
-  Eye,
-  HeartHandshake,
+  Check,
   Menu,
   ShieldCheck,
-  Sparkles,
-  Target,
   UserCheck,
-  Users,
   X,
 } from 'lucide-react';
 import BrandLogo from '../../components/BrandLogo';
 import ThemeToggle from '../../components/ThemeToggle';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
-import { useTheme } from '../../context/ThemeContext';
 import { AUTH_ROUTES, CANDIDATE_ROUTES, RECRUITER_ROUTES } from '../../routes/routePaths';
+
+const PREVIEW_STAGES = [
+  {
+    stage: 'Postulados',
+    count: 18,
+    accent: 'bg-slate-400',
+    sample: 'Desarrollador Full Stack · San José',
+  },
+  {
+    stage: 'Preselección',
+    count: 9,
+    accent: 'bg-indigo-400',
+    sample: 'Analista de Ciberseguridad · Remoto',
+  },
+  {
+    stage: 'Entrevista',
+    count: 5,
+    accent: 'bg-nexa-primary',
+    sample: 'Ingeniero de Datos · Heredia',
+  },
+  {
+    stage: 'Oferta',
+    count: 2,
+    accent: 'bg-emerald-500',
+    sample: 'QA Automation · Híbrido',
+  },
+];
 
 const LandingPage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
-  const { isDark } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [legalModal, setLegalModal] = useState<LegalTabType | null>(null);
 
@@ -33,18 +51,17 @@ const LandingPage: React.FC = () => {
     user?.rol === 'candidato' ? CANDIDATE_ROUTES.DASHBOARD : RECRUITER_ROUTES.DASHBOARD;
 
   const navLinks = [
-    { href: '#quienes-somos', label: 'Quiénes somos' },
     { href: '#soluciones', label: 'Soluciones' },
     { href: '#como-funciona', label: 'Cómo funciona' },
     { href: '#cumplimiento', label: 'Cumplimiento CR' },
   ];
 
   return (
-    <div className="min-h-screen bg-slate-50 text-nexa-slate">
-      {/* Barra de navegación fija */}
-      <header className="sticky top-0 z-40 border-b border-indigo-100/80 bg-white/95 backdrop-blur">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
-          <a href="#inicio" className="flex items-center">
+    <div className="min-h-screen bg-white text-nexa-slate dark:bg-slate-950">
+      {/* Navegación limpia y sobria */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3.5 sm:px-6">
+          <a href="#inicio" className="flex items-center" aria-label="NexaFlow Inicio">
             <BrandLogo size="md" />
           </a>
 
@@ -53,7 +70,7 @@ const LandingPage: React.FC = () => {
               <a
                 key={item.href}
                 href={item.href}
-                className="text-sm font-semibold text-slate-600 transition-colors hover:text-nexa-primary"
+                className="text-sm font-medium text-slate-600 transition-colors hover:text-nexa-primary dark:text-slate-300 dark:hover:text-indigo-300"
               >
                 {item.label}
               </a>
@@ -71,13 +88,12 @@ const LandingPage: React.FC = () => {
               <>
                 <Link
                   to={AUTH_ROUTES.LOGIN}
-                  className="rounded-xl border border-indigo-200 px-4 py-2 text-sm font-semibold text-nexa-primary transition-colors hover:bg-nexa-soft"
+                  className="rounded-xl px-3.5 py-2 text-sm font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   Iniciar sesión
                 </Link>
                 <Link to={AUTH_ROUTES.REGISTER} className="btn-primary text-sm">
                   Crear cuenta
-                  <ArrowRight className="h-4 w-4" />
                 </Link>
               </>
             )}
@@ -88,7 +104,7 @@ const LandingPage: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileMenuOpen((prev) => !prev)}
-              className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-600"
+              className="inline-flex items-center justify-center rounded-xl border border-slate-200 p-2 text-slate-600 dark:border-slate-700 dark:text-slate-300"
               aria-label="Abrir menú de navegación"
             >
               {mobileMenuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -96,21 +112,20 @@ const LandingPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Menú móvil */}
         {mobileMenuOpen && (
-          <div className="border-t border-indigo-100 bg-white px-4 py-4 md:hidden">
-            <div className="flex flex-col gap-3">
+          <div className="border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-slate-950 md:hidden">
+            <div className="flex flex-col gap-2">
               {navLinks.map((item) => (
                 <a
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-lg px-3 py-2 text-sm font-semibold text-slate-700 hover:bg-nexa-soft hover:text-nexa-primary"
+                  className="rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800"
                 >
                   {item.label}
                 </a>
               ))}
-              <div className="mt-2 flex flex-col gap-2 border-t border-slate-100 pt-3">
+              <div className="mt-2 flex flex-col gap-2 border-t border-slate-200 pt-3 dark:border-slate-800">
                 {isAuthenticated ? (
                   <Link
                     to={dashboardPath}
@@ -118,14 +133,13 @@ const LandingPage: React.FC = () => {
                     className="btn-primary w-full justify-center text-sm"
                   >
                     Ir a mi panel
-                    <ArrowRight className="h-4 w-4" />
                   </Link>
                 ) : (
                   <>
                     <Link
                       to={AUTH_ROUTES.LOGIN}
                       onClick={() => setMobileMenuOpen(false)}
-                      className="rounded-xl border border-indigo-200 px-4 py-2.5 text-center text-sm font-semibold text-nexa-primary hover:bg-nexa-soft"
+                      className="rounded-xl border border-slate-200 px-4 py-2.5 text-center text-sm font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
                     >
                       Iniciar sesión
                     </Link>
@@ -134,7 +148,7 @@ const LandingPage: React.FC = () => {
                       onClick={() => setMobileMenuOpen(false)}
                       className="btn-primary w-full justify-center text-sm"
                     >
-                      Crear cuenta gratis
+                      Crear cuenta
                     </Link>
                   </>
                 )}
@@ -144,420 +158,242 @@ const LandingPage: React.FC = () => {
         )}
       </header>
 
-      {/* Hero Section (adaptativo: claro en modo claro, índigo profundo en modo oscuro) */}
+      {/* Hero editorial asimétrico (sin degradados estridentes ni brillos artificiales) */}
       <section
         id="inicio"
-        className={`relative overflow-hidden transition-colors ${
-          isDark
-            ? 'bg-gradient-to-br from-nexa-deep via-[#2A2468] to-nexa-primary text-white'
-            : 'border-b border-indigo-100 bg-gradient-to-br from-white via-nexa-soft to-indigo-100/70 text-nexa-slate'
-        }`}
+        className="border-b border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40"
       >
-        <div
-          className={`pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full blur-3xl ${
-            isDark ? 'bg-nexa-glow/20' : 'bg-indigo-300/30'
-          }`}
-        />
-        <div
-          className={`pointer-events-none absolute -bottom-24 -left-24 h-80 w-80 rounded-full blur-3xl ${
-            isDark ? 'bg-indigo-400/15' : 'bg-nexa-glow/20'
-          }`}
-        />
-
-        <div className="relative mx-auto max-w-4xl px-4 py-16 text-center sm:px-6 lg:px-8 lg:py-24">
-          <div className="space-y-6">
-            <span
-              className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs font-semibold ${
-                isDark
-                  ? 'border-indigo-300/30 bg-white/10 text-indigo-100'
-                  : 'border-indigo-200 bg-white text-nexa-primary shadow-sm'
-              }`}
-            >
-              <Sparkles className={`h-3.5 w-3.5 ${isDark ? 'text-nexa-glow' : 'text-nexa-primary'}`} />
-              Plataforma ATS con IA · Diseñada para Costa Rica
-            </span>
-
-            <h1
-              className={`text-4xl font-extrabold leading-tight tracking-tight sm:text-5xl lg:text-[3.35rem] ${
-                isDark ? 'text-white' : 'text-nexa-deep'
-              }`}
-            >
-              Conectamos talento,{' '}
-              <span className={isDark ? 'text-nexa-glow' : 'text-nexa-primary'}>
-                impulsamos futuro.
-              </span>
-            </h1>
-
-            <p
-              className={`mx-auto max-w-2xl text-base leading-relaxed sm:text-lg ${
-                isDark ? 'text-indigo-100/90' : 'text-slate-600'
-              }`}
-            >
-              NexaFlow Costa Rica transforma la atracción y selección de personal con{' '}
-              <strong>12 agentes de Inteligencia Artificial</strong>, gestión multi-empresa,
-              integración en vivo con el <strong>BCCR</strong> y el{' '}
-              <strong>Ministerio de Hacienda</strong>, y cumplimiento nativo de la{' '}
-              <strong>Ley N.º 8968</strong>.
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+          <div className="space-y-6 lg:col-span-7">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-nexa-primary dark:text-indigo-400">
+              NexaFlow · Costa Rica
             </p>
 
-            <div className="flex flex-col justify-center gap-3 pt-2 sm:flex-row">
+            <h1 className="text-3xl font-extrabold leading-[1.15] tracking-tight text-slate-900 dark:text-white sm:text-5xl">
+              Reclutamiento claro, ordenado y adaptado a Costa Rica.
+            </h1>
+
+            <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+              Centraliza tus vacantes, evalúa currículos por mérito, da seguimiento al embudo de
+              selección y cumple con la Ley N.º 8968 desde una sola plataforma.
+            </p>
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 to={isAuthenticated ? dashboardPath : AUTH_ROUTES.LOGIN}
-                className={`inline-flex items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-sm font-bold shadow-lg transition-all ${
-                  isDark
-                    ? 'bg-white text-nexa-deep shadow-indigo-950/25 hover:bg-nexa-soft'
-                    : 'bg-nexa-primary text-white shadow-indigo-600/20 hover:bg-nexa-deep'
-                }`}
+                className="btn-primary px-5 py-3 text-sm"
               >
-                {isAuthenticated ? 'Ir a mi panel' : 'Iniciar sesión'}
+                {isAuthenticated ? 'Ir a mi panel' : 'Ingresar a la plataforma'}
                 <ArrowRight className="h-4 w-4" />
               </Link>
               {!isAuthenticated && (
                 <Link
                   to={AUTH_ROUTES.REGISTER}
-                  className={`inline-flex items-center justify-center gap-2 rounded-xl border px-6 py-3.5 text-sm font-bold transition-all ${
-                    isDark
-                      ? 'border-indigo-300/50 bg-white/10 text-white backdrop-blur hover:bg-white/20'
-                      : 'border-indigo-200 bg-white text-nexa-primary hover:border-nexa-primary hover:bg-nexa-soft'
-                  }`}
+                  className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-800 transition-colors hover:border-nexa-primary hover:text-nexa-primary dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
                 >
-                  Registrarme como candidato
+                  Postular como candidato
                 </Link>
               )}
             </div>
 
-            <div className="mx-auto grid max-w-2xl grid-cols-2 gap-4 pt-4 sm:grid-cols-4">
-              {[
-                { value: '12', label: 'Agentes de IA' },
-                { value: '3', label: 'Workflows n8n' },
-                { value: '100%', label: 'Ley N.º 8968 CR' },
-                { value: 'CRC/USD', label: 'Tipo de cambio BCCR' },
-              ].map((stat) => (
-                <div
-                  key={stat.label}
-                  className={`rounded-xl border p-3 ${
-                    isDark
-                      ? 'border-white/15 bg-white/5'
-                      : 'border-indigo-100 bg-white/90 shadow-sm'
-                  }`}
-                >
-                  <p className={`text-2xl font-extrabold ${isDark ? 'text-white' : 'text-nexa-deep'}`}>
-                    {stat.value}
+            <div className="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs text-slate-500 dark:text-slate-400">
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-emerald-600" /> Protección de datos Ley N.º 8968
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-emerald-600" /> Tipo de cambio BCCR (CRC/USD)
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Check className="h-3.5 w-3.5 text-emerald-600" /> Validación Ministerio de Hacienda
+              </span>
+            </div>
+          </div>
+
+          {/* Vista previa realista del tablero ATS */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">
+                    Embudo de selección activo
                   </p>
-                  <p className={`text-xs ${isDark ? 'text-indigo-200' : 'text-slate-500'}`}>
-                    {stat.label}
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Seguimiento en tiempo real por vacante
                   </p>
                 </div>
-              ))}
+                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  En vivo
+                </span>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                {PREVIEW_STAGES.map((row) => (
+                  <div
+                    key={row.stage}
+                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/50"
+                  >
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${row.accent}`} />
+                      <div className="min-w-0">
+                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                          {row.stage}
+                        </p>
+                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
+                          {row.sample}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="ml-3 rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-slate-800 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-white dark:ring-slate-700">
+                      {row.count}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
-      {/* Sección Quiénes somos */}
-      <section id="quienes-somos" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="mx-auto max-w-3xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-nexa-soft px-3 py-1 text-xs font-bold text-nexa-primary">
-            <Users className="h-3.5 w-3.5" /> Quiénes somos
-          </span>
-          <h2 className="mt-3 text-3xl font-extrabold tracking-tight text-nexa-slate sm:text-4xl">
-            Tecnología costarricense para un reclutamiento más humano, ágil y transparente
+      {/* Soluciones por perfil (3 columnas sobrias) */}
+      <section id="soluciones" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="max-w-2xl">
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Un espacio diseñado para cada rol del proceso
           </h2>
-          <p className="mt-4 text-base leading-relaxed text-slate-600">
-            <strong>NexaFlow Costa Rica</strong> es una plataforma SaaS de gestión de talento (ATS)
-            creada para cerrar la brecha entre profesionales destacados y empresas innovadoras del
-            país. Unimos arquitectura moderna, Inteligencia Artificial ética y estricto apego al
-            marco legal costarricense para que cada proceso de contratación sea justo, rápido y
-            medible.
+          <p className="mt-2 text-sm text-slate-600 dark:text-slate-400">
+            Herramientas concretas para reclutadores, candidatos y administradores sin pantallas recargadas.
           </p>
         </div>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          <div className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-nexa-soft text-nexa-primary">
-              <Target className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 text-lg font-bold text-nexa-slate">Nuestra Misión</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Empoderar a equipos de talento humano y candidatos en Costa Rica mediante herramientas
-              de Inteligencia Artificial transparentes que eliminan sesgos y aceleran la toma de
-              decisiones.
+        <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <Building2 className="h-5 w-5 text-nexa-primary" />
+            <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
+              Equipos de reclutamiento
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              Publica vacantes, revisa CVs con evaluación por mérito, agenda entrevistas y emite
+              cartas de oferta en PDF desde el tablero Kanban.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-nexa-soft text-nexa-primary">
-              <Eye className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 text-lg font-bold text-nexa-slate">Nuestra Visión</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Ser la plataforma referente de atracción y desarrollo de talento en Centroamérica,
-              reconocida por su seguridad multi-empresa, cumplimiento legal y excelencia en
-              experiencia de usuario.
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <UserCheck className="h-5 w-5 text-nexa-primary" />
+            <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
+              Candidatos
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              Explora puestos activos en Costa Rica, sube tu CV para recibir sugerencias de mejora y
+              sigue el estado real de cada postulación.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-nexa-soft text-nexa-primary">
-              <HeartHandshake className="h-5 w-5" />
-            </div>
-            <h3 className="mt-4 text-lg font-bold text-nexa-slate">Nuestros Valores</h3>
-            <p className="mt-2 text-sm leading-relaxed text-slate-600">
-              Ética en el uso de IA, respeto absoluto a la privacidad (Ley N.º 8968), igualdad de
-              oportunidades sin discriminación y trazabilidad completa en cada etapa del proceso.
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+            <ShieldCheck className="h-5 w-5 text-nexa-primary" />
+            <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-white">
+              Administración y cumplimiento
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+              Reportes diarios automáticos de vacantes, auditoría de derechos ARCO (Ley N.º 8968) y
+              control de accesos por empresa.
             </p>
           </div>
         </div>
       </section>
 
-      {/* Sección Soluciones por Rol */}
-      <section id="soluciones" className="border-y border-indigo-100 bg-white py-16 lg:py-20">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-nexa-soft px-3 py-1 text-xs font-bold text-nexa-primary">
-              <Briefcase className="h-3.5 w-3.5" /> Dos portales, un solo ecosistema
-            </span>
-            <h2 className="mt-3 text-3xl font-extrabold text-nexa-slate sm:text-4xl">
-              Diseñado para candidatos y equipos de reclutamiento
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-8 lg:grid-cols-2">
-            {/* Portal Candidato */}
-            <div className="rounded-2xl border border-indigo-100 bg-slate-50/70 p-7 sm:p-8">
-              <div className="inline-flex items-center gap-2 rounded-xl bg-nexa-soft px-3.5 py-2 text-sm font-bold text-nexa-primary">
-                <UserCheck className="h-4 w-4" /> Portal del Candidato
-              </div>
-              <h3 className="mt-4 text-2xl font-extrabold text-nexa-slate">
-                Impulsa tu carrera profesional con guía inteligente
-              </h3>
-              <p className="mt-2 text-sm text-slate-600">
-                Encuentra vacantes verificadas en todo el país y prepárate con herramientas de IA
-                creadas para destacar tu perfil.
-              </p>
-
-              <ul className="mt-6 space-y-3">
-                {[
-                  'Catálogo de vacantes filtrable con salarios claros en colones (CRC) y dólares (USD).',
-                  'Carga de CV en PDF con diagnóstico automático de compatibilidad y mejoras sugeridas.',
-                  'Simulador de entrevistas por texto y voz con retroalimentación instantánea.',
-                  'Seguimiento en vivo de postulaciones, entrevistas, evaluaciones y mensajería directa.',
-                  'Panel de Privacidad ARCO para descargar tu expediente o solicitar baja definitiva.',
-                ].map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-sm text-slate-700">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-nexa-primary" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-7">
-                <Link to={AUTH_ROUTES.REGISTER} className="btn-primary text-sm">
-                  Crear cuenta de candidato
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-
-            {/* Panel Reclutador / Admin */}
-            <div className="rounded-2xl border border-nexa-deep/15 bg-nexa-deep p-7 text-white sm:p-8">
-              <div className="inline-flex items-center gap-2 rounded-xl bg-white/10 px-3.5 py-2 text-sm font-bold text-indigo-100">
-                <Building2 className="h-4 w-4 text-nexa-glow" /> Panel Corporativo (Reclutador &amp; Admin)
-              </div>
-              <h3 className="mt-4 text-2xl font-extrabold text-white">
-                Contrata mejor en la mitad del tiempo
-              </h3>
-              <p className="mt-2 text-sm text-indigo-100/80">
-                Centraliza vacantes, embudo Kanban, evaluaciones técnicas y reportes ejecutivos con
-                aislamiento estricto por empresa.
-              </p>
-
-              <ul className="mt-6 space-y-3">
-                {[
-                  'Redactor de vacantes con IA encadenado automáticamente a auditoría Ley N.º 8968.',
-                  'Embudo Kanban interactivo con disparadores automáticos hacia workflows de n8n.',
-                  'Comparador inteligente de candidatos, generador de pruebas técnicas y banners 1200×628.',
-                  'Escáner de constancias tributarias con visión IA y validación en vivo ante Hacienda CR.',
-                  'Reportes ejecutivos exportables en CSV, bitácora auditable de IA y Copiloto Admin.',
-                ].map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-sm text-indigo-100">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-nexa-glow" />
-                    <span>{point}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-7">
-                <Link
-                  to={AUTH_ROUTES.LOGIN}
-                  className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-2.5 text-sm font-bold text-nexa-deep transition-colors hover:bg-nexa-soft"
-                >
-                  Ingresar al panel corporativo
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Sección Cómo funciona */}
-      <section id="como-funciona" className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
-        <div className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-nexa-soft px-3 py-1 text-xs font-bold text-nexa-primary">
-            <Compass className="h-3.5 w-3.5" /> Proceso simple
-          </span>
-          <h2 className="mt-3 text-3xl font-extrabold text-nexa-slate sm:text-4xl">
-            ¿Cómo funciona NexaFlow?
+      {/* Cómo funciona (3 pasos lineales limpios) */}
+      <section
+        id="como-funciona"
+        className="border-y border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40"
+      >
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+          <h2 className="text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            Cómo funciona
           </h2>
+          <div className="mt-8 grid grid-cols-1 gap-8 md:grid-cols-3">
+            {[
+              {
+                num: '01',
+                title: 'Publicación y registro',
+                desc: 'Las empresas publican vacantes claras y los candidatos crean su perfil con consentimiento informado.',
+              },
+              {
+                num: '02',
+                title: 'Evaluación objetiva',
+                desc: 'Se analiza la compatibilidad del CV frente a los requisitos del puesto y se coordinan pruebas o entrevistas.',
+              },
+              {
+                num: '03',
+                title: 'Decisión y seguimiento',
+                desc: 'Cada etapa queda registrada con reportes actualizados cada 24 horas y trazabilidad completa.',
+              },
+            ].map((step) => (
+              <div key={step.num} className="space-y-2 border-t border-slate-300 pt-4 dark:border-slate-700">
+                <span className="text-xs font-extrabold tracking-wider text-nexa-primary dark:text-indigo-400">
+                  {step.num}
+                </span>
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">{step.title}</h3>
+                <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                  {step.desc}
+                </p>
+              </div>
+            ))}
+          </div>
         </div>
+      </section>
 
-        <div className="mt-12 grid gap-6 md:grid-cols-3">
-          {[
-            {
-              step: '01',
-              title: 'Regístrate o inicia sesión',
-              desc: 'Accede según tu rol con autenticación segura mediante cookies httpOnly y aceptación explícita de la Ley N.º 8968.',
-            },
-            {
-              step: '02',
-              title: 'Activa la Inteligencia Artificial',
-              desc: 'Analiza CVs PDF, redacta ofertas libres de sesgos, practica entrevistas o compara candidatos con respaldo multi-proveedor.',
-            },
-            {
-              step: '03',
-              title: 'Gestiona y contrata con trazabilidad',
-              desc: 'Mueve postulantes en el Kanban, agenda entrevistas, valida datos tributarios en Hacienda y monitorea métricas en vivo.',
-            },
-          ].map((item) => (
-            <div
-              key={item.step}
-              className="relative rounded-2xl border border-indigo-100 bg-white p-6 shadow-sm"
+      {/* Cumplimiento Costa Rica + CTA final */}
+      <section id="cumplimiento" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
+        <div className="flex flex-col justify-between gap-6 rounded-2xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8 lg:flex-row lg:items-center">
+          <div className="max-w-2xl space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-nexa-primary dark:text-indigo-400">
+              Privacidad y normativa local
+            </p>
+            <h2 className="text-xl font-extrabold text-slate-900 dark:text-white">
+              Datos protegidos bajo la Ley N.º 8968 de Costa Rica
+            </h2>
+            <p className="text-sm text-slate-600 dark:text-slate-400">
+              Cada usuario puede descargar su expediente, revocar consentimientos o solicitar la
+              eliminación de sus datos personales en cualquier momento.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <Link
+              to={isAuthenticated ? dashboardPath : AUTH_ROUTES.LOGIN}
+              className="btn-primary px-5 py-3 text-sm"
             >
-              <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-nexa-primary text-sm font-extrabold text-white">
-                {item.step}
-              </span>
-              <h3 className="mt-4 text-lg font-bold text-nexa-slate">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{item.desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Sección Cumplimiento y Seguridad CR */}
-      <section id="cumplimiento" className="mx-auto max-w-7xl px-4 pb-16 sm:px-6 lg:px-8 lg:pb-20">
-        <div className="rounded-3xl border border-indigo-200/80 bg-gradient-to-r from-nexa-soft via-white to-indigo-50 p-8 sm:p-10">
-          <div className="grid items-center gap-8 lg:grid-cols-12">
-            <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1 text-xs font-bold text-nexa-primary shadow-sm">
-                <ShieldCheck className="h-3.5 w-3.5" /> Gobernanza y Seguridad
-              </span>
-              <h2 className="mt-3 text-2xl font-extrabold text-nexa-slate sm:text-3xl">
-                Cumplimiento nativo de la Ley N.º 8968 de Costa Rica
-              </h2>
-              <p className="mt-3 text-sm leading-relaxed text-slate-600 sm:text-base">
-                Protegemos los datos personales desde el diseño: cada cuenta exige consentimiento
-                informado auditable, las contraseñas se cifran con <strong>bcrypt</strong>, los
-                datos personales se enmascaran antes de consultarse con modelos de IA y cada usuario
-                puede ejercer sus <strong>derechos ARCO</strong> directamente desde su perfil.
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 lg:col-span-5 lg:items-end">
-              <button
-                type="button"
-                onClick={() => setLegalModal('privacy')}
-                className="w-full rounded-xl border border-indigo-200 bg-white px-5 py-3 text-left text-sm font-bold text-nexa-deep shadow-sm transition-colors hover:border-nexa-primary hover:bg-nexa-soft lg:w-72"
-              >
-                Leer Política de Privacidad (Ley N.º 8968) →
-              </button>
-              <button
-                type="button"
-                onClick={() => setLegalModal('terms')}
-                className="w-full rounded-xl border border-indigo-200 bg-white px-5 py-3 text-left text-sm font-bold text-nexa-deep shadow-sm transition-colors hover:border-nexa-primary hover:bg-nexa-soft lg:w-72"
-              >
-                Leer Términos y Condiciones de IA →
-              </button>
-            </div>
+              {isAuthenticated ? 'Ir a mi panel' : 'Comenzar ahora'}
+              <ArrowRight className="h-4 w-4" />
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* Footer institucional */}
-      <footer className="bg-nexa-deep text-indigo-100">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <div className="grid gap-8 md:grid-cols-4">
-            <div className="md:col-span-2">
-              <BrandLogo light showSlogan size="md" />
-              <p className="mt-3 max-w-md text-xs leading-relaxed text-indigo-200/80">
-                Plataforma SaaS costarricense de atracción y selección de talento impulsada por
-                Inteligencia Artificial, integración con BCCR y Ministerio de Hacienda, y
-                gobernanza bajo la Ley N.º 8968.
-              </p>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white">Navegación</h4>
-              <ul className="mt-3 space-y-2 text-xs text-indigo-200/85">
-                {navLinks.map((item) => (
-                  <li key={item.href}>
-                    <a href={item.href} className="hover:text-white">
-                      {item.label}
-                    </a>
-                  </li>
-                ))}
-                <li>
-                  <Link to={AUTH_ROUTES.LOGIN} className="hover:text-white">
-                    Iniciar sesión
-                  </Link>
-                </li>
-                <li>
-                  <Link to={AUTH_ROUTES.REGISTER} className="hover:text-white">
-                    Crear cuenta
-                  </Link>
-                </li>
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-xs font-bold uppercase tracking-wider text-white">
-                Marco Legal CR
-              </h4>
-              <ul className="mt-3 space-y-2 text-xs text-indigo-200/85">
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setLegalModal('privacy')}
-                    className="hover:text-white"
-                  >
-                    Política de Privacidad (Ley N.º 8968)
-                  </button>
-                </li>
-                <li>
-                  <button
-                    type="button"
-                    onClick={() => setLegalModal('terms')}
-                    className="hover:text-white"
-                  >
-                    Términos y Condiciones
-                  </button>
-                </li>
-              </ul>
-            </div>
-          </div>
-
-          <div className="mt-10 border-t border-white/10 pt-6 text-center text-xs text-indigo-200/70 sm:flex sm:items-center sm:justify-between sm:text-left">
-            <p>© {new Date().getFullYear()} NexaFlow Costa Rica. Todos los derechos reservados.</p>
-            <p className="mt-2 sm:mt-0">San José, Costa Rica · Ley N.º 8968 (PRODHAB)</p>
+      {/* Footer minimalista */}
+      <footer className="border-t border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-950">
+        <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 sm:flex-row sm:items-center sm:px-6">
+          <BrandLogo size="sm" showSlogan />
+          <div className="flex flex-wrap items-center gap-5 text-xs text-slate-500 dark:text-slate-400">
+            <button
+              type="button"
+              onClick={() => setLegalModal('privacidad')}
+              className="hover:text-nexa-primary"
+            >
+              Política de Privacidad
+            </button>
+            <button
+              type="button"
+              onClick={() => setLegalModal('terminos')}
+              className="hover:text-nexa-primary"
+            >
+              Términos y Condiciones
+            </button>
+            <span>© {new Date().getFullYear()} NexaFlow Costa Rica</span>
           </div>
         </div>
       </footer>
 
-      <LegalModal
-        isOpen={legalModal !== null}
-        initialTab={legalModal || 'privacy'}
-        onClose={() => setLegalModal(null)}
-      />
+      {legalModal && <LegalModal activeTab={legalModal} onClose={() => setLegalModal(null)} />}
     </div>
   );
 };
