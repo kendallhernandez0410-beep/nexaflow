@@ -15,33 +15,6 @@ import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
 import { AUTH_ROUTES, CANDIDATE_ROUTES, RECRUITER_ROUTES } from '../../routes/routePaths';
 
-const PREVIEW_STAGES = [
-  {
-    stage: 'Postulados',
-    count: 18,
-    accent: 'bg-slate-400',
-    sample: 'Desarrollador Full Stack · San José',
-  },
-  {
-    stage: 'Preselección',
-    count: 9,
-    accent: 'bg-indigo-400',
-    sample: 'Analista de Ciberseguridad · Remoto',
-  },
-  {
-    stage: 'Entrevista',
-    count: 5,
-    accent: 'bg-nexa-primary',
-    sample: 'Ingeniero de Datos · Heredia',
-  },
-  {
-    stage: 'Oferta',
-    count: 2,
-    accent: 'bg-emerald-500',
-    sample: 'QA Automation · Híbrido',
-  },
-];
-
 const LandingPage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -158,13 +131,13 @@ const LandingPage: React.FC = () => {
         )}
       </header>
 
-      {/* Hero editorial asimétrico (sin degradados estridentes ni brillos artificiales) */}
+      {/* Hero editorial limpio */}
       <section
         id="inicio"
         className="border-b border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40"
       >
-        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
-          <div className="space-y-6 lg:col-span-7">
+        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
+          <div className="max-w-3xl space-y-6">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-nexa-primary dark:text-indigo-400">
               NexaFlow · Costa Rica
             </p>
@@ -173,7 +146,7 @@ const LandingPage: React.FC = () => {
               Reclutamiento claro, ordenado y adaptado a Costa Rica.
             </h1>
 
-            <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
               Centraliza tus vacantes, evalúa currículos por mérito, da seguimiento al embudo de
               selección y cumple con la Ley N.º 8968 desde una sola plataforma.
             </p>
@@ -206,49 +179,6 @@ const LandingPage: React.FC = () => {
               <span className="inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5 text-emerald-600" /> Validación Ministerio de Hacienda
               </span>
-            </div>
-          </div>
-
-          {/* Vista previa realista del tablero ATS */}
-          <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
-                <div>
-                  <p className="text-xs font-bold text-slate-900 dark:text-white">
-                    Embudo de selección activo
-                  </p>
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Seguimiento en tiempo real por vacante
-                  </p>
-                </div>
-                <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-                  En vivo
-                </span>
-              </div>
-
-              <div className="mt-4 space-y-3">
-                {PREVIEW_STAGES.map((row) => (
-                  <div
-                    key={row.stage}
-                    className="flex items-center justify-between rounded-xl border border-slate-100 bg-slate-50/70 px-3.5 py-2.5 dark:border-slate-800 dark:bg-slate-800/50"
-                  >
-                    <div className="flex items-center gap-3 min-w-0">
-                      <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${row.accent}`} />
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
-                          {row.stage}
-                        </p>
-                        <p className="truncate text-[11px] text-slate-500 dark:text-slate-400">
-                          {row.sample}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="ml-3 rounded-lg bg-white px-2.5 py-1 text-xs font-extrabold text-slate-800 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-white dark:ring-slate-700">
-                      {row.count}
-                    </span>
-                  </div>
-                ))}
-              </div>
             </div>
           </div>
         </div>
