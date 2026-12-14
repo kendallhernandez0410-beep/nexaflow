@@ -3,7 +3,6 @@ import {
   Bot,
   Sparkles,
   Send,
-  MessageSquareCode,
   Mic,
   MicOff,
   Volume2,
@@ -12,6 +11,9 @@ import {
   AlertTriangle,
   Award,
   RotateCcw,
+  Upload,
+  FileText,
+  X,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -20,7 +22,6 @@ import { useVoiceInterview } from '../../hooks/useVoiceInterview';
 import LoadingSpinner from '../../components/LoadingSpinner';
 
 type InteractionMode = 'chat' | 'voice';
-type ChatAgentMode = 'careerCoachAgent' | 'interviewSimulatorAgent';
 
 interface AiChatEntry {
   id: string;
@@ -29,6 +30,51 @@ interface AiChatEntry {
   content: string;
   score?: number;
 }
+
+// El Coach de Carrera no es un chat: analiza un CV y devuelve un informe estructurado.
+interface CoachResult {
+  puntajeCvActual: number;
+  puntosFuertes: string[];
+  mejorasPrioritarias: Array<{
+    seccion: string;
+    recomendacion: string;
+    impacto: 'alto' | 'medio' | 'bajo';
+  }>;
+  palabrasClaveSugeridas: string[];
+  planAccion30Dias: string[];
+  modo: 'ia' | 'respaldo';
+}
+
+const COACH_FALLBACK: CoachResult = {
+  puntajeCvActual: 0,
+  puntosFuertes: [],
+  mejorasPrioritarias: [
+    {
+      seccion: 'Logros',
+      recomendacion: 'Cuantifica tus logros con métricas (% de mejora, tiempos reducidos).',
+      impacto: 'alto',
+    },
+    {
+      seccion: 'Encabezado',
+      recomendacion: 'Destaca tecnologías clave al inicio del CV: React, TypeScript, Node.js, MySQL.',
+      impacto: 'medio',
+    },
+    {
+      seccion: 'Portafolio',
+      recomendacion: 'Incluye enlace a GitHub o portafolio técnico.',
+      impacto: 'bajo',
+    },
+  ],
+  palabrasClaveSugeridas: [],
+  planAccion30Dias: [],
+  modo: 'respaldo',
+};
+
+const IMPACTO_CLASES: Record<CoachResult['mejorasPrioritarias'][number]['impacto'], string> = {
+  alto: 'bg-rose-100 text-rose-700',
+  medio: 'bg-amber-100 text-amber-700',
+  bajo: 'bg-slate-100 text-slate-600',
+};
 
 const INITIAL_VOICE_QUESTION =
   '¡Bienvenido a tu entrevista simulada en NexaFlow! Cuéntame brevemente sobre tu experiencia principal y por qué te interesa este puesto.';
@@ -44,16 +90,22 @@ const CandidateAiHelpPage: React.FC = () => {
   const [puesto, setPuesto] = useState('Desarrollador Full Stack Senior');
   const [loading, setLoading] = useState(false);
 
-  // Estado Modo Chat
-  const [chatAgent, setChatAgent] = useState<ChatAgentMode>('careerCoachAgent');
+  // Estado del Coach de Carrera (formulario + archivo CV PDF/TXT + informe estructurado)
+  const [cvDraft, setCvDraft] = useState<string>(user?.cv_texto || '');
+  const [cvFile, setCvFile] = useState<File | null>(null);
+  const [objetivoCoach, setObjetivoCoach] = useState<string>('');
+  const [coachLoading, setCoachLoading] = useState(false);
+  const [coachResult, setCoachResult] = useState<CoachResult | null>(null);
+
+  // Estado Modo Chat (solo Simulador de Entrevista)
   const [inputText, setInputText] = useState('');
   const [history, setHistory] = useState<AiChatEntry[]>([
     {
       id: 'welcome',
       role: 'assistant',
-      agentLabel: 'NexaFlow IA',
+      agentLabel: 'Simulador de Entrevista',
       content:
-        '¡Hola! Selecciona entre Coach de Carrera (mejoras para tu CV) o Simulador de Entrevista (preguntas técnicas y conductuales STAR). También puedes cambiar arriba al Modo Entrevista por Voz.',
+        'Escribe tu respuesta de práctica para recibir retroalimentación y la siguiente pregunta. Para mejorar tu CV usa el Coach de Carrera de arriba.',
     },
   ]);
 
@@ -68,67 +120,109 @@ const CandidateAiHelpPage: React.FC = () => {
     Array<{ rol: 'entrevistador' | 'candidato'; contenido: string; puntuacion?: number }>
   >([{ rol: 'entrevistador', contenido: INITIAL_VOICE_QUESTION }]);
 
+  const handleSelectCvFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] || null;
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      toast.warning('Archivo demasiado grande', 'El CV debe pesar máximo 5 MB.');
+      e.target.value = '';
+      return;
+    }
+    setCvFile(file);
+  };
+
+  const handleAnalyzeCv = async () => {
+    const cv = cvDraft.trim();
+    if (!cv && !cvFile) {
+      toast.warning('Falta tu CV', 'Sube tu CV en PDF/TXT o pega el texto para analizarlo.');
+      return;
+    }
+
+    setCoachLoading(true);
+    try {
+      let responseData;
+      if (cvFile) {
+        const formData = new FormData();
+        formData.append('cv', cvFile);
+        formData.append('objetivoProfesional', objetivoCoach.trim() || puesto);
+        if (cv) formData.append('cvTexto', cv);
+        formData.append('habilidadesActuales', JSON.stringify(user?.habilidades || []));
+        const res = await axiosClient.post('/agents/career-coach', formData, {
+          headers: { 'Content-Type': 'multipart/form-data' },
+        });
+        responseData = res.data;
+      } else {
+        const res = await axiosClient.post('/agents/career-coach', {
+          cvTexto: cv,
+          objetivoProfesional: objetivoCoach.trim() || puesto,
+          habilidadesActuales: user?.habilidades || [],
+        });
+        responseData = res.data;
+      }
+
+      const r = responseData.data?.resultado ?? {};
+      setCoachResult({
+        puntajeCvActual: Number(r.puntajeCvActual ?? 0),
+        puntosFuertes: Array.isArray(r.puntosFuertes) ? r.puntosFuertes : [],
+        mejorasPrioritarias: Array.isArray(r.mejorasPrioritarias) ? r.mejorasPrioritarias : [],
+        palabrasClaveSugeridas: Array.isArray(r.palabrasClaveSugeridas)
+          ? r.palabrasClaveSugeridas
+          : [],
+        planAccion30Dias: Array.isArray(r.planAccion30Dias) ? r.planAccion30Dias : [],
+        modo: 'ia',
+      });
+      toast.success(
+        'CV analizado con IA',
+        cvFile ? `Se analizó tu archivo "${cvFile.name}".` : 'Revisa tu informe de mejoras.'
+      );
+    } catch {
+      setCoachResult(COACH_FALLBACK);
+      toast.info('Análisis en modo respaldo');
+    } finally {
+      setCoachLoading(false);
+    }
+  };
+
   const handleAskChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    const promptText = inputText.trim() || user?.cv_texto || '';
-    if (!promptText) {
-      toast.warning('Ingresa texto', 'Escribe tu consulta, CV o respuesta de entrevista.');
+    const answer = inputText.trim();
+    if (!answer) {
+      toast.warning('Escribe tu respuesta', 'Responde a la pregunta o pide una nueva.');
       return;
     }
 
     setHistory((prev) => [
       ...prev,
-      { id: `u-${Date.now()}`, role: 'user', content: promptText },
+      { id: `u-${Date.now()}`, role: 'user', content: answer },
     ]);
     setInputText('');
     setLoading(true);
 
     try {
-      if (chatAgent === 'careerCoachAgent') {
-        const { data } = await axiosClient.post('/agents/career-coach', {
-          cvTexto: promptText,
-          objetivoProfesional: puesto,
-          habilidadesActuales: user?.habilidades || [],
-        });
-        const r = data.data?.resultado;
-        const formatted = `Puntaje actual estimado: ${r?.puntajeCvActual ?? 82}/100\n\nPuntos fuertes:\n• ${(r?.puntosFuertes || []).join('\n• ')}\n\nMejoras prioritarias:\n• ${(r?.mejorasPrioritarias || []).map((m: { seccion: string; recomendacion: string }) => `${m.seccion}: ${m.recomendacion}`).join('\n• ')}`;
-        setHistory((prev) => [
-          ...prev,
-          { id: `a-${Date.now()}`, role: 'assistant', agentLabel: 'Coach de Carrera', content: formatted },
-        ]);
-      } else {
-        const { data } = await axiosClient.post('/agents/interview-simulator', {
-          puesto,
-          nivel: 'Senior',
-          respuestaPreviaCandidato: promptText,
-        });
-        const r = data.data?.resultado;
-        const formatted = `${r?.retroalimentacion_breve ? `Retroalimentación (${r.puntuacion_respuesta ?? 85}/100): ${r.retroalimentacion_breve}\n\n` : ''}Preguntas técnicas:\n• ${(r?.preguntasTecnicas || []).map((p: { pregunta: string }) => p.pregunta).join('\n• ')}\n\nPreguntas conductuales (STAR):\n• ${(r?.preguntasConductuales || []).map((p: { pregunta: string }) => p.pregunta).join('\n• ')}`;
-        setHistory((prev) => [
-          ...prev,
-          {
-            id: `a-${Date.now()}`,
-            role: 'assistant',
-            agentLabel: 'Simulador de Entrevista',
-            content: formatted,
-          },
-        ]);
-      }
-    } catch {
-      const fallback =
-        chatAgent === 'careerCoachAgent'
-          ? 'Sugerencia (modo local — configura OPENROUTER_API_KEY en backend/.env para IA en vivo):\n• Cuantifica tus logros con métricas (% de mejora, tiempos reducidos).\n• Destaca tecnologías clave al inicio del CV: React, TypeScript, Node.js, MySQL.\n• Incluye enlace a GitHub o portafolio técnico.'
-          : `Simulación para ${puesto} (modo local):\n• Técnica: ¿Cómo diseñarías autenticación JWT segura con control de roles en servidor?\n• Conductual (STAR): Cuéntame de una ocasión donde resolviste un cuello de botella crítico en producción.`;
+      const { data } = await axiosClient.post('/agents/interview-simulator', {
+        puesto,
+        nivel: 'Senior',
+        respuestaPreviaCandidato: answer,
+      });
+      const r = data.data?.resultado;
+      const formatted = `${r?.retroalimentacion_breve ? `Retroalimentación (${r.puntuacion_respuesta ?? 85}/100): ${r.retroalimentacion_breve}\n\n` : ''}Preguntas técnicas:\n• ${(r?.preguntasTecnicas || []).map((p: { pregunta: string }) => p.pregunta).join('\n• ')}\n\nPreguntas conductuales (STAR):\n• ${(r?.preguntasConductuales || []).map((p: { pregunta: string }) => p.pregunta).join('\n• ')}`;
       setHistory((prev) => [
         ...prev,
         {
           id: `a-${Date.now()}`,
           role: 'assistant',
-          agentLabel:
-            chatAgent === 'careerCoachAgent'
-              ? 'Coach de Carrera (respaldo)'
-              : 'Simulador de Entrevista (respaldo)',
-          content: fallback,
+          agentLabel: 'Simulador de Entrevista',
+          content: formatted,
+        },
+      ]);
+    } catch {
+      setHistory((prev) => [
+        ...prev,
+        {
+          id: `a-${Date.now()}`,
+          role: 'assistant',
+          agentLabel: 'Simulador de Entrevista (respaldo)',
+          content: `Simulación para ${puesto} (modo local):\n• Técnica: ¿Cómo diseñarías autenticación JWT segura con control de roles en servidor?\n• Conductual (STAR): Cuéntame de una ocasión donde resolviste un cuello de botella crítico en producción.`,
         },
       ]);
       toast.info('Respuesta en modo respaldo');
@@ -275,51 +369,173 @@ const CandidateAiHelpPage: React.FC = () => {
       {/* ==================== MODO CHAT ==================== */}
       {interactionMode === 'chat' && (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <button
-              type="button"
-              onClick={() => setChatAgent('careerCoachAgent')}
-              className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all ${
-                chatAgent === 'careerCoachAgent'
-                  ? 'border-nexa-primary bg-nexa-soft text-nexa-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
-              }`}
-            >
+          {/* Coach de Carrera: análisis de CV por formulario, con informe estructurado */}
+          <section className="card-nexa space-y-4">
+            <div className="flex items-center gap-2">
               <Sparkles className="h-5 w-5 text-nexa-primary" />
-              <div>
-                <p className="text-sm font-bold">Coach de Carrera (CV)</p>
-                <p className="text-xs opacity-80">Analiza tu perfil y sugiere mejoras priorizadas.</p>
-              </div>
-            </button>
+              <h2 className="text-sm font-extrabold text-nexa-slate">Coach de Carrera (CV)</h2>
+            </div>
+            <p className="text-xs text-slate-500">
+              Sube tu CV en PDF (o pega el texto) y recibe un informe con puntaje, fortalezas,
+              mejoras priorizadas y un plan de 30 días.
+            </p>
 
+            <input
+              type="text"
+              value={objetivoCoach}
+              onChange={(e) => setObjetivoCoach(e.target.value)}
+              placeholder={`Objetivo profesional (opcional, por defecto: ${puesto})`}
+              className="input-field"
+            />
+
+            {/* Subida de archivo CV (PDF / TXT) */}
+            <div className="rounded-xl border-2 border-dashed border-indigo-200 bg-nexa-soft/40 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+              <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-nexa-primary/10 text-nexa-primary">
+                    {cvFile ? <FileText className="h-5 w-5" /> : <Upload className="h-5 w-5" />}
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold text-nexa-slate">
+                      {cvFile ? cvFile.name : 'Subir archivo de CV (PDF o TXT, máx. 5 MB)'}
+                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                      {cvFile
+                        ? `${Math.max(1, Math.round(cvFile.size / 1024))} KB · Listo para analizar con IA`
+                        : 'La IA leerá el contenido de tu archivo sin almacenarlo en disco.'}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="btn-secondary cursor-pointer text-xs">
+                    <Upload className="h-3.5 w-3.5" />
+                    {cvFile ? 'Cambiar archivo' : 'Seleccionar CV'}
+                    <input
+                      type="file"
+                      accept=".pdf,.txt,application/pdf,text/plain"
+                      onChange={handleSelectCvFile}
+                      className="hidden"
+                    />
+                  </label>
+                  {cvFile && (
+                    <button
+                      type="button"
+                      onClick={() => setCvFile(null)}
+                      aria-label="Quitar archivo CV"
+                      className="rounded-lg border border-slate-200 p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-600 dark:border-slate-700"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <textarea
+              rows={5}
+              value={cvDraft}
+              onChange={(e) => setCvDraft(e.target.value)}
+              placeholder="O pega aquí el texto de tu CV (opcional si ya subiste un archivo)..."
+              className="input-field"
+            />
             <button
               type="button"
-              onClick={() => setChatAgent('interviewSimulatorAgent')}
-              className={`flex items-center gap-3 rounded-xl border-2 p-4 text-left transition-all ${
-                chatAgent === 'interviewSimulatorAgent'
-                  ? 'border-nexa-primary bg-nexa-soft text-nexa-deep'
-                  : 'border-slate-200 bg-white text-slate-600'
-              }`}
+              disabled={coachLoading}
+              onClick={handleAnalyzeCv}
+              className="btn-primary"
             >
-              <MessageSquareCode className="h-5 w-5 text-nexa-primary" />
-              <div>
-                <p className="text-sm font-bold">Simulador de Entrevista</p>
-                <p className="text-xs opacity-80">
-                  Preguntas técnicas y conductuales STAR por puesto.
-                </p>
-              </div>
+              <Sparkles className="h-4 w-4" /> Analizar mi CV
             </button>
-          </div>
 
+            {coachLoading && <LoadingSpinner label="Analizando tu CV con IA..." />}
+
+            {coachResult && !coachLoading && (
+              <div className="space-y-4 rounded-xl border border-indigo-100 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-sm font-extrabold text-nexa-slate">
+                    Puntaje actual del CV:{' '}
+                    <span className="text-nexa-primary">
+                      {coachResult.puntajeCvActual > 0 ? `${coachResult.puntajeCvActual}/100` : 'No disponible'}
+                    </span>
+                  </p>
+                  {coachResult.modo === 'respaldo' && (
+                    <span className="text-[11px] font-semibold text-amber-600">
+                      Modo respaldo: configura una API key de IA para un análisis en vivo.
+                    </span>
+                  )}
+                </div>
+
+                {coachResult.puntosFuertes.length > 0 && (
+                  <div>
+                    <p className="mb-1 text-xs font-bold text-nexa-deep">Puntos fuertes</p>
+                    <ul className="list-disc space-y-1 pl-5 text-xs text-slate-700">
+                      {coachResult.puntosFuertes.map((p) => (
+                        <li key={p}>{p}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {coachResult.mejorasPrioritarias.length > 0 && (
+                  <div>
+                    <p className="mb-2 text-xs font-bold text-nexa-deep">Mejoras prioritarias</p>
+                    <ul className="space-y-2">
+                      {coachResult.mejorasPrioritarias.map((m, i) => (
+                        <li
+                          key={`${m.seccion}-${i}`}
+                          className="flex items-start gap-3 rounded-lg bg-nexa-soft/60 p-3 text-xs text-slate-700"
+                        >
+                          <span
+                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${IMPACTO_CLASES[m.impacto] ?? IMPACTO_CLASES.bajo}`}
+                          >
+                            {m.impacto}
+                          </span>
+                          <span>
+                            <span className="font-bold">{m.seccion}:</span> {m.recomendacion}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+
+                {coachResult.palabrasClaveSugeridas.length > 0 && (
+                  <div>
+                    <p className="mb-1 text-xs font-bold text-nexa-deep">Palabras clave sugeridas</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {coachResult.palabrasClaveSugeridas.map((k) => (
+                        <span
+                          key={k}
+                          className="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-nexa-deep"
+                        >
+                          {k}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {coachResult.planAccion30Dias.length > 0 && (
+                  <div>
+                    <p className="mb-1 text-xs font-bold text-nexa-deep">Plan de acción 30 días</p>
+                    <ol className="list-decimal space-y-1 pl-5 text-xs text-slate-700">
+                      {coachResult.planAccion30Dias.map((p) => (
+                        <li key={p}>{p}</li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            )}
+          </section>
+
+          {/* Simulador de Entrevista: el único agente conversacional de este modo */}
           <div className="card-nexa flex h-[56vh] flex-col overflow-hidden p-0">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 bg-nexa-soft/70 px-4 py-3">
               <div className="flex items-center gap-2">
                 <Bot className="h-5 w-5 text-nexa-primary" />
                 <span className="text-xs font-bold text-nexa-deep">
-                  Modo activo:{' '}
-                  {chatAgent === 'careerCoachAgent'
-                    ? 'Coach de Carrera'
-                    : 'Simulador de Entrevista'}
+                  Simulador de Entrevista (chat)
                 </span>
               </div>
               <input
@@ -361,11 +577,7 @@ const CandidateAiHelpPage: React.FC = () => {
                 type="text"
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
-                placeholder={
-                  chatAgent === 'careerCoachAgent'
-                    ? 'Pega texto de tu CV o haz clic en Enviar para usar tu perfil...'
-                    : 'Escribe tu respuesta de práctica o solicita preguntas...'
-                }
+                placeholder="Escribe tu respuesta de práctica o solicita preguntas..."
                 className="input-field"
               />
               <button type="submit" disabled={loading} className="btn-primary shrink-0">

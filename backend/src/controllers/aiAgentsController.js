@@ -1,3 +1,4 @@
+const pdfParse = require('pdf-parse/lib/pdf-parse');
 const agents = require('../services/agents');
 const { extractCvTextFromDisk } = require('../services/agents/blindCvAgent');
 const aiAuditModel = require('../models/aiAuditModel');
@@ -152,16 +153,74 @@ const aiAgentsController = {
     }
   },
 
-  // Agente 5: Coach de Carrera para Candidatos
+  // Agente 5: Coach de Carrera para Candidatos (soporta texto o CV PDF/TXT en memoria)
   async careerCoach(req, res, next) {
     try {
+      let extractedFromFile = '';
+      if (req.file && req.file.buffer) {
+        const isPdf =
+          req.file.mimetype === 'application/pdf' || /\.pdf$/i.test(req.file.originalname || '');
+        if (isPdf) {
+          try {
+            const parsed = await pdfParse(req.file.buffer);
+            extractedFromFile = String(parsed.text || '').replace(/\s+/g, ' ').trim();
+          } catch (_) {
+            extractedFromFile = '';
+          }
+          if (!extractedFromFile) {
+            const matches = req.file.buffer.toString('latin1').match(/\(([^()]{2,})\)\s*Tj/g) || [];
+            extractedFromFile = matches
+              .map((m) => m.replace(/^\(|\)\s*Tj$/g, ''))
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
+        } else {
+          extractedFromFile = req.file.buffer.toString('utf8').trim();
+        }
+      }
+
+      const manualText = String(req.body.cvTexto || '').trim();
+      const cvTexto = [extractedFromFile, manualText].filter(Boolean).join('\n\n').trim();
+      if (!cvTexto) {
+        return next(
+          new AppError(
+            'Debes subir un archivo CV (PDF o TXT con texto legible) o pegar el texto de tu CV.',
+            400,
+            'CV_TEXT_REQUIRED'
+          )
+        );
+      }
+
+      let habilidadesActuales = req.body.habilidadesActuales || [];
+      if (typeof habilidadesActuales === 'string') {
+        try {
+          const parsedSkills = JSON.parse(habilidadesActuales);
+          habilidadesActuales = Array.isArray(parsedSkills)
+            ? parsedSkills
+            : habilidadesActuales.split(',').map((s) => s.trim()).filter(Boolean);
+        } catch {
+          habilidadesActuales = habilidadesActuales
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+        }
+      }
+
       const data = await agents.runCareerCoachAgent({
-        cvTexto: req.body.cvTexto,
+        cvTexto: cvTexto.slice(0, 8000),
         objetivoProfesional: req.body.objetivoProfesional,
-        habilidadesActuales: req.body.habilidadesActuales,
+        habilidadesActuales,
         usuarioId: req.user.id,
       });
-      return res.status(200).json({ ok: true, data });
+      return res.status(200).json({
+        ok: true,
+        data: {
+          ...data,
+          archivoProcesado: req.file ? req.file.originalname : null,
+          caracteresExtraidos: cvTexto.length,
+        },
+      });
     } catch (error) {
       return next(error);
     }
