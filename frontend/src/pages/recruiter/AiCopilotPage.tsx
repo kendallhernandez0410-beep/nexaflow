@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import {
   Sparkles,
   Users,
-  FilePenLine,
+  Image as ImageIcon,
   FileSearch,
   ShieldAlert,
   BarChart3,
@@ -10,6 +10,7 @@ import {
   Upload,
   FileText,
   X,
+  Download,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -18,7 +19,7 @@ import { useToast } from '../../context/ToastContext';
 import LoadingSpinner from '../../components/LoadingSpinner';
 import AiChartPanel from '../../components/recruiter/AiChartPanel';
 
-type RecruiterTab = 'compare' | 'write' | 'cv';
+type RecruiterTab = 'compare' | 'banner' | 'cv';
 type AdminTab = 'compliance' | 'charts' | 'governance';
 type CopilotTab = RecruiterTab | AdminTab;
 
@@ -34,8 +35,12 @@ const AiCopilotPage: React.FC = () => {
   const [selectedIds, setSelectedIds] = useState<string[]>(
     candidates.slice(0, 2).map((c) => c.id)
   );
-  const [puestoDraft, setPuestoDraft] = useState('Arquitecto Cloud & DevOps');
-  const [reqDraft, setReqDraft] = useState('AWS, Docker, Terraform, CI/CD, Linux');
+  const [bannerTitulo, setBannerTitulo] = useState('Desarrollador Full Stack Senior');
+  const [bannerArea, setBannerArea] = useState('Ingeniería de Software');
+  const [bannerModalidad, setBannerModalidad] = useState<'Remoto' | 'Híbrido' | 'Presencial'>('Híbrido');
+  const [bannerUbicacion, setBannerUbicacion] = useState('San José, Costa Rica');
+  const [bannerSalario, setBannerSalario] = useState('₡1.850.000 - ₡2.450.000');
+  const [bannerSvg, setBannerSvg] = useState<string>('');
   const [cvVacanteTitulo, setCvVacanteTitulo] = useState('Desarrollador Full Stack Senior');
   const [cvVacanteRequisitos, setCvVacanteRequisitos] = useState(
     'React, TypeScript, Node.js, MySQL, pruebas unitarias y arquitectura segura.'
@@ -89,8 +94,7 @@ const AiCopilotPage: React.FC = () => {
       );
       const rec = r?.recomendacionFinal;
       setOutput(
-        `Comparativa de Candidatos\n\n${lines.join('\n\n')}${
-          rec ? `\n\nRecomendación final: ${rec.nombre}\n${rec.justificacion}` : ''
+        `Comparativa de Candidatos\n\n${lines.join('\n\n')}${rec ? `\n\nRecomendación final: ${rec.nombre}\n${rec.justificacion}` : ''
         }`
       );
       toast.success('Comparativa completada', 'Análisis de candidatos listo.');
@@ -101,41 +105,55 @@ const AiCopilotPage: React.FC = () => {
     }
   };
 
-  const runJobWriter = async () => {
+  const runBannerGenerator = async () => {
+    if (!bannerTitulo.trim()) {
+      toast.warning('Falta el título', 'Indica el nombre de la vacante para diseñar el banner.');
+      return;
+    }
     setLoading(true);
     setOutput('');
+    setBannerSvg('');
     try {
-      const { data } = await axiosClient.post('/agents/job-writer', {
-        puesto: puestoDraft,
-        requisitosBasicos: reqDraft,
-        ubicacion: 'Costa Rica',
+      const { data } = await axiosClient.post('/agents/generar-banner', {
+        titulo: bannerTitulo.trim(),
+        area: bannerArea.trim(),
+        modalidad: bannerModalidad,
+        ubicacion: bannerUbicacion.trim(),
+        salario: bannerSalario.trim(),
       });
-      const o = data.data?.oferta || data.data?.resultado || {};
-      const aud = data.data?.auditoria;
-      const sections = [
-        `Título: ${o.titulo_optimizado || o.tituloOptimizado || puestoDraft}`,
-        o.resumen_rol || o.resumenPuesto ? `\nResumen del rol:\n${o.resumen_rol || o.resumenPuesto}` : '',
-        Array.isArray(o.responsabilidades) && o.responsabilidades.length
-          ? `\nResponsabilidades:\n• ${o.responsabilidades.join('\n• ')}`
-          : '',
-        Array.isArray(o.requisitos_indispensables) && o.requisitos_indispensables.length
-          ? `\nRequisitos indispensables:\n• ${o.requisitos_indispensables.join('\n• ')}`
-          : '',
-        Array.isArray(o.beneficios_cr) && o.beneficios_cr.length
-          ? `\nBeneficios (CR):\n• ${o.beneficios_cr.join('\n• ')}`
-          : '',
-        o.rango_salarial_sugerido ? `\nRango salarial sugerido: ${o.rango_salarial_sugerido}` : '',
-        aud
-          ? `\nDictamen Ley N.º 8968: ${aud.aprobado ? 'Aprobado' : 'Requiere revisión'} (${aud.puntaje_cumplimiento ?? 0}/100)`
-          : '',
-      ].filter(Boolean);
-      setOutput(sections.join('\n'));
-      toast.success('Oferta redactada', 'Descripción profesional generada con éxito.');
+      const payload = data.data || {};
+      if (payload.svgMarkup) {
+        setBannerSvg(payload.svgMarkup);
+      }
+      toast.success('Banner diseñado con IA', 'Pieza gráfica 1200×628 lista para descargar.');
     } catch {
-      toast.error('Error al redactar oferta', 'No se pudo generar la descripción con IA.');
+      toast.error('Error al generar banner', 'No se pudo diseñar el banner en este momento.');
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleDownloadBannerPng = () => {
+    if (!bannerSvg) return;
+    const svgBlob = new Blob([bannerSvg], { type: 'image/svg+xml;charset=utf-8' });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new window.Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1200;
+      canvas.height = 628;
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, 1200, 628);
+        const pngUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.href = pngUrl;
+        link.download = `banner-nexaflow-${bannerTitulo.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 32)}.png`;
+        link.click();
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.src = url;
   };
 
   const handleSelectCvPdf = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -255,7 +273,7 @@ const AiCopilotPage: React.FC = () => {
             ? `\nHallazgos clave:\n• ${informe.hallazgos_clave.join('\n• ')}`
             : '',
           Array.isArray(informe.recomendaciones_optimizacion) &&
-          informe.recomendaciones_optimizacion.length
+            informe.recomendaciones_optimizacion.length
             ? `\nRecomendaciones:\n• ${informe.recomendaciones_optimizacion.join('\n• ')}`
             : '',
         ]
@@ -294,11 +312,10 @@ const AiCopilotPage: React.FC = () => {
               setTab('compliance');
               setOutput('');
             }}
-            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-              tab === 'compliance'
-                ? 'border-amber-500 bg-amber-50 text-amber-900'
-                : 'border-slate-200 bg-white text-slate-600'
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${tab === 'compliance'
+              ? 'border-amber-500 bg-amber-50 text-amber-900'
+              : 'border-slate-200 bg-white text-slate-600'
+              }`}
           >
             <ShieldAlert className="h-4 w-4" /> Auditar Cumplimiento Ley 8968
           </button>
@@ -309,11 +326,10 @@ const AiCopilotPage: React.FC = () => {
               setTab('charts');
               setOutput('');
             }}
-            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-              tab === 'charts'
-                ? 'border-amber-500 bg-amber-50 text-amber-900'
-                : 'border-slate-200 bg-white text-slate-600'
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${tab === 'charts'
+              ? 'border-amber-500 bg-amber-50 text-amber-900'
+              : 'border-slate-200 bg-white text-slate-600'
+              }`}
           >
             <BarChart3 className="h-4 w-4" /> Pregunta sobre tus datos
           </button>
@@ -324,11 +340,10 @@ const AiCopilotPage: React.FC = () => {
               setTab('governance');
               setOutput('');
             }}
-            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-              tab === 'governance'
-                ? 'border-amber-500 bg-amber-50 text-amber-900'
-                : 'border-slate-200 bg-white text-slate-600'
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${tab === 'governance'
+              ? 'border-amber-500 bg-amber-50 text-amber-900'
+              : 'border-slate-200 bg-white text-slate-600'
+              }`}
           >
             <Activity className="h-4 w-4" /> Gobernanza y Uso de IA
           </button>
@@ -341,11 +356,10 @@ const AiCopilotPage: React.FC = () => {
               setTab('compare');
               setOutput('');
             }}
-            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-              tab === 'compare'
-                ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
-                : 'border-slate-200 bg-white text-slate-600'
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${tab === 'compare'
+              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
+              : 'border-slate-200 bg-white text-slate-600'
+              }`}
           >
             <Users className="h-4 w-4" /> Comparar Candidatos (hasta 3)
           </button>
@@ -353,16 +367,15 @@ const AiCopilotPage: React.FC = () => {
           <button
             type="button"
             onClick={() => {
-              setTab('write');
+              setTab('banner');
               setOutput('');
             }}
-            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-              tab === 'write'
-                ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
-                : 'border-slate-200 bg-white text-slate-600'
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${tab === 'banner'
+              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
+              : 'border-slate-200 bg-white text-slate-600'
+              }`}
           >
-            <FilePenLine className="h-4 w-4" /> Redactar Oferta
+            <ImageIcon className="h-4 w-4" /> Diseñar Banner Social (PNG)
           </button>
 
           <button
@@ -371,11 +384,10 @@ const AiCopilotPage: React.FC = () => {
               setTab('cv');
               setOutput('');
             }}
-            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${
-              tab === 'cv'
-                ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
-                : 'border-slate-200 bg-white text-slate-600'
-            }`}
+            className={`flex items-center gap-2.5 rounded-xl border-2 p-3.5 text-left text-xs font-bold ${tab === 'cv'
+              ? 'border-nexa-primary bg-nexa-soft text-nexa-primary'
+              : 'border-slate-200 bg-white text-slate-600'
+              }`}
           >
             <FileSearch className="h-4 w-4" /> Analizar CV vs Vacante
           </button>
@@ -395,11 +407,10 @@ const AiCopilotPage: React.FC = () => {
                 return (
                   <label
                     key={c.id}
-                    className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 text-xs ${
-                      checked
-                        ? 'border-nexa-primary bg-nexa-soft font-semibold text-nexa-deep'
-                        : 'border-slate-200'
-                    }`}
+                    className={`flex cursor-pointer items-center justify-between rounded-xl border p-3 text-xs ${checked
+                      ? 'border-nexa-primary bg-nexa-soft font-semibold text-nexa-deep'
+                      : 'border-slate-200'
+                      }`}
                   >
                     <span className="flex items-center gap-2">
                       <input
@@ -421,26 +432,79 @@ const AiCopilotPage: React.FC = () => {
           </>
         )}
 
-        {!isAdmin && tab === 'write' && (
-          <>
+        {!isAdmin && tab === 'banner' && (
+          <div className="space-y-4">
+            <p className="text-xs text-slate-600 dark:text-slate-300">
+              Crea una pieza gráfica publicitaria <strong>1200×628 px</strong> con la identidad de
+              NexaFlow lista para compartir en LinkedIn o redes sociales.
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <input
+                type="text"
+                value={bannerTitulo}
+                onChange={(e) => setBannerTitulo(e.target.value)}
+                placeholder="Título de la vacante"
+                className="input-field text-xs"
+              />
+              <input
+                type="text"
+                value={bannerArea}
+                onChange={(e) => setBannerArea(e.target.value)}
+                placeholder="Área (ej. Tecnología, Finanzas)"
+                className="input-field text-xs"
+              />
+              <select
+                value={bannerModalidad}
+                onChange={(e) =>
+                  setBannerModalidad(e.target.value as 'Remoto' | 'Híbrido' | 'Presencial')
+                }
+                className="input-field text-xs"
+              >
+                <option value="Remoto">Remoto</option>
+                <option value="Híbrido">Híbrido</option>
+                <option value="Presencial">Presencial</option>
+              </select>
+              <input
+                type="text"
+                value={bannerUbicacion}
+                onChange={(e) => setBannerUbicacion(e.target.value)}
+                placeholder="Ubicación (ej. San José, Costa Rica)"
+                className="input-field text-xs"
+              />
+            </div>
             <input
               type="text"
-              value={puestoDraft}
-              onChange={(e) => setPuestoDraft(e.target.value)}
-              placeholder="Puesto"
-              className="input-field"
+              value={bannerSalario}
+              onChange={(e) => setBannerSalario(e.target.value)}
+              placeholder="Rango salarial visible en el banner (opcional)"
+              className="input-field text-xs"
             />
-            <textarea
-              rows={3}
-              value={reqDraft}
-              onChange={(e) => setReqDraft(e.target.value)}
-              placeholder="Requisitos básicos"
-              className="input-field"
-            />
-            <button type="button" disabled={loading} onClick={runJobWriter} className="btn-primary">
-              <Sparkles className="h-4 w-4" /> Redactar Oferta con IA
-            </button>
-          </>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={loading}
+                onClick={runBannerGenerator}
+                className="btn-primary text-xs"
+              >
+                <ImageIcon className="h-4 w-4" /> Diseñar Banner con IA
+              </button>
+              {bannerSvg && (
+                <button
+                  type="button"
+                  onClick={handleDownloadBannerPng}
+                  className="btn-secondary text-xs"
+                >
+                  <Download className="h-4 w-4" /> Descargar PNG (1200×628)
+                </button>
+              )}
+            </div>
+            {bannerSvg && (
+              <div
+                className="overflow-hidden rounded-xl border border-indigo-200 shadow-sm dark:border-slate-700"
+                dangerouslySetInnerHTML={{ __html: bannerSvg }}
+              />
+            )}
+          </div>
         )}
 
         {!isAdmin && tab === 'cv' && (
