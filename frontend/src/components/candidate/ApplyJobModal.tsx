@@ -81,6 +81,18 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
 
     useEffect(() => {
         if (!job) return;
+        const prevBodyOverflow = document.body.style.overflow;
+        const prevHtmlOverflow = document.documentElement.style.overflow;
+        document.body.style.overflow = 'hidden';
+        document.documentElement.style.overflow = 'hidden';
+        return () => {
+            document.body.style.overflow = prevBodyOverflow;
+            document.documentElement.style.overflow = prevHtmlOverflow;
+        };
+    }, [job]);
+
+    useEffect(() => {
+        if (!job) return;
         setResumenExperiencia(user?.cv_texto || '');
         setMotivacion('');
         setExpectativaSalarial('');
