@@ -13,10 +13,12 @@ import BrandLogo from '../../components/BrandLogo';
 import ThemeToggle from '../../components/ThemeToggle';
 import LegalModal, { LegalTabType } from '../../components/legal/LegalModal';
 import { useAuth } from '../../context/AuthContext';
+import { useTheme } from '../../context/ThemeContext';
 import { AUTH_ROUTES, CANDIDATE_ROUTES, RECRUITER_ROUTES } from '../../routes/routePaths';
 
 const LandingPage: React.FC = () => {
   const { isAuthenticated, user } = useAuth();
+  const { isDark } = useTheme();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [legalModal, setLegalModal] = useState<LegalTabType | null>(null);
 
@@ -131,13 +133,13 @@ const LandingPage: React.FC = () => {
         )}
       </header>
 
-      {/* Hero editorial limpio */}
+      {/* Hero editorial con vista en movimiento del logo NexaFlow */}
       <section
         id="inicio"
         className="border-b border-slate-200/80 bg-slate-50/70 dark:border-slate-800 dark:bg-slate-900/40"
       >
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-20">
-          <div className="max-w-3xl space-y-6">
+        <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20">
+          <div className="space-y-6 lg:col-span-7">
             <p className="text-xs font-bold uppercase tracking-[0.16em] text-nexa-primary dark:text-indigo-400">
               NexaFlow · Costa Rica
             </p>
@@ -146,7 +148,7 @@ const LandingPage: React.FC = () => {
               Reclutamiento claro, ordenado y adaptado a Costa Rica.
             </h1>
 
-            <p className="max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
+            <p className="max-w-xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
               Centraliza tus vacantes, evalúa currículos por mérito, da seguimiento al embudo de
               selección y cumple con la Ley N.º 8968 desde una sola plataforma.
             </p>
@@ -179,6 +181,40 @@ const LandingPage: React.FC = () => {
               <span className="inline-flex items-center gap-1.5">
                 <Check className="h-3.5 w-3.5 text-emerald-600" /> Validación Ministerio de Hacienda
               </span>
+            </div>
+          </div>
+
+          {/* Vista en movimiento limpia y sobria del logo NexaFlow */}
+          <div className="flex items-center justify-center lg:col-span-5">
+            <div className="relative flex h-72 w-72 items-center justify-center sm:h-80 sm:w-80">
+              {/* Anillo exterior giratorio suave */}
+              <div
+                aria-hidden="true"
+                className="animate-nexa-orbit-reverse absolute inset-0 rounded-full border border-dashed border-slate-300/80 dark:border-slate-700/80"
+              >
+                <span className="absolute -top-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-nexa-primary" />
+              </div>
+
+              {/* Anillo interior giratorio */}
+              <div
+                aria-hidden="true"
+                className="animate-nexa-orbit absolute inset-7 rounded-full border border-indigo-200/90 dark:border-indigo-500/30"
+              >
+                <span className="absolute -bottom-1.5 left-1/2 h-2.5 w-2.5 -translate-x-1/2 rounded-full bg-emerald-500" />
+                <span className="absolute top-1/2 -right-1.5 h-2 w-2 -translate-y-1/2 rounded-full bg-indigo-400" />
+              </div>
+
+              {/* Medallón central flotante con el logo real de NexaFlow */}
+              <div className="animate-nexa-float relative z-10 flex flex-col items-center rounded-3xl border border-slate-200/90 bg-white px-8 py-7 shadow-lg shadow-slate-900/5 dark:border-slate-700/80 dark:bg-slate-900">
+                <img
+                  src={isDark ? '/nexaflow-logo-light.png' : '/nexaflow-logo.png'}
+                  alt="NexaFlow Costa Rica"
+                  className="h-14 w-auto object-contain select-none sm:h-16"
+                />
+                <p className="mt-3 text-center text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                  Conectamos talento, impulsamos futuro.
+                </p>
+              </div>
             </div>
           </div>
         </div>

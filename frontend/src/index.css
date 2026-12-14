@@ -133,3 +133,51 @@ html.dark .hover\:bg-indigo-50:hover,
 html.dark .hover\:bg-nexa-soft:hover {
   background-color: rgba(99, 102, 241, 0.2) !important;
 }
+
+/* Animación sutil del logo NexaFlow en la página de inicio */
+@keyframes nexaFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes nexaOrbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nexaOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+.animate-nexa-float {
+  animation: nexaFloat 5.5s ease-in-out infinite;
+}
+
+.animate-nexa-orbit {
+  animation: nexaOrbit 26s linear infinite;
+}
+
+.animate-nexa-orbit-reverse {
+  animation: nexaOrbitReverse 36s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-nexa-float,
+  .animate-nexa-orbit,
+  .animate-nexa-orbit-reverse {
+    animation: none;
+  }
+}
