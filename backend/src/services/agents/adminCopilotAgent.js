@@ -15,6 +15,7 @@
 const db = require('../../config/db');
 const { runAgent } = require('../aiClient');
 const { buscarContextoRAG } = require('../driveRagService');
+const chatbotHistoryModel = require('../../models/chatbotHistoryModel');
 
 /**
  * Recolecta métricas reales en vivo desde MySQL para el Copiloto Ejecutivo Admin.
@@ -133,8 +134,22 @@ Si citas información de un documento RAG, menciona el nombre del documento fuen
     },
   });
 
+  const respuestaTexto = response?.resultado?.texto || '';
+
+  try {
+    await chatbotHistoryModel.saveExchange({
+      usuarioId,
+      chatbot: 'admin_copilot',
+      mensajeUsuario: cleanMessage,
+      respuestaIa: respuestaTexto,
+      modeloUsado: response?.modelo || null,
+    });
+  } catch (_) {
+    // No bloquear respuesta del copiloto si falla el guardado secundario
+  }
+
   return {
-    respuesta: response?.resultado?.texto || '',
+    respuesta: respuestaTexto,
     modelo_usado: response?.modelo || 'desconocido',
     proveedor: response?.proveedor || null,
     fuente_datos: 'MySQL + RAG',

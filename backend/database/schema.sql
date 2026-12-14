@@ -12,6 +12,7 @@ USE nexaflow;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS historial_chatbots_ia;
 DROP TABLE IF EXISTS reportes_vacantes_postulaciones;
 DROP TABLE IF EXISTS historial_entrevistas_ia;
 DROP TABLE IF EXISTS documentos_rag;
@@ -400,6 +401,25 @@ CREATE TABLE reportes_vacantes_postulaciones (
   INDEX idx_reportes_vp_alcance_generado (alcance_clave, generado_en),
   CONSTRAINT fk_reportes_vp_empresa
     FOREIGN KEY (id_empresa) REFERENCES empresas(id_empresa)
+    ON UPDATE CASCADE
+    ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ----------------------------------------------------------------------------
+-- 20. historial_chatbots_ia (Respuestas persistentes de todos los chatbots IA)
+-- ----------------------------------------------------------------------------
+CREATE TABLE historial_chatbots_ia (
+  id_mensaje INT AUTO_INCREMENT PRIMARY KEY,
+  id_usuario INT NULL,
+  chatbot ENUM('admin_copilot', 'asistente_postulacion', 'simulador_entrevista') NOT NULL,
+  contexto_id VARCHAR(120) NULL,
+  rol ENUM('user', 'assistant') NOT NULL,
+  contenido TEXT NOT NULL,
+  modelo_usado VARCHAR(120) NULL,
+  fecha TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  INDEX idx_historial_chatbots_user_bot (id_usuario, chatbot, fecha),
+  CONSTRAINT fk_historial_chatbots_usuario
+    FOREIGN KEY (id_usuario) REFERENCES usuarios(id_usuario)
     ON UPDATE CASCADE
     ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

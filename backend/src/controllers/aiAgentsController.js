@@ -2,6 +2,7 @@ const pdfParse = require('pdf-parse/lib/pdf-parse');
 const agents = require('../services/agents');
 const { extractCvTextFromDisk } = require('../services/agents/blindCvAgent');
 const aiAuditModel = require('../models/aiAuditModel');
+const chatbotHistoryModel = require('../models/chatbotHistoryModel');
 const legalAuditModel = require('../models/legalAuditModel');
 const jobModel = require('../models/jobModel');
 const reportModel = require('../models/reportModel');
@@ -358,12 +359,27 @@ Consulta del candidato: ${mensaje}`;
       const validExp = ['Menos de 1 año', '1 a 2 años', '3 a 5 años', 'Más de 5 años'];
       const validDisp = ['Inmediata', '15 días', '30 días', 'A convenir'];
 
+      const respuestaFinal =
+        String(raw.respuesta || '').trim() ||
+        'Listo, preparé sugerencias basadas en la vacante para ayudarte a completar el formulario.';
+
+      try {
+        await chatbotHistoryModel.saveExchange({
+          usuarioId: req.user?.id || null,
+          chatbot: 'asistente_postulacion',
+          contextoId: vacanteTitulo,
+          mensajeUsuario: mensaje,
+          respuestaIa: respuestaFinal,
+          modeloUsado: aiRes?.modelo || null,
+        });
+      } catch (_) {
+        // No bloquear respuesta del asistente si falla el guardado secundario
+      }
+
       return res.status(200).json({
         ok: true,
         data: {
-          respuesta:
-            String(raw.respuesta || '').trim() ||
-            'Listo, preparé sugerencias basadas en la vacante para ayudarte a completar el formulario.',
+          respuesta: respuestaFinal,
           sugerencias: {
             experienciaAnos: validExp.includes(sug.experienciaAnos) ? sug.experienciaAnos : null,
             disponibilidad: validDisp.includes(sug.disponibilidad) ? sug.disponibilidad : null,
@@ -831,6 +847,21 @@ Consulta del candidato: ${mensaje}`;
         pregunta: req.body.pregunta,
         idEmpresa,
         usuarioId: req.user.id,
+      });
+      return res.status(200).json({ ok: true, data });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  // Historial persistente de chatbots en MySQL (`historial_chatbots_ia`)
+  async getChatbotHistory(req, res, next) {
+    try {
+      const data = await chatbotHistoryModel.getHistory({
+        usuarioId: req.user.id,
+        chatbot: req.params.chatbot,
+        contextoId: req.query.contextoId || null,
+        limite: req.query.limite,
       });
       return res.status(200).json({ ok: true, data });
     } catch (error) {

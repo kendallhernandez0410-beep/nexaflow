@@ -20,7 +20,9 @@ describe('adminCopilotAgent (Copiloto Ejecutivo Admin con MySQL en vivo + RAG)',
       .mockResolvedValueOnce({ rows: [{ compra: 509.45, venta: 517.8 }] })
       .mockResolvedValueOnce({ rows: [{ tipo_accion: 'consentimiento_registro', usuario: 'laura.solis@correo.cr' }] })
       .mockResolvedValueOnce({ rows: [{ total_ejecuciones: 24 }] })
-      .mockResolvedValueOnce({ rows: [{ nombre_agente: 'cvAnalyzerAgent', total: 10 }] });
+      .mockResolvedValueOnce({ rows: [{ nombre_agente: 'cvAnalyzerAgent', total: 10 }] })
+      .mockResolvedValueOnce({ rows: [] })
+      .mockResolvedValueOnce({ rows: [] });
 
     buscarContextoRAG.mockResolvedValue({
       contextoTexto: '[Fuente: Rubrica Entrevistas NexaFlow 2026 | Fragmento #1]\nCriterios STAR.',
@@ -42,7 +44,16 @@ describe('adminCopilotAgent (Copiloto Ejecutivo Admin con MySQL en vivo + RAG)',
       usuarioId: 3,
     });
 
-    expect(db.query).toHaveBeenCalledTimes(7);
+    // 7 consultas de snapshot en vivo + 2 INSERT en historial_chatbots_ia (user + assistant)
+    expect(db.query).toHaveBeenCalledTimes(9);
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO historial_chatbots_ia'),
+      [3, 'admin_copilot', null, '¿Cuál es el estado actual del embudo y vacantes?']
+    );
+    expect(db.query).toHaveBeenCalledWith(
+      expect.stringContaining('INSERT INTO historial_chatbots_ia'),
+      [3, 'admin_copilot', null, 'Actualmente hay 12 vacantes activas y 24 ejecuciones de IA.', 'gemini:gemma-4-31b-it']
+    );
     expect(buscarContextoRAG).toHaveBeenCalledWith(
       '¿Cuál es el estado actual del embudo y vacantes?',
       null,

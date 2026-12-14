@@ -1,4 +1,5 @@
 const aiAuditModel = require('../../models/aiAuditModel');
+const chatbotHistoryModel = require('../../models/chatbotHistoryModel');
 const { runAgent, hasAnyAiProvider } = require('../aiClient');
 const {
   buscarContextoRAG,
@@ -109,15 +110,29 @@ const runInterviewSimulatorAgent = async ({
     });
     const latenciaMs = Date.now() - startedAt;
 
+    const fallbackReply = `${resultado.retroalimentacion_breve} | Siguiente pregunta: ${resultado.siguiente_pregunta}`;
     try {
       await guardarTurnoEntrevista({
         usuarioId,
         idVacante,
         mensajeUsuario: answerText,
-        respuestaIa: `${resultado.retroalimentacion_breve} | Siguiente pregunta: ${resultado.siguiente_pregunta}`,
+        respuestaIa: fallbackReply,
       });
     } catch (_) {
       // Silenciar fallo secundario de memoria
+    }
+
+    try {
+      await chatbotHistoryModel.saveExchange({
+        usuarioId,
+        chatbot: 'simulador_entrevista',
+        contextoId: puesto,
+        mensajeUsuario: answerText,
+        respuestaIa: fallbackReply,
+        modeloUsado: 'nexaflow-voice-interviewer-v1',
+      });
+    } catch (_) {
+      // Silenciar fallo secundario de historial unificado
     }
 
     let auditLog = null;
@@ -210,21 +225,37 @@ Respuesta del candidato: ${answerText || 'El candidato está iniciando la entrev
     },
   });
 
-  // 3. Guardar turno (usuario + asistente) en `historial_entrevistas_ia`
-  if (usuarioId && agentResponse?.resultado) {
+  // 3. Guardar turno (usuario + asistente) en `historial_entrevistas_ia` y `historial_chatbots_ia`
+  if (agentResponse?.resultado) {
+    const r = agentResponse.resultado;
+    const assistantText = [r.retroalimentacion_breve, r.siguiente_pregunta]
+      .filter(Boolean)
+      .join(' | ');
+
+    if (usuarioId) {
+      try {
+        await guardarTurnoEntrevista({
+          usuarioId,
+          idVacante,
+          mensajeUsuario: answerText,
+          respuestaIa: assistantText,
+        });
+      } catch (_) {
+        // No interrumpir respuesta si falla el guardado de historial
+      }
+    }
+
     try {
-      const r = agentResponse.resultado;
-      const assistantText = [r.retroalimentacion_breve, r.siguiente_pregunta]
-        .filter(Boolean)
-        .join(' | ');
-      await guardarTurnoEntrevista({
+      await chatbotHistoryModel.saveExchange({
         usuarioId,
-        idVacante,
+        chatbot: 'simulador_entrevista',
+        contextoId: puesto,
         mensajeUsuario: answerText,
         respuestaIa: assistantText,
+        modeloUsado: agentResponse?.modelo || null,
       });
     } catch (_) {
-      // No interrumpir respuesta si falla el guardado de historial
+      // No interrumpir respuesta si falla el guardado unificado
     }
   }
 

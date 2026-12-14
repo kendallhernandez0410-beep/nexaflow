@@ -330,6 +330,17 @@ router.post(
   aiAgentsController.generateChart
 );
 
+// Historial persistente de chatbots en MySQL (`historial_chatbots_ia`)
+router.get(
+  '/chat-historial/:chatbot',
+  validateMiddleware([
+    param('chatbot')
+      .isIn(['admin_copilot', 'asistente_postulacion', 'simulador_entrevista'])
+      .withMessage('chatbot debe ser admin_copilot, asistente_postulacion o simulador_entrevista.'),
+  ]),
+  aiAgentsController.getChatbotHistory
+);
+
 // Bitácora de uso de Agentes de IA
 router.get('/audit-logs', roleMiddleware('reclutador', 'admin'), aiAgentsController.getAiAuditLogs);
 

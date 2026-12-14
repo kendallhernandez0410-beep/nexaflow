@@ -25,6 +25,7 @@ const AdminChatbotWidget: React.FC = () => {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [messages, setMessages] = useState<ChatItem[]>([
     {
       id: 'welcome',
@@ -36,6 +37,35 @@ const AdminChatbotWidget: React.FC = () => {
   ]);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!open || historyLoaded || user?.rol !== 'admin') return;
+    let active = true;
+    axiosClient
+      .get('/agents/chat-historial/admin_copilot?limite=20')
+      .then(({ data }) => {
+        if (!active) return;
+        const rows = Array.isArray(data?.data) ? data.data : [];
+        if (rows.length > 0) {
+          const saved: ChatItem[] = rows.map(
+            (r: { id_mensaje: number; rol: 'user' | 'assistant'; contenido: string; modelo_usado?: string }) => ({
+              id: `db-${r.id_mensaje}`,
+              rol: r.rol,
+              contenido: r.contenido,
+              modelo: r.modelo_usado || undefined,
+            })
+          );
+          setMessages((prev) => [prev[0], ...saved]);
+        }
+        setHistoryLoaded(true);
+      })
+      .catch(() => {
+        if (active) setHistoryLoaded(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, [open, historyLoaded, user?.rol]);
 
   useEffect(() => {
     if (scrollRef.current) {
