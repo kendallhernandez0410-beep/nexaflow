@@ -54,7 +54,7 @@ const CandidateLayout: React.FC = () => {
         }`}
       >
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-          <BrandLogo light />
+          <BrandLogo light size="lg" showSlogan />
           <button
             type="button"
             onClick={() => setSidebarOpen(false)}
@@ -122,9 +122,13 @@ const CandidateLayout: React.FC = () => {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div>
-              <p className="text-xs font-semibold text-nexa-primary">NexaFlow Costa Rica</p>
-              <p className="text-[11px] text-slate-500">Conectamos talento, impulsamos futuro.</p>
+            <div className="flex items-center gap-3">
+              <BrandLogo size="sm" />
+              <div className="hidden h-7 w-px bg-indigo-200/70 dark:bg-slate-700 sm:block" />
+              <div className="hidden sm:block">
+                <p className="text-xs font-semibold text-nexa-primary">NexaFlow Costa Rica</p>
+                <p className="text-[11px] text-slate-500">Conectamos talento, impulsamos futuro.</p>
+              </div>
             </div>
           </div>
 
@@ -140,6 +144,16 @@ const CandidateLayout: React.FC = () => {
         <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">
           <Outlet />
         </main>
+
+        <footer className="border-t border-indigo-100/80 bg-white/70 px-4 py-2.5 dark:border-slate-800 dark:bg-slate-900/60 sm:px-6">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+            <div className="flex items-center gap-2.5">
+              <BrandLogo size="sm" />
+              <span className="hidden sm:inline">· Portal del Candidato · Costa Rica</span>
+            </div>
+            <span>© {new Date().getFullYear()} NexaFlow Costa Rica · Ley N.º 8968</span>
+          </div>
+        </footer>
       </div>
     </div>
   );
