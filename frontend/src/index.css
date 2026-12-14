@@ -181,3 +181,12 @@ html.dark .hover\:bg-nexa-soft:hover {
     animation: none;
   }
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

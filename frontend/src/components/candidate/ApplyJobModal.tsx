@@ -81,13 +81,17 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
 
     useEffect(() => {
         if (!job) return;
+        const rootEl = document.getElementById('root');
         const prevBodyOverflow = document.body.style.overflow;
         const prevHtmlOverflow = document.documentElement.style.overflow;
+        const prevRootOverflow = rootEl ? rootEl.style.overflow : '';
         document.body.style.overflow = 'hidden';
         document.documentElement.style.overflow = 'hidden';
+        if (rootEl) rootEl.style.overflow = 'hidden';
         return () => {
             document.body.style.overflow = prevBodyOverflow;
             document.documentElement.style.overflow = prevHtmlOverflow;
+            if (rootEl) rootEl.style.overflow = prevRootOverflow;
         };
     }, [job]);
 
@@ -366,7 +370,7 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
 
     const modalContent = (
         <div
-            className="fixed inset-0 z-[100] m-0 flex h-screen w-screen flex-col overflow-hidden bg-white dark:bg-slate-900"
+            className="fixed inset-0 z-[100] m-0 flex h-dvh w-screen flex-col overflow-hidden bg-white dark:bg-slate-900"
             role="dialog"
             aria-modal="true"
             aria-label={`Formulario de postulación para ${job.titulo}`}
@@ -396,7 +400,7 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
                 {/* Cuerpo en 2 columnas: Formulario a la izquierda + Chatbot asistente fijo a la derecha */}
                 <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
                 {/* Formulario */}
-                <form onSubmit={handleSubmit} className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
+                <form onSubmit={handleSubmit} className="no-scrollbar flex-1 space-y-4 overflow-y-auto p-5 sm:p-6">
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                         <div>
                             <label className="mb-1 block text-xs font-semibold text-nexa-slate">
@@ -683,7 +687,7 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
                         </div>
 
                         {/* Mensajes del chat */}
-                        <div className="max-h-56 flex-1 space-y-2 overflow-y-auto pr-1 lg:max-h-none">
+                        <div className="no-scrollbar max-h-56 flex-1 space-y-2 overflow-y-auto pr-1 lg:max-h-none">
                             {chatMessages.map((m) => (
                                 <div
                                     key={m.id}
