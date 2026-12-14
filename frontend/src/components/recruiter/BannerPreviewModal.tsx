@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { X, Download, Sparkles, CheckCircle2, Save } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useToast } from '../../context/ToastContext';
@@ -22,6 +23,26 @@ const BannerPreviewModal: React.FC<BannerPreviewModalProps> = ({ banner, onClose
   const toast = useToast();
   const [exporting, setExporting] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    if (!banner) return;
+    const html = document.documentElement;
+    const body = document.body;
+    const root = document.getElementById('root');
+    const prevHtml = html.style.overflow;
+    const prevBody = body.style.overflow;
+    const prevRoot = root ? root.style.overflow : '';
+
+    html.style.overflow = 'hidden';
+    body.style.overflow = 'hidden';
+    if (root) root.style.overflow = 'hidden';
+
+    return () => {
+      html.style.overflow = prevHtml;
+      body.style.overflow = prevBody;
+      if (root) root.style.overflow = prevRoot;
+    };
+  }, [banner]);
 
   if (!banner) return null;
 
@@ -144,15 +165,15 @@ const BannerPreviewModal: React.FC<BannerPreviewModalProps> = ({ banner, onClose
     }
   };
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-nexa-deep/75 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-[100] m-0 flex h-dvh w-screen items-center justify-center overflow-hidden bg-nexa-deep p-4 sm:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Vista previa de Banner Social"
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-2xl">
-        <div className="flex items-center justify-between bg-nexa-deep px-6 py-4 text-white">
+      <div className="flex max-h-full w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-indigo-200/30 bg-white shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between bg-nexa-deep px-6 py-4 text-white">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-nexa-glow" />
             <div>
@@ -174,7 +195,7 @@ const BannerPreviewModal: React.FC<BannerPreviewModalProps> = ({ banner, onClose
           </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto p-6">
+        <div className="no-scrollbar space-y-4 overflow-y-auto p-6">
           {/* Vista previa SVG responsiva 1200x628 */}
           <div
             className="overflow-hidden rounded-xl border border-indigo-200 shadow-lg [&_svg]:h-auto [&_svg]:w-full"
@@ -196,7 +217,7 @@ const BannerPreviewModal: React.FC<BannerPreviewModalProps> = ({ banner, onClose
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50 px-6 py-3.5">
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2.5 border-t border-slate-100 bg-slate-50 px-6 py-3.5">
           <button type="button" onClick={onClose} className="btn-secondary text-xs">
             Cerrar
           </button>
@@ -220,7 +241,8 @@ const BannerPreviewModal: React.FC<BannerPreviewModalProps> = ({ banner, onClose
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 };
 
