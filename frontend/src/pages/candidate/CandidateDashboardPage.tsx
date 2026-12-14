@@ -10,8 +10,10 @@ import {
   ClipboardCheck,
   ShieldCheck,
   TrendingUp,
+  BarChart3,
 } from 'lucide-react';
 import KpiCard from '../../components/KpiCard';
+import { VerticalBarChart } from '../../components/charts/NexaCharts';
 import { useAuth } from '../../context/AuthContext';
 import { useAppData } from '../../context/AppDataContext';
 
@@ -20,6 +22,12 @@ const CandidateDashboardPage: React.FC = () => {
   const { jobs, applications, interviews, savedJobIds, messages, evaluations } = useAppData();
 
   const activeJobs = jobs.filter((j) => j.estado === 'Activa');
+  const pendingToExplore = Math.max(0, activeJobs.length - applications.length);
+  const vacanciesComparisonData = [
+    { label: 'Vacantes disponibles', value: activeJobs.length, color: '#6366F1' },
+    { label: 'Postuladas por mí', value: applications.length, color: '#10B981' },
+    { label: 'Por explorar', value: pendingToExplore, color: '#818CF8' },
+  ];
   const avgMatch = Math.round(
     applications.reduce((acc, a) => acc + a.compatibilidadIa, 0) / Math.max(1, applications.length)
   );
@@ -64,7 +72,7 @@ const CandidateDashboardPage: React.FC = () => {
     {
       title: 'Privacidad ARCO',
       metric: 'Ley N.º 8968',
-      detail: 'Expediente JSON y control total',
+      detail: 'Expediente digital y control total',
       to: '/privacidad',
       icon: <ShieldCheck className="h-4 w-4 text-nexa-primary" />,
     },
@@ -115,6 +123,30 @@ const CandidateDashboardPage: React.FC = () => {
           subtitle="Conversaciones con reclutadores"
           icon={<MessageSquare className="h-5 w-5" />}
         />
+      </div>
+
+      {/* Gráfica: Vacantes disponibles vs Postuladas */}
+      <div className="card-nexa">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <BarChart3 className="h-4 w-4 text-nexa-primary" />
+            <div>
+              <h2 className="text-sm font-bold text-nexa-slate">
+                Vacantes disponibles vs. Mis postulaciones
+              </h2>
+              <p className="text-[11px] text-slate-500">
+                Has postulado a {applications.length} de {activeJobs.length} vacantes activas.
+              </p>
+            </div>
+          </div>
+          <Link
+            to="/vacantes"
+            className="inline-flex items-center gap-1 text-xs font-bold text-nexa-primary hover:text-nexa-glow"
+          >
+            Explorar vacantes <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+        <VerticalBarChart data={vacanciesComparisonData} height={160} />
       </div>
 
       {/* Resumen por módulo del portal candidato */}
