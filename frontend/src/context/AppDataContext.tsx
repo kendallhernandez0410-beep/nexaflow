@@ -631,7 +631,14 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
               estado: (v.estado as JobStatus) || 'Activa',
               descripcion: String(v.descripcion || ''),
               requisitos: [String(v.area || 'TI'), String(v.modalidad || 'Híbrido')],
-              publicadaHace: 'En MySQL',
+              publicadaHace: (() => {
+                if (!v.fecha_publicacion) return 'Reciente';
+                const diffDays = Math.floor(
+                  (Date.now() - new Date(String(v.fecha_publicacion)).getTime()) / (1000 * 60 * 60 * 24)
+                );
+                if (Number.isNaN(diffDays) || diffDays <= 0) return 'Hoy';
+                return diffDays === 1 ? 'Hace 1 día' : `Hace ${diffDays} días`;
+              })(),
             }))
           );
         }
