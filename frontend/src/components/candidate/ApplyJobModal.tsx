@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
     Briefcase,
     FileUp,
@@ -351,14 +352,14 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
         }
     };
 
-    return (
+    const modalContent = (
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-nexa-deep/75 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-[100] m-0 flex h-screen w-screen flex-col overflow-hidden bg-white dark:bg-slate-900"
             role="dialog"
             aria-modal="true"
             aria-label={`Formulario de postulación para ${job.titulo}`}
         >
-            <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl border border-indigo-200 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+            <div className="flex h-full w-full flex-col overflow-hidden bg-white dark:bg-slate-900">
                 {/* Encabezado */}
                 <div className="flex items-start justify-between gap-3 bg-nexa-deep px-6 py-4 text-white">
                     <div className="flex items-start gap-2.5">
@@ -731,6 +732,8 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
             </div>
         </div>
     );
+
+    return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
 
 export default ApplyJobModal;
