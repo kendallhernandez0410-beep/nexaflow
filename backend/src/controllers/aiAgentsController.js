@@ -10,16 +10,80 @@ const { AppError } = require('../middlewares/errorHandler');
 const { requireStaffCompany } = require('../utils/tenantScope');
 
 const aiAgentsController = {
-  // Agente 1: Analizador de CV
+  // Agente 1: Analizador de CV (soporta texto o archivo CV PDF/TXT en memoria)
   async analyzeCv(req, res, next) {
     try {
+      let extractedFromFile = '';
+      if (req.file && req.file.buffer) {
+        const isPdf =
+          req.file.mimetype === 'application/pdf' || /\.pdf$/i.test(req.file.originalname || '');
+        if (isPdf) {
+          try {
+            const parsed = await pdfParse(req.file.buffer);
+            extractedFromFile = String(parsed.text || '').replace(/\s+/g, ' ').trim();
+          } catch (_) {
+            extractedFromFile = '';
+          }
+          if (!extractedFromFile) {
+            const matches = req.file.buffer.toString('latin1').match(/\(([^()]{2,})\)\s*Tj/g) || [];
+            extractedFromFile = matches
+              .map((m) => m.replace(/^\(|\)\s*Tj$/g, ''))
+              .join(' ')
+              .replace(/\s+/g, ' ')
+              .trim();
+          }
+        } else {
+          extractedFromFile = req.file.buffer.toString('utf8').trim();
+        }
+      }
+
+      const manualText = String(req.body.cvTexto || '').trim();
+      const cvTexto = [extractedFromFile, manualText].filter(Boolean).join('\n\n').trim();
+      const vacanteTitulo = String(req.body.vacanteTitulo || '').trim();
+      const vacanteRequisitos = String(req.body.vacanteRequisitos || '').trim();
+
+      if (!cvTexto) {
+        return next(
+          new AppError(
+            'Debes adjuntar un CV en PDF/TXT con texto legible o ingresar el texto del CV.',
+            400,
+            'CV_TEXT_REQUIRED'
+          )
+        );
+      }
+      if (!vacanteTitulo || !vacanteRequisitos) {
+        return next(
+          new AppError(
+            'vacanteTitulo y vacanteRequisitos son obligatorios.',
+            400,
+            'VACANCY_INFO_REQUIRED'
+          )
+        );
+      }
+
       const data = await agents.runCvAnalyzerAgent({
-        cvTexto: req.body.cvTexto,
-        vacanteTitulo: req.body.vacanteTitulo,
-        vacanteRequisitos: req.body.vacanteRequisitos,
+        cvTexto: cvTexto.slice(0, 8000),
+        vacanteTitulo,
+        vacanteRequisitos,
         usuarioId: req.user.id,
       });
-      return res.status(200).json({ ok: true, data });
+
+      const pct = Math.max(
+        0,
+        Math.min(100, Math.round(Number(data?.resultado?.porcentajeCompatibilidad) || 0))
+      );
+      const probabilidad = pct >= 75 ? 'Alta' : pct >= 50 ? 'Media' : 'Baja';
+      const veredicto = pct >= 75 ? 'Cumple' : pct >= 50 ? 'Cumple parcialmente' : 'No cumple';
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          ...data,
+          probabilidad,
+          veredicto,
+          archivoProcesado: req.file ? req.file.originalname : null,
+        },
+      });
     } catch (error) {
       return next(error);
     }

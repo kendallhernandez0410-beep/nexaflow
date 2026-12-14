@@ -16,15 +16,34 @@ const router = express.Router();
 router.use(aiLimiter);
 router.use(authMiddleware);
 
-// Agente 1: Analizador de CV (Candidatos, Reclutadores y Admin)
+// Subida en memoria de CV (PDF o TXT, máx. 5 MB) para análisis inmediato
+const uploadCvMemory = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    const allowedMime =
+      file.mimetype === 'application/pdf' ||
+      file.mimetype === 'text/plain' ||
+      /\.(pdf|txt)$/i.test(file.originalname || '');
+    if (!allowedMime) {
+      return cb(new AppError('Solo se permiten archivos PDF o TXT (máx. 5 MB).', 400, 'INVALID_CV_FILE_TYPE'));
+    }
+    return cb(null, true);
+  },
+}).single('cv');
+
+const optionalCvMemoryUpload = (req, res, next) => {
+  if (req.is('multipart/form-data')) {
+    return uploadCvMemory(req, res, next);
+  }
+  return next();
+};
+
+// Agente 1: Analizador de CV (Candidatos, Reclutadores y Admin) — soporta texto o archivo CV PDF/TXT
 router.post(
   '/cv-analyzer',
   roleMiddleware('candidato', 'reclutador', 'admin'),
-  validateMiddleware([
-    body('cvTexto').trim().notEmpty().withMessage('cvTexto es obligatorio.'),
-    body('vacanteTitulo').trim().notEmpty().withMessage('vacanteTitulo es obligatorio.'),
-    body('vacanteRequisitos').trim().notEmpty().withMessage('vacanteRequisitos es obligatorio.'),
-  ]),
+  optionalCvMemoryUpload,
   aiAgentsController.analyzeCv
 );
 
@@ -71,34 +90,11 @@ router.post(
   aiAgentsController.generateTechTest
 );
 
-// Subida en memoria de CV (PDF o TXT, máx. 5 MB) para Coach de Carrera
-const uploadCoachCv = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const allowedMime =
-      file.mimetype === 'application/pdf' ||
-      file.mimetype === 'text/plain' ||
-      /\.(pdf|txt)$/i.test(file.originalname || '');
-    if (!allowedMime) {
-      return cb(new AppError('Solo se permiten archivos PDF o TXT (máx. 5 MB).', 400, 'INVALID_CV_FILE_TYPE'));
-    }
-    return cb(null, true);
-  },
-}).single('cv');
-
-const optionalCoachCvUpload = (req, res, next) => {
-  if (req.is('multipart/form-data')) {
-    return uploadCoachCv(req, res, next);
-  }
-  return next();
-};
-
 // Agente 5: Coach de Carrera (Candidato / Admin) — acepta texto o archivo CV (PDF/TXT)
 router.post(
   '/career-coach',
   roleMiddleware('candidato', 'admin'),
-  optionalCoachCvUpload,
+  optionalCvMemoryUpload,
   aiAgentsController.careerCoach
 );
 

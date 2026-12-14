@@ -8,6 +8,7 @@ import {
   X,
   AlertCircle,
   CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -26,6 +27,15 @@ interface ApplyJobModalProps {
   onSubmitted: (job: JobVacancy, submitted: SubmittedApplicationData) => void;
 }
 
+interface CvPreviewAnalysis {
+  porcentaje: number;
+  probabilidad: 'Alta' | 'Media' | 'Baja';
+  veredicto: string;
+  resumen: string;
+  fortalezas: string[];
+  brechas: string[];
+}
+
 const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted }) => {
   const { user } = useAuth();
   const toast = useToast();
@@ -36,6 +46,9 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
   const [resumenExperiencia, setResumenExperiencia] = useState('');
   const [motivacion, setMotivacion] = useState('');
   const [cvFile, setCvFile] = useState<File | null>(null);
+  const [analyzingCv, setAnalyzingCv] = useState(false);
+  const [cvAnalysis, setCvAnalysis] = useState<CvPreviewAnalysis | null>(null);
+  const [cvAnalysisError, setCvAnalysisError] = useState<string | null>(null);
   const [aceptoCompartir, setAceptoCompartir] = useState(true);
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -46,16 +59,68 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
     setMotivacion('');
     setExpectativaSalarial('');
     setCvFile(null);
+    setCvAnalysis(null);
+    setCvAnalysisError(null);
+    setAnalyzingCv(false);
     setAceptoCompartir(true);
     setErrorMsg(null);
   }, [job, user?.cv_texto]);
 
   if (!job) return null;
 
+  const runInstantCvAnalysis = async (file: File) => {
+    setAnalyzingCv(true);
+    setCvAnalysis(null);
+    setCvAnalysisError(null);
+    try {
+      const formData = new FormData();
+      formData.append('cv', file);
+      formData.append('vacanteTitulo', job.titulo);
+      formData.append(
+        'vacanteRequisitos',
+        `${job.descripcion || job.titulo} (${job.area}, ${job.modalidad}, ${job.ubicacion})`
+      );
+      if (resumenExperiencia.trim()) {
+        formData.append('cvTexto', resumenExperiencia.trim());
+      }
+
+      const { data } = await axiosClient.post('/agents/cv-analyzer', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+
+      const payload = data?.data || {};
+      const out = payload.resultado || {};
+      const pct = Math.max(0, Math.min(100, Math.round(Number(out.porcentajeCompatibilidad) || 0)));
+      const probabilidad: 'Alta' | 'Media' | 'Baja' =
+        payload.probabilidad || (pct >= 75 ? 'Alta' : pct >= 50 ? 'Media' : 'Baja');
+      const veredicto =
+        payload.veredicto || (pct >= 75 ? 'Cumple' : pct >= 50 ? 'Cumple parcialmente' : 'No cumple');
+
+      setCvAnalysis({
+        porcentaje: pct,
+        probabilidad,
+        veredicto,
+        resumen: out.resumenEjecutivo || `Compatibilidad estimada de ${pct}% para ${job.titulo}.`,
+        fortalezas: Array.isArray(out.fortalezasClave) ? out.fortalezasClave.slice(0, 3) : [],
+        brechas: Array.isArray(out.brechasIdentificadas) ? out.brechasIdentificadas.slice(0, 3) : [],
+      });
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
+      setCvAnalysisError(
+        apiErr?.response?.data?.error?.message ||
+          'No se pudo analizar el PDF automáticamente; igual puedes enviar tu postulación.'
+      );
+    } finally {
+      setAnalyzingCv(false);
+    }
+  };
+
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0] || null;
     if (!file) {
       setCvFile(null);
+      setCvAnalysis(null);
+      setCvAnalysisError(null);
       return;
     }
     if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
@@ -70,6 +135,7 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
     }
     setErrorMsg(null);
     setCvFile(file);
+    runInstantCvAnalysis(file);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -274,6 +340,88 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
                 className="hidden"
               />
             </label>
+
+            {/* Análisis automático inmediato con IA al subir el CV */}
+            {analyzingCv && (
+              <div className="mt-2.5 flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs text-nexa-deep dark:border-slate-700 dark:bg-slate-800/70 dark:text-indigo-200">
+                <Loader2 className="h-4 w-4 animate-spin text-nexa-primary" />
+                <span>Analizando tu CV automáticamente frente a esta vacante...</span>
+              </div>
+            )}
+
+            {cvAnalysisError && !analyzingCv && (
+              <p className="mt-2 text-[11px] text-amber-600 dark:text-amber-300">
+                {cvAnalysisError}
+              </p>
+            )}
+
+            {cvAnalysis && !analyzingCv && (
+              <div className="mt-2.5 space-y-2.5 rounded-xl border border-indigo-200 bg-indigo-50/60 p-3.5 text-xs dark:border-slate-700 dark:bg-slate-800/70">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 font-bold text-nexa-slate">
+                    <Sparkles className="h-3.5 w-3.5 text-nexa-primary" />
+                    Compatibilidad estimada con el puesto
+                  </span>
+                  <span
+                    className={`rounded-full px-2.5 py-0.5 text-[11px] font-extrabold ${
+                      cvAnalysis.probabilidad === 'Alta'
+                        ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200'
+                        : cvAnalysis.probabilidad === 'Media'
+                          ? 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200'
+                          : 'bg-rose-100 text-rose-800 dark:bg-rose-500/20 dark:text-rose-200'
+                    }`}
+                  >
+                    {cvAnalysis.porcentaje}% · Probabilidad {cvAnalysis.probabilidad}
+                  </span>
+                </div>
+
+                <div className="h-2 w-full overflow-hidden rounded-full bg-white dark:bg-slate-900">
+                  <div
+                    className={`h-full rounded-full transition-all duration-500 ${
+                      cvAnalysis.probabilidad === 'Alta'
+                        ? 'bg-emerald-500'
+                        : cvAnalysis.probabilidad === 'Media'
+                          ? 'bg-amber-500'
+                          : 'bg-rose-500'
+                    }`}
+                    style={{ width: `${cvAnalysis.porcentaje}%` }}
+                  />
+                </div>
+
+                <p className="text-[11px] leading-relaxed text-slate-700 dark:text-slate-300">
+                  {cvAnalysis.resumen}
+                </p>
+
+                {(cvAnalysis.fortalezas.length > 0 || cvAnalysis.brechas.length > 0) && (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {cvAnalysis.fortalezas.length > 0 && (
+                      <div className="rounded-lg bg-emerald-50/80 p-2 text-[11px] dark:bg-emerald-500/10">
+                        <p className="font-bold text-emerald-800 dark:text-emerald-200">
+                          Puntos a favor
+                        </p>
+                        <ul className="mt-0.5 list-disc pl-4 text-emerald-900 dark:text-emerald-100">
+                          {cvAnalysis.fortalezas.map((f, i) => (
+                            <li key={i}>{f}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                    {cvAnalysis.brechas.length > 0 && (
+                      <div className="rounded-lg bg-rose-50/80 p-2 text-[11px] dark:bg-rose-500/10">
+                        <p className="font-bold text-rose-800 dark:text-rose-200">
+                          Áreas por reforzar
+                        </p>
+                        <ul className="mt-0.5 list-disc pl-4 text-rose-900 dark:text-rose-100">
+                          {cvAnalysis.brechas.map((b, i) => (
+                            <li key={i}>{b}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-indigo-100 bg-nexa-soft/50 p-3 text-xs text-slate-700">
