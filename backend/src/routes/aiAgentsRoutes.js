@@ -172,6 +172,18 @@ router.post(
   aiAgentsController.generateJobBanner
 );
 
+// Guardar Banner PNG generado en Google Drive + Archivo NexaFlow (Reclutador / Admin)
+router.post(
+  '/guardar-banner',
+  roleMiddleware('reclutador', 'admin'),
+  express.json({ limit: '8mb' }),
+  validateMiddleware([
+    body('titulo').trim().notEmpty().withMessage('El título es obligatorio.'),
+    body('imagenBase64').notEmpty().withMessage('imagenBase64 es obligatoria.'),
+  ]),
+  aiAgentsController.saveGeneratedBanner
+);
+
 // Base de Conocimiento RAG (Google Drive → MySQL)
 router.post(
   '/rag/sincronizar-drive',

@@ -3,6 +3,7 @@ const agents = require('../services/agents');
 const { extractCvTextFromDisk } = require('../services/agents/blindCvAgent');
 const aiAuditModel = require('../models/aiAuditModel');
 const chatbotHistoryModel = require('../models/chatbotHistoryModel');
+const driveUploadService = require('../services/driveUploadService');
 const legalAuditModel = require('../models/legalAuditModel');
 const jobModel = require('../models/jobModel');
 const reportModel = require('../models/reportModel');
@@ -847,6 +848,23 @@ Consulta del candidato: ${mensaje}`;
         pregunta: req.body.pregunta,
         idEmpresa,
         usuarioId: req.user.id,
+      });
+      return res.status(200).json({ ok: true, data });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
+  // Guardar banner PNG generado en Google Drive y Archivo NexaFlow (Reclutador / Admin)
+  async saveGeneratedBanner(req, res, next) {
+    try {
+      const idEmpresa = requireStaffCompany(req, { allowGlobalAdmin: true });
+      const data = await driveUploadService.saveBannerImage({
+        titulo: req.body.titulo,
+        nombreArchivo: req.body.nombreArchivo,
+        imagenBase64: req.body.imagenBase64,
+        copy: req.body.copy || null,
+        idEmpresa,
       });
       return res.status(200).json({ ok: true, data });
     } catch (error) {

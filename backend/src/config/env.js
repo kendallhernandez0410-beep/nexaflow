@@ -81,6 +81,9 @@ const env = {
 
   googleDrive: {
     apiKey: process.env.GOOGLE_DRIVE_API_KEY || '',
+    folderId: process.env.GOOGLE_DRIVE_FOLDER_ID || '',
+    uploadWebhookUrl: process.env.GOOGLE_DRIVE_UPLOAD_WEBHOOK_URL || '',
+    serviceAccountJson: process.env.GOOGLE_DRIVE_SERVICE_ACCOUNT_JSON || '',
   },
 
   n8n: {

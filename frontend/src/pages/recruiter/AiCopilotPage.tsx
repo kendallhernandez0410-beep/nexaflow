@@ -11,6 +11,7 @@ import {
   FileText,
   X,
   Download,
+  Save,
 } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
@@ -53,6 +54,7 @@ const AiCopilotPage: React.FC = () => {
   );
 
   const [loading, setLoading] = useState(false);
+  const [savingBanner, setSavingBanner] = useState(false);
   const [output, setOutput] = useState<string>('');
 
   const toggleCandidate = (id: string) => {
@@ -154,6 +156,65 @@ const AiCopilotPage: React.FC = () => {
       URL.revokeObjectURL(url);
     };
     img.src = url;
+  };
+
+  const handleSaveBannerToDrive = async () => {
+    if (!bannerSvg || savingBanner) return;
+    setSavingBanner(true);
+    try {
+      const imagenBase64 = await new Promise<string>((resolve, reject) => {
+        const svgBlob = new Blob([bannerSvg], { type: 'image/svg+xml;charset=utf-8' });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new window.Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1200;
+          canvas.height = 628;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) {
+            URL.revokeObjectURL(url);
+            reject(new Error('No se pudo generar el PNG.'));
+            return;
+          }
+          ctx.drawImage(img, 0, 0, 1200, 628);
+          const pngDataUrl = canvas.toDataURL('image/png', 1.0);
+          URL.revokeObjectURL(url);
+          resolve(pngDataUrl);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('No se pudo renderizar la imagen PNG.'));
+        };
+        img.src = url;
+      });
+
+      const { data } = await axiosClient.post('/agents/guardar-banner', {
+        titulo: bannerTitulo.trim() || 'Banner NexaFlow',
+        nombreArchivo: `NexaFlow_Banner_${bannerTitulo
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-zA-Z0-9]+/g, '_')
+          .slice(0, 40)}_1200x628`,
+        imagenBase64,
+      });
+      const saved = data?.data || {};
+      if (saved.guardadoEnDrive) {
+        toast.success('Imagen guardada', 'El banner se almacenó correctamente en Google Drive.');
+      } else {
+        toast.success(
+          'Imagen guardada',
+          'Banner almacenado en el archivo de NexaFlow. Configura el enlace de Drive para sincronizarlo en tu carpeta.'
+        );
+      }
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
+      toast.error(
+        'No se pudo guardar',
+        apiErr?.response?.data?.error?.message || 'Ocurrió un error al guardar la imagen.'
+      );
+    } finally {
+      setSavingBanner(false);
+    }
   };
 
   const handleSelectCvPdf = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -489,13 +550,23 @@ const AiCopilotPage: React.FC = () => {
                 <ImageIcon className="h-4 w-4" /> Diseñar Banner con IA
               </button>
               {bannerSvg && (
-                <button
-                  type="button"
-                  onClick={handleDownloadBannerPng}
-                  className="btn-secondary text-xs"
-                >
-                  <Download className="h-4 w-4" /> Descargar PNG (1200×628)
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={savingBanner}
+                    onClick={handleSaveBannerToDrive}
+                    className="btn-secondary text-xs"
+                  >
+                    <Save className="h-4 w-4" /> {savingBanner ? 'Guardando...' : 'Guardar'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadBannerPng}
+                    className="btn-secondary text-xs"
+                  >
+                    <Download className="h-4 w-4" /> Descargar PNG (1200×628)
+                  </button>
+                </>
               )}
             </div>
             {bannerSvg && (
