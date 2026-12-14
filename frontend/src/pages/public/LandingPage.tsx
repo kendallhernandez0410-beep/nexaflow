@@ -376,14 +376,14 @@ const LandingPage: React.FC = () => {
           <div className="flex flex-wrap items-center gap-5 text-xs text-slate-500 dark:text-slate-400">
             <button
               type="button"
-              onClick={() => setLegalModal('privacidad')}
+              onClick={() => setLegalModal('privacy')}
               className="hover:text-nexa-primary"
             >
               Política de Privacidad
             </button>
             <button
               type="button"
-              onClick={() => setLegalModal('terminos')}
+              onClick={() => setLegalModal('terms')}
               className="hover:text-nexa-primary"
             >
               Términos y Condiciones
@@ -393,7 +393,11 @@ const LandingPage: React.FC = () => {
         </div>
       </footer>
 
-      {legalModal && <LegalModal activeTab={legalModal} onClose={() => setLegalModal(null)} />}
+      <LegalModal
+        isOpen={Boolean(legalModal)}
+        initialTab={legalModal || 'privacy'}
+        onClose={() => setLegalModal(null)}
+      />
     </div>
   );
 };
