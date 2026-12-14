@@ -31,6 +31,7 @@ const PrivacyArcoPage = lazy(() => import('../pages/candidate/PrivacyArcoPage'))
 const RecruiterDashboardPage = lazy(() => import('../pages/recruiter/RecruiterDashboardPage'));
 const RecruiterJobsPage = lazy(() => import('../pages/recruiter/RecruiterJobsPage'));
 const RecruiterCandidatesPage = lazy(() => import('../pages/recruiter/RecruiterCandidatesPage'));
+const RecruiterArchivePage = lazy(() => import('../pages/recruiter/RecruiterArchivePage'));
 const KanbanFunnelPage = lazy(() => import('../pages/recruiter/KanbanFunnelPage'));
 const RecruiterCalendarPage = lazy(() => import('../pages/recruiter/RecruiterCalendarPage'));
 const RecruiterEvaluationsPage = lazy(() => import('../pages/recruiter/RecruiterEvaluationsPage'));
@@ -80,6 +81,7 @@ const AppRouter: React.FC = () => (
           <Route path="resumen" element={<RecruiterDashboardPage />} />
           <Route path="vacantes" element={<RecruiterJobsPage />} />
           <Route path="candidatos" element={<RecruiterCandidatesPage />} />
+          <Route path="archivo" element={<RecruiterArchivePage />} />
           <Route path="embudo" element={<KanbanFunnelPage />} />
           <Route path="calendario" element={<RecruiterCalendarPage />} />
           <Route path="evaluaciones" element={<RecruiterEvaluationsPage />} />

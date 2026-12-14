@@ -27,6 +27,7 @@ export const RECRUITER_ROUTES = {
   DASHBOARD: '/panel/resumen',
   JOBS: '/panel/vacantes',
   CANDIDATES: '/panel/candidatos',
+  ARCHIVE: '/panel/archivo',
   KANBAN: '/panel/embudo',
   CALENDAR: '/panel/calendario',
   EVALUATIONS: '/panel/evaluaciones',

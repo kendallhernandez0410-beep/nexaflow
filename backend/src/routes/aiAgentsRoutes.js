@@ -215,6 +215,14 @@ router.delete(
   ragController.deleteDocument
 );
 
+// Archivar e indexar CVs de candidatos o PDFs en la base RAG (`documentos_rag`)
+router.post(
+  '/rag/indexar-cv',
+  roleMiddleware('reclutador', 'admin'),
+  optionalCvMemoryUpload,
+  ragController.indexCvToRag
+);
+
 // Agente 11: Copiloto Ejecutivo exclusivo para Administrador (MySQL en vivo + RAG)
 router.post(
   '/admin-chat',
