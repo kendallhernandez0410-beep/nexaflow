@@ -1,5 +1,4 @@
 const express = require('express');
-const multer = require('multer');
 const { body, param, validationResult } = require('express-validator');
 const { AppError } = require('../middlewares/errorHandler');
 const aiAgentsController = require('../controllers/aiAgentsController');
@@ -9,6 +8,7 @@ const roleMiddleware = require('../middlewares/roleMiddleware');
 const validateMiddleware = require('../middlewares/validateMiddleware');
 const { aiLimiter } = require('../middlewares/rateLimitMiddleware');
 const { uploadDocumentImage } = require('../middlewares/uploadImageMiddleware');
+const { optionalCvMemoryUpload } = require('../middlewares/uploadCvMiddleware');
 
 const router = express.Router();
 
@@ -16,30 +16,7 @@ const router = express.Router();
 router.use(aiLimiter);
 router.use(authMiddleware);
 
-// Subida en memoria de CV (PDF o TXT, máx. 5 MB) para análisis inmediato
-const uploadCvMemory = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 },
-  fileFilter: (_req, file, cb) => {
-    const allowedMime =
-      file.mimetype === 'application/pdf' ||
-      file.mimetype === 'text/plain' ||
-      /\.(pdf|txt)$/i.test(file.originalname || '');
-    if (!allowedMime) {
-      return cb(new AppError('Solo se permiten archivos PDF o TXT (máx. 5 MB).', 400, 'INVALID_CV_FILE_TYPE'));
-    }
-    return cb(null, true);
-  },
-}).single('cv');
-
-const optionalCvMemoryUpload = (req, res, next) => {
-  if (req.is('multipart/form-data')) {
-    return uploadCvMemory(req, res, next);
-  }
-  return next();
-};
-
-// Agente 1: Analizador de CV (Candidatos, Reclutadores y Admin) — soporta texto o archivo CV PDF/TXT
+// Agente 1: Analizador de CV (Candidatos, Reclutadores y Admin) — soporta texto o archivo CV PDF en memoria
 router.post(
   '/cv-analyzer',
   roleMiddleware('candidato', 'reclutador', 'admin'),
