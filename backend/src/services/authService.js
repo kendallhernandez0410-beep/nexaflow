@@ -12,6 +12,12 @@ const { AppError } = require('../middlewares/errorHandler');
 
 const ALLOWED_ROLES = ['candidato', 'reclutador', 'admin'];
 
+// Hash bcrypt constante creado al iniciar el módulo para mitigar enumeración por tiempo
+const DUMMY_PASSWORD_HASH = bcrypt.hashSync(
+  randomBytes(24).toString('hex'),
+  env.auth.bcryptSaltRounds
+);
+
 const PORTAL_ROLE_MAP = {
   candidato: ['candidato'],
   'reclutador-admin': ['reclutador', 'admin'],
@@ -133,11 +139,22 @@ const authService = {
     }
 
     const normalizedEmail = String(correo || '').trim().toLowerCase();
+    const candidatePassword = String(password || '');
     const user = await userModel.findByEmail(normalizedEmail);
+
+    // (a) Si el usuario no existe, ejecutar bcrypt.compare igualmente para equiparar tiempos
     if (!user) {
+      await bcrypt.compare(candidatePassword, DUMMY_PASSWORD_HASH);
       throw new AppError('Credenciales inválidas.', 401, 'INVALID_CREDENTIALS');
     }
 
+    // (b) Verificar SIEMPRE la contraseña antes de evaluar estado o portal
+    const passwordMatches = await bcrypt.compare(candidatePassword, user.password_hash);
+    if (!passwordMatches) {
+      throw new AppError('Credenciales inválidas.', 401, 'INVALID_CREDENTIALS');
+    }
+
+    // (c) Solo con credenciales válidas evaluar estado de la cuenta y acceso al portal
     if (user.estado !== 'activo') {
       throw new AppError(
         'La cuenta se encuentra inactiva o fue anonimizada mediante derechos ARCO.',
@@ -148,15 +165,10 @@ const authService = {
 
     if (allowedRolesForPortal && !allowedRolesForPortal.includes(user.rol)) {
       throw new AppError(
-        `El rol '${user.rol}' no tiene acceso al portal '${tipoPortal}'.`,
+        'Esta cuenta no tiene acceso a este portal.',
         403,
         'PORTAL_ROLE_MISMATCH'
       );
-    }
-
-    const passwordMatches = await bcrypt.compare(password, user.password_hash);
-    if (!passwordMatches) {
-      throw new AppError('Credenciales inválidas.', 401, 'INVALID_CREDENTIALS');
     }
 
     const resolvedPortal = isAutoPortal
