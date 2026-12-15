@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   Target,
   Briefcase,
+  ArrowLeft,
   ArrowRight,
   TrendingUp,
   Loader2,
@@ -185,8 +186,8 @@ const CareerPathPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Dos paneles lado a lado: Mi Ruta Profesional Real vs Lo que me falta */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {/* Dos paneles lado a lado con separador central: Lo que tengo vs Lo que me falta */}
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr]">
         {/* ==================== PANEL IZQUIERDO: MI RUTA PROFESIONAL REAL ==================== */}
         <section className="card-nexa flex flex-col space-y-4 border-t-4 border-emerald-500">
           <div className="flex items-center justify-between gap-2">
@@ -314,6 +315,21 @@ const CareerPathPage: React.FC = () => {
             )}
           </div>
         </section>
+
+        {/* ==================== SEPARADOR CENTRAL: LO QUE TENGO VS LO QUE ME FALTA ==================== */}
+        <div className="flex items-center justify-center gap-2 py-1 lg:flex-col lg:px-1">
+          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700 lg:h-auto lg:w-px" />
+          <div className="flex items-center gap-2 rounded-2xl border border-indigo-200/80 bg-white/95 px-3 py-2 text-center shadow-sm dark:border-indigo-500/30 dark:bg-slate-900 lg:flex-col lg:gap-1.5 lg:px-2.5 lg:py-3">
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-emerald-600 dark:text-emerald-400">
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" /> Lo que tengo
+            </span>
+            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">vs</span>
+            <span className="inline-flex items-center gap-1 whitespace-nowrap text-[11px] font-extrabold text-amber-600 dark:text-amber-400">
+              Lo que me falta <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+            </span>
+          </div>
+          <div className="h-px flex-1 bg-slate-200 dark:bg-slate-700 lg:h-auto lg:w-px" />
+        </div>
 
         {/* ==================== PANEL DERECHO: LO QUE ME FALTA ==================== */}
         <section className="card-nexa flex flex-col space-y-4 border-t-4 border-amber-500">
