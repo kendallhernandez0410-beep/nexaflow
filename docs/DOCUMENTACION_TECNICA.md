@@ -4,15 +4,17 @@
 **Cifras exactas verificadas en código fuente:**
 - **15 Agentes de Inteligencia Artificial** en `backend/src/services/agents/` (con enrutador multi-proveedor `aiClient.js` y failover automático entre Google Gemini, OpenRouter y Groq).
 - **19 Tablas relacionales en 3FN** en `backend/database/schema.sql` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`).
-- **25 Suites de pruebas unitarias Jest (123 pruebas pasando)** ejecutables con `cd backend && npm test`.
+- **26 Suites de pruebas unitarias Jest (130 pruebas unitarias)** ejecutables con `cd backend && npm test`.
 - **3 Workflows exportados en n8n** (`n8n-workflows/WF-01..WF-03.json`) con verificación *fail-closed*.
 
 ---
 
 ## 1. Arquitectura de Seguridad y Aislamiento Multi-Tenant (`id_empresa`)
 
-### 1.1 Autenticación y Control de Acceso (RBAC)
-- **Cookie `httpOnly` + Bearer:** `authController.js` emite el JWT en cookie `nexaflow_token` (`httpOnly: true`, `sameSite: 'lax'`, `secure` en producción) y `authMiddleware.js` revalida en MySQL en cada petición: firma JWT, no revocación en `tokens_revocados`, estado `activo`, rol actual y `idEmpresa` (`usuarios.id_empresa`).
+### 1.1 Autenticación, Anti-Enumeración, Cookies y TLS MySQL
+- **Login endurecido (`authService.login`):** valida siempre las credenciales con `bcrypt.compare` **antes** de verificar estado de cuenta o acceso al portal. Si el correo no existe, ejecuta `bcrypt.compare` contra un hash ficticio constante generado al arrancar el módulo y responde `401 INVALID_CREDENTIALS` (`"Credenciales inválidas."`), igual que ante contraseña errónea. Solo con contraseña válida evalúa cuenta inactiva (`403 ACCOUNT_INACTIVE`) o portal no permitido (`403 PORTAL_ROLE_MISMATCH` con mensaje genérico `"Esta cuenta no tiene acceso a este portal."`, sin revelar roles). El modo `'auto'` mantiene la detección automática.
+- **Cookie `httpOnly` + CSRF + Bearer:** `authController.js` emite el JWT en cookie `nexaflow_token` con `httpOnly: true`, `sameSite` controlado por `COOKIE_SAMESITE` (`'lax'` por defecto también en producción; si vale `'none'` fuerza `secure: true`) y `secure: true` en producción. `csrfOriginMiddleware.js` valida `Origin`/`Referer` contra `CORS_ORIGIN` y `RENDER_EXTERNAL_URL` en mutaciones con cookie. `authMiddleware.js` revalida en MySQL en cada petición: firma JWT, no revocación en `tokens_revocados`, estado `activo`, rol actual y `idEmpresa` (`usuarios.id_empresa`).
+- **TLS estricto hacia MySQL (`db.js` / `render.yaml`):** con `DB_SSL=true` y `DB_SSL_CA` definido, Node.js valida la cadena TLS contra el certificado CA del proveedor (`rejectUnauthorized: true`). Sin `DB_SSL_CA`, respeta `DB_SSL_REJECT_UNAUTHORIZED` (`"true"` en `render.yaml`; `"false"` únicamente para desarrollo local).
 - **Protección de endpoints:** `helmet`, CORS restringido, `authLimiter` (10 req / 15 min en login/registro/recuperación), `aiLimiter` (20 req / 10 min en `/api/ai/*`), validación `express-validator` (incluyendo `param().isInt({ min: 1 })`) y respuesta `404` real en rutas desconocidas.
 
 ### 1.2 Aislamiento Multi-Tenant por `id_empresa` (`requireStaffCompany`)

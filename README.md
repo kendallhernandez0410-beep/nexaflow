@@ -16,7 +16,7 @@ Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada 
 | **Seguridad y Multi-Tenant** | JWT en cookie `httpOnly` + revocación real (`tokens_revocados`), revalidación viva de rol/`idEmpresa`, aislamiento multi-tenant por `id_empresa` (`requireStaffCompany`) en ATS/IA/Reportes/RAG, `bcrypt` (12 rondas), recuperación SMTP SHA-256, `helmet`, `rate-limit`, `maskPii`, Ley N.º 8968 y Derechos ARCO |
 | **Inteligencia Artificial** | OpenAI SDK con failover automático entre **Google AI Studio (Gemini/Gemma)**, **OpenRouter** y **Groq Cloud**, **15 agentes especializados** (14 de dominio ATS/RAG/PDF/CV Ciego/Gráficas + `adminCopilotAgent` de alcance global exclusivo `admin`) con trazabilidad en `bitacora_agentes_ia` |
 | **Integraciones y Automatización** | API Web Service BCCR (compra/venta CRC/USD con caché resiliente en MySQL `cache_db`), API Pública Ministerio de Hacienda CR, sincronización RAG desde Google Drive, 3 workflows exportados en **n8n** (*fail-closed*) |
-| **Pruebas Unitarias** | Jest + Supertest (**25 suites, 123 pruebas unitarias automatizadas**) |
+| **Pruebas Unitarias** | Jest + Supertest (**26 suites, 130 pruebas unitarias automatizadas**) |
 
 ---
 
@@ -46,7 +46,7 @@ Nexaflow/
 │   │   ├── services/                 # Auth/ARCO, BCCR/Hacienda/n8n, driveRagService y los 15 Agentes de IA
 │   │   ├── controllers/              # Controladores HTTP desacoplados (incluyendo ragController)
 │   │   └── routes/                   # Rutas /api/* (/auth, /ai, /agents, /postulaciones, /reportes, /external, /webhooks)
-│   └── tests/                        # Pruebas unitarias Jest (25 suites, 123 pruebas)
+│   └── tests/                        # Pruebas unitarias Jest (26 suites, 130 pruebas)
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -144,8 +144,12 @@ Abre en tu navegador `http://localhost:5173/ingresar`.
 | `DB_USER` | Usuario de la base de datos MySQL. |
 | `DB_PASSWORD` | Contraseña del usuario de MySQL. |
 | `DB_NAME` | Nombre de la base de datos (`nexaflow`). |
+| `DB_SSL` | Activa TLS hacia MySQL (`true` en producción / nube, `false` en local). |
+| `DB_SSL_REJECT_UNAUTHORIZED` | Valida el certificado TLS del servidor MySQL (`true` por defecto y obligatorio en producción; usar `false` **solo en desarrollo local**). |
+| `DB_SSL_CA` | Certificado CA en formato PEM del proveedor MySQL (ej. Aiven `ca.pem`). Cuando está presente y `DB_SSL=true`, fuerza `rejectUnauthorized: true`. |
 | `JWT_SECRET` | Clave secreta criptográfica para firmar y verificar tokens JWT. |
 | `JWT_EXPIRES_IN` | Tiempo de expiración de la sesión JWT (ej. `8h`). |
+| `COOKIE_SAMESITE` | Política `SameSite` de la cookie `nexaflow_token` (`lax` por defecto, también en producción para la URL unificada de Render; si se usa `none`, fuerza `secure: true`). |
 | `GEMINI_API_KEY` | Llave gratuita de Google AI Studio (Gemma / Gemini Visión) para failover de IA. |
 | `OPENROUTER_API_KEY` | Llave de API de OpenRouter (`openrouter/free`) para los 15 agentes de IA. |
 | `GROQ_API_KEY` | Llave gratuita de Groq Cloud (`llama-3.3-70b-versatile`) para failover de IA. |
@@ -159,6 +163,14 @@ Abre en tu navegador `http://localhost:5173/ingresar`.
 
 > Nunca subas archivos `.env` con credenciales reales al repositorio. Usa siempre `.env.example` como plantilla.
 
+### Seguridad TLS de MySQL (`DB_SSL_CA`) y Cookies (`COOKIE_SAMESITE`)
+- **Certificado CA en producción (Aiven MySQL + Render):**
+  1. Ingresa a la consola de **Aiven** → selecciona tu servicio MySQL → pestaña **Overview** → sección **Connection information** → haz clic en **Download CA Certificate** (`ca.pem`).
+  2. Copia el contenido completo del archivo (`-----BEGIN CERTIFICATE----- ... -----END CERTIFICATE-----`) y pégalo en la variable `DB_SSL_CA` en **Render → Environment** (se soportan saltos de línea reales o escapados `\n`).
+  3. Mantén `DB_SSL=true` y `DB_SSL_REJECT_UNAUTHORIZED=true` en producción (`render.yaml` ya los configura así).
+- **Solo desarrollo local:** si pruebas contra una instancia MySQL local con certificado autofirmado sin CA, puedes definir `DB_SSL_REJECT_UNAUTHORIZED=false` únicamente en tu `backend/.env` local (nunca en producción).
+- **Cookies y CSRF en URL unificada:** `COOKIE_SAMESITE` usa `lax` por defecto incluso en producción (frontend y API comparten el mismo origen en Render). Si en algún despliegue separado se requiere `COOKIE_SAMESITE=none`, el servidor fuerza automáticamente `secure: true`. Además, `csrfOriginMiddleware` valida `Origin`/`Referer` contra `CORS_ORIGIN` y `RENDER_EXTERNAL_URL` en todas las mutaciones autenticadas por cookie.
+
 ---
 
 ## Ejecución de Pruebas Unitarias
@@ -169,12 +181,13 @@ Ejecuta la suite completa con un único comando:
 cd backend && npm test
 ```
 
-**Módulos cubiertos (25 suites — 123 pruebas unitarias):**
+**Módulos cubiertos (26 suites — 130 pruebas unitarias):**
 - `tests/authMiddleware.test.js`: token ausente/inválido/expirado/revocado (`401`), cookie `httpOnly`, cuenta suspendida (`403`) y revalidación viva de rol/`idEmpresa` en BD.
 - `tests/csrfOriginMiddleware.test.js`: protección CSRF por validación de cabecera `Origin`/`Referer` para mutaciones con cookie `httpOnly`.
 - `tests/roleMiddleware.test.js`: validación de permisos RBAC en servidor (`401` / `403` / acceso autorizado).
 - `tests/validateMiddleware.test.js`: validación de inputs con `express-validator` y respuestas estructuradas `422`.
 - `tests/authController.test.js`: registro con consentimiento obligatorio Ley N.º 8968, login dual por portal, exportación ARCO JSON y anonimización/eliminación de cuenta.
+- `tests/authSecurityHardening.test.js`: anti-enumeración en login (`bcrypt.compare` con hash ficticio constante, verificación de contraseña antes de estado/portal sin revelar roles) y atributos de cookie en producción (`sameSite: 'lax'` por defecto, `secure: true`).
 - `tests/tenantIsolation.test.js`: aislamiento multi-tenant por empresa (Empresa A vs. Empresa B en vacantes, candidatos, CV PDF, entrevistas y usuarios).
 - `tests/aiReportsRagTenantIsolation.test.js`: aislamiento multi-tenant en `POST /api/ai/analizar-candidato/:id_postulacion` (`403`), reportes/bitácora IA y `documentos_rag` (`id_empresa = ? OR id_empresa IS NULL`).
 - `tests/messagesSecurity.test.js`: validación estricta de `idReceptor`, `idPostulacion` y pertenencia por empresa en mensajería.
