@@ -885,6 +885,100 @@ Consulta del candidato: ${mensaje}`;
     }
   },
 
+  // Chatbot de ayuda por rol (Candidato y Reclutador) — solo responde temas de la plataforma NexaFlow
+  async portalChat(req, res, next) {
+    try {
+      const { runAgent } = require('../services/aiClient');
+      const rol = req.user?.rol || 'candidato';
+      const mensaje = String(req.body.mensaje || '').trim();
+      const historial = Array.isArray(req.body.historial) ? req.body.historial : [];
+
+      const historyLines = historial
+        .slice(-8)
+        .map((m) => `${m.rol === 'assistant' || m.role === 'assistant' ? 'Nexo' : 'Usuario'}: ${String(m.contenido || m.content || '').slice(0, 350)}`)
+        .filter(Boolean)
+        .join('\n');
+
+      const roleGuide =
+        rol === 'reclutador'
+          ? `Rol del usuario: Reclutador de empresa en NexaFlow Costa Rica.
+Módulos disponibles en su Portal de Reclutamiento:
+- Inicio (dashboard de vacantes, embudo y entrevistas de su empresa).
+- Vacantes (crear, editar, redactar ofertas con IA y diseñar banners sociales 1200×628 con opción de descargar PNG o Guardar).
+- Candidatos (revisar perfiles, recalcular compatibilidad del CV, generar CV Ciego anonimizado y redactar cartas PDF de oferta/rechazo/bienvenida).
+- Archivo (guardar y centralizar CVs y documentos internos de su empresa).
+- Embudo Kanban (mover postulantes entre Postulados, Preselección, Entrevista y Oferta).
+- Calendario (agendar y dar seguimiento a entrevistas).
+- Evaluaciones (crear pruebas técnicas y revisar resultados).
+- Copiloto IA de Reclutamiento (Comparar Candidatos hasta 3, Diseñar Banner Social y Analizar CV en PDF vs. Vacante).
+- Reportes (exportar reportes CSV y revisar métricas de su empresa).
+- Mensajes (comunicarse con candidatos de sus vacantes).`
+          : `Rol del usuario: Candidato en NexaFlow Costa Rica.
+Módulos disponibles en su Portal del Candidato:
+- Inicio (resumen personal y gráfica de vacantes disponibles frente a vacantes postuladas).
+- Vacantes (explorar ofertas por área/modalidad, guardar favoritas y postular llenando el formulario con el Asistente IA de autocompletado y análisis automático de compatibilidad al subir CV en PDF).
+- Mi Ruta Profesional (comparativa visual lado a lado entre "Lo que tengo" — Mi Ruta Profesional Real — y "Lo que me falta" para alcanzar su puesto objetivo, con plan de acción de 30 días).
+- Guardadas (vacantes guardadas como favoritas).
+- Mis Postulaciones (estado y etapa actual de cada postulación).
+- Entrevistas (agenda de entrevistas programadas).
+- Evaluaciones (pruebas técnicas asignadas).
+- Mensajes (mensajería directa con reclutadores).
+- Mi Perfil (actualizar datos, habilidades y CV).
+- Coach IA & Ayuda (subir CV en PDF para recibir mejoras y practicar en el Simulador de Entrevistas).
+- Privacidad ARCO (ejercer derechos de Acceso, Rectificación, Cancelación y Oposición bajo la Ley N.º 8968 de Costa Rica).`;
+
+      const systemPrompt = `Eres "Nexo", el asistente oficial de "NexaFlow Costa Rica" ("Conectamos talento, impulsamos futuro.").
+${roleGuide}
+
+REGLAS ESTRICTAS:
+1. Responde ÚNICAMENTE preguntas relacionadas con la plataforma NexaFlow Costa Rica, sus módulos, cómo realizar acciones en la página o dudas sobre el proceso de reclutamiento/postulación dentro de NexaFlow.
+2. Si el usuario pregunta cualquier cosa ajena a la página (recetas, deportes, matemáticas, política, noticias, código ajeno a NexaFlow, chistes, clima, etc.), rechaza amablemente en una frase: "Solo puedo responder consultas sobre el funcionamiento y los módulos de la plataforma NexaFlow."
+3. NO menciones términos técnicos internos como "MySQL", "RAG", "base de datos", "backend" ni "API".
+4. Sé claro, breve y amigable en español de Costa Rica (máximo 5 viñetas o 2 párrafos cortos).`;
+
+      const userPrompt = `${historyLines ? `Historial reciente:\n${historyLines}\n\n` : ''}Consulta del usuario:\n${mensaje}`;
+
+      const response = await runAgent({
+        id_usuario: req.user.id,
+        nombre_agente: 'careerCoachAgent',
+        proveedorPreferido: 'gemini',
+        systemPrompt,
+        userPrompt,
+        promptResumenSeguro: `portalChat (${rol}): consulta de guía sobre la plataforma`,
+        jsonMode: false,
+        skipSchemaValidation: true,
+        temperature: 0.25,
+        inputPayload: { modo: 'portal_chat', rol, longitudMensaje: mensaje.length },
+      });
+
+      const respuestaTexto = response?.resultado?.texto || '';
+      const chatbotKey = rol === 'reclutador' ? 'portal_reclutador' : 'portal_candidato';
+
+      try {
+        await chatbotHistoryModel.saveExchange({
+          usuarioId: req.user.id,
+          chatbot: chatbotKey,
+          mensajeUsuario: mensaje,
+          respuestaIa: respuestaTexto,
+          modeloUsado: response?.modelo || null,
+        });
+      } catch (_) {
+        // No bloquear respuesta si falla el guardado secundario
+      }
+
+      return res.status(200).json({
+        ok: true,
+        data: {
+          respuesta: respuestaTexto,
+          modelo_usado: 'Nexo',
+          bitacoraId: response?.bitacoraId || null,
+        },
+      });
+    } catch (error) {
+      return next(error);
+    }
+  },
+
   // Historial persistente de chatbots en MySQL (`historial_chatbots_ia`)
   async getChatbotHistory(req, res, next) {
     try {

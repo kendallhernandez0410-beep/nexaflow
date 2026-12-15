@@ -19,6 +19,7 @@ import {
 import BrandLogo from '../components/BrandLogo';
 import NotificationBell from '../components/NotificationBell';
 import ThemeToggle from '../components/ThemeToggle';
+import AdminChatbotWidget from '../components/admin/AdminChatbotWidget';
 import { useAuth } from '../context/AuthContext';
 
 const CANDIDATE_NAV = [
@@ -155,6 +156,9 @@ const CandidateLayout: React.FC = () => {
           </div>
         </footer>
       </div>
+
+      {/* Chatbot Nexo para el rol Candidato */}
+      <AdminChatbotWidget />
     </div>
   );
 };

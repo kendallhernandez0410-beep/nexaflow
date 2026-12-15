@@ -325,13 +325,34 @@ router.post(
   aiAgentsController.generateChart
 );
 
+// Chatbot guía de plataforma para los 3 roles (solo responde temas sobre NexaFlow)
+router.post(
+  '/portal-chat',
+  roleMiddleware('candidato', 'reclutador', 'admin'),
+  validateMiddleware([
+    body('mensaje')
+      .trim()
+      .notEmpty()
+      .withMessage('mensaje es obligatorio.')
+      .isLength({ max: 600 })
+      .withMessage('El mensaje no puede superar los 600 caracteres.'),
+  ]),
+  aiAgentsController.portalChat
+);
+
 // Historial persistente de chatbots en MySQL (`historial_chatbots_ia`)
 router.get(
   '/chat-historial/:chatbot',
   validateMiddleware([
     param('chatbot')
-      .isIn(['admin_copilot', 'asistente_postulacion', 'simulador_entrevista'])
-      .withMessage('chatbot debe ser admin_copilot, asistente_postulacion o simulador_entrevista.'),
+      .isIn([
+        'admin_copilot',
+        'asistente_postulacion',
+        'simulador_entrevista',
+        'portal_candidato',
+        'portal_reclutador',
+      ])
+      .withMessage('Tipo de chatbot inválido.'),
   ]),
   aiAgentsController.getChatbotHistory
 );

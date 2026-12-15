@@ -411,7 +411,7 @@ CREATE TABLE reportes_vacantes_postulaciones (
 CREATE TABLE historial_chatbots_ia (
   id_mensaje INT AUTO_INCREMENT PRIMARY KEY,
   id_usuario INT NULL,
-  chatbot ENUM('admin_copilot', 'asistente_postulacion', 'simulador_entrevista') NOT NULL,
+  chatbot ENUM('admin_copilot', 'asistente_postulacion', 'simulador_entrevista', 'portal_candidato', 'portal_reclutador') NOT NULL,
   contexto_id VARCHAR(120) NULL,
   rol ENUM('user', 'assistant') NOT NULL,
   contenido TEXT NOT NULL,

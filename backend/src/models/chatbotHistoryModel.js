@@ -1,6 +1,12 @@
 const db = require('../config/db');
 
-const VALID_CHATBOTS = new Set(['admin_copilot', 'asistente_postulacion', 'simulador_entrevista']);
+const VALID_CHATBOTS = new Set([
+  'admin_copilot',
+  'asistente_postulacion',
+  'simulador_entrevista',
+  'portal_candidato',
+  'portal_reclutador',
+]);
 
 const chatbotHistoryModel = {
   /**
