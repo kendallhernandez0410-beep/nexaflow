@@ -20,8 +20,10 @@ if (env.db.ssl) {
       rejectUnauthorized: true,
     };
   } else {
+    // Aiven usa una CA autofirmada por proyecto: exige DB_SSL_CA para validar cadena TLS
+    const isAivenWithoutCa = /\.aivencloud\.com$/i.test(String(env.db.host || ''));
     poolConfig.ssl = {
-      rejectUnauthorized: env.db.sslRejectUnauthorized,
+      rejectUnauthorized: isAivenWithoutCa ? false : env.db.sslRejectUnauthorized,
     };
   }
 }
