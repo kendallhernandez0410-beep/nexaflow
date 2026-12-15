@@ -13,7 +13,9 @@ services:
       - key: DB_SSL
         value: "true"
       - key: DB_SSL_REJECT_UNAUTHORIZED
-        value: "false"
+        value: "true"
+      - key: DB_SSL_CA
+        sync: false
       - key: DB_HOST
         sync: false
       - key: DB_PORT

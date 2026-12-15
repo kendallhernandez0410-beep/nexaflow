@@ -14,9 +14,16 @@ const poolConfig = {
 };
 
 if (env.db.ssl) {
-  poolConfig.ssl = {
-    rejectUnauthorized: env.db.sslRejectUnauthorized,
-  };
+  if (env.db.sslCa) {
+    poolConfig.ssl = {
+      ca: env.db.sslCa,
+      rejectUnauthorized: true,
+    };
+  } else {
+    poolConfig.ssl = {
+      rejectUnauthorized: env.db.sslRejectUnauthorized,
+    };
+  }
 }
 
 const pool = mysql.createPool(poolConfig);

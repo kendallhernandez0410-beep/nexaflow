@@ -37,8 +37,11 @@ const env = {
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD ?? (isProd ? '' : '1234'),
     ssl: String(process.env.DB_SSL || '').toLowerCase() === 'true',
+    sslCa: process.env.DB_SSL_CA
+      ? String(process.env.DB_SSL_CA).replace(/\\n/g, '\n').trim()
+      : '',
     sslRejectUnauthorized:
-      String(process.env.DB_SSL_REJECT_UNAUTHORIZED || 'false').toLowerCase() === 'true',
+      String(process.env.DB_SSL_REJECT_UNAUTHORIZED ?? 'true').toLowerCase() !== 'false',
   },
 
   auth: {
