@@ -5,13 +5,22 @@ const { AppError } = require('../middlewares/errorHandler');
 
 const AUTH_COOKIE_NAME = 'nexaflow_token';
 
-const getAuthCookieOptions = () => ({
-  httpOnly: true,
-  secure: env.nodeEnv === 'production',
-  sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-  maxAge: 8 * 60 * 60 * 1000,
-  path: '/',
-});
+const resolveCookieSameSite = () => {
+  const raw = String(env.auth?.cookieSameSite || 'lax').trim().toLowerCase();
+  return ['lax', 'strict', 'none'].includes(raw) ? raw : 'lax';
+};
+
+const getAuthCookieOptions = () => {
+  const sameSite = resolveCookieSameSite();
+  const secure = sameSite === 'none' ? true : env.nodeEnv === 'production';
+  return {
+    httpOnly: true,
+    secure,
+    sameSite,
+    maxAge: 8 * 60 * 60 * 1000,
+    path: '/',
+  };
+};
 
 const setAuthCookie = (res, token) => {
   if (token && typeof res.cookie === 'function') {
@@ -21,11 +30,12 @@ const setAuthCookie = (res, token) => {
 
 const clearAuthCookie = (res) => {
   if (typeof res.clearCookie === 'function') {
+    const { httpOnly, secure, sameSite, path } = getAuthCookieOptions();
     res.clearCookie(AUTH_COOKIE_NAME, {
-      httpOnly: true,
-      secure: env.nodeEnv === 'production',
-      sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
-      path: '/',
+      httpOnly,
+      secure,
+      sameSite,
+      path,
     });
   }
 };

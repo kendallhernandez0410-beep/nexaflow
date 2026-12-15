@@ -47,6 +47,10 @@ const env = {
       (isProd ? '' : 'nexaflow-dev-secret-solo-desarrollo-local'),
     jwtExpiresIn: process.env.JWT_EXPIRES_IN || '8h',
     bcryptSaltRounds: toInt(process.env.BCRYPT_SALT_ROUNDS, 12),
+    cookieSameSite: (() => {
+      const raw = String(process.env.COOKIE_SAMESITE || 'lax').trim().toLowerCase();
+      return ['lax', 'strict', 'none'].includes(raw) ? raw : 'lax';
+    })(),
   },
 
   legal: {
