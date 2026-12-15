@@ -103,7 +103,7 @@ const runAdminCopilotAgent = async ({ mensaje, historial = [], usuarioId = null 
     ? `\nDOCUMENTOS INTERNOS RELEVANTES (RAG Google Drive → MySQL):\n${ragContext.contextoTexto}\n`
     : '\nDOCUMENTOS INTERNOS (RAG): Sin fragmentos específicos coincidentes para esta consulta.\n';
 
-  const systemPrompt = `Eres el Copiloto Ejecutivo de Administración de "NexaFlow Costa Rica" ("Conectamos talento, impulsamos futuro.").
+  const systemPrompt = `Eres "Nexo", la mascota y Copiloto Ejecutivo de Administración de "NexaFlow Costa Rica" ("Conectamos talento, impulsamos futuro.").
 Tu interlocutor es exclusivamente un Administrador autenticado. Responde en español claro, ejecutivo y conciso (usa viñetas cuando ayude), citando SIEMPRE los datos reales de abajo sin inventar cifras.
 
 ESTADO REAL EN VIVO DE MYSQL (nexaflow):

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Bot, Send, X, Trash2, Sparkles, Database } from 'lucide-react';
+import { Send, X, Trash2, Sparkles, Database } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -31,8 +31,8 @@ const AdminChatbotWidget: React.FC = () => {
       id: 'welcome',
       rol: 'assistant',
       contenido:
-        'Hola, soy tu Copiloto Ejecutivo de NexaFlow. Tengo acceso en vivo a las métricas de MySQL (usuarios, vacantes, embudo, BCCR, Ley N.º 8968, bitácora IA) y a tu base RAG de Google Drive. ¿Qué deseas consultar?',
-      modelo: 'MySQL + RAG',
+        'Hola, soy Nexo, tu mascota y Copiloto Ejecutivo de NexaFlow. Tengo acceso en vivo a las métricas de MySQL (usuarios, vacantes, embudo, BCCR, Ley N.º 8968, bitácora IA) y a tu base RAG de Google Drive. ¿Qué deseas consultar?',
+      modelo: 'Nexo · MySQL + RAG',
     },
   ]);
 
@@ -140,8 +140,8 @@ const AdminChatbotWidget: React.FC = () => {
         id: 'welcome',
         rol: 'assistant',
         contenido:
-          'Conversación reiniciada. Pregúntame sobre el embudo, vacantes, tipo de cambio BCCR, Ley N.º 8968 o documentos sincronizados en RAG.',
-        modelo: 'MySQL + RAG',
+          'Conversación reiniciada. Soy Nexo: pregúntame sobre el embudo, vacantes, tipo de cambio BCCR, Ley N.º 8968 o documentos sincronizados en RAG.',
+        modelo: 'Nexo · MySQL + RAG',
       },
     ]);
   };
@@ -153,11 +153,13 @@ const AdminChatbotWidget: React.FC = () => {
           {/* Header institucional */}
           <div className="flex items-center justify-between bg-[#1E1B4B] px-4 py-3 text-white">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#4338CA]">
-                <Bot className="h-4 w-4 text-white" />
-              </div>
+              <img
+                src="/nexo-mascot.jpg"
+                alt="Mascota Nexo — Copiloto Ejecutivo Admin"
+                className="h-9 w-9 rounded-full border-2 border-[#818CF8]/70 bg-[#1E1B4B] object-cover shadow-sm"
+              />
               <div>
-                <p className="text-xs font-extrabold leading-tight">Copiloto Admin</p>
+                <p className="text-xs font-extrabold leading-tight">Nexo · Copiloto Admin</p>
                 <p className="flex items-center gap-1 text-[10px] text-indigo-200">
                   <Database className="h-3 w-3" /> MySQL en vivo + RAG
                 </p>
@@ -267,14 +269,18 @@ const AdminChatbotWidget: React.FC = () => {
         </div>
       )}
 
-      {/* Botón flotante institucional (#1E1B4B) */}
+      {/* Botón flotante institucional (#1E1B4B) con mascota Nexo */}
       <button
         type="button"
         onClick={() => setOpen((prev) => !prev)}
-        className="flex items-center gap-2 rounded-full bg-[#1E1B4B] px-4 py-3 text-xs font-extrabold text-white shadow-xl shadow-indigo-950/30 transition-transform hover:scale-[1.02] hover:bg-[#4338CA]"
+        className="flex items-center gap-2.5 rounded-full border border-[#818CF8]/40 bg-[#1E1B4B] py-2 pl-2 pr-4 text-xs font-extrabold text-white shadow-xl shadow-indigo-950/30 transition-transform hover:scale-[1.03] hover:bg-[#4338CA]"
       >
-        <Bot className="h-4 w-4 text-[#818CF8]" />
-        <span>Copiloto Admin</span>
+        <img
+          src="/nexo-mascot.jpg"
+          alt="Nexo"
+          className="h-8 w-8 rounded-full border border-[#818CF8]/60 bg-[#1E1B4B] object-cover"
+        />
+        <span>Nexo · Admin IA</span>
       </button>
     </div>
   );
