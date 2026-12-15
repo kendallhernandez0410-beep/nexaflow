@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Send, X, Trash2, Sparkles, Database } from 'lucide-react';
+import { Send, X, Trash2, Sparkles } from 'lucide-react';
 import axiosClient from '../../api/axiosClient';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
@@ -31,8 +31,8 @@ const AdminChatbotWidget: React.FC = () => {
       id: 'welcome',
       rol: 'assistant',
       contenido:
-        'Hola, soy Nexo, tu mascota y Copiloto Ejecutivo de NexaFlow. Tengo acceso en vivo a las métricas de MySQL (usuarios, vacantes, embudo, BCCR, Ley N.º 8968, bitácora IA) y a tu base RAG de Google Drive. ¿Qué deseas consultar?',
-      modelo: 'Nexo · MySQL + RAG',
+        'Hola, soy Nexo, tu asistente ejecutivo de NexaFlow. Puedo ayudarte a consultar métricas de vacantes, postulaciones, indicadores financieros, cumplimiento legal y políticas internas. ¿Qué deseas consultar hoy?',
+      modelo: 'Nexo',
     },
   ]);
 
@@ -140,8 +140,8 @@ const AdminChatbotWidget: React.FC = () => {
         id: 'welcome',
         rol: 'assistant',
         contenido:
-          'Conversación reiniciada. Soy Nexo: pregúntame sobre el embudo, vacantes, tipo de cambio BCCR, Ley N.º 8968 o documentos sincronizados en RAG.',
-        modelo: 'Nexo · MySQL + RAG',
+          'Conversación reiniciada. Soy Nexo: pregúntame sobre el embudo, vacantes, indicadores financieros, cumplimiento legal o políticas internas.',
+        modelo: 'Nexo',
       },
     ]);
   };
@@ -161,7 +161,7 @@ const AdminChatbotWidget: React.FC = () => {
               <div>
                 <p className="text-xs font-extrabold leading-tight">Nexo · Copiloto Admin</p>
                 <p className="flex items-center gap-1 text-[10px] text-indigo-200">
-                  <Database className="h-3 w-3" /> MySQL en vivo + RAG
+                  <Sparkles className="h-3 w-3 text-[#818CF8]" /> Asistente Ejecutivo en vivo
                 </p>
               </div>
             </div>
@@ -186,14 +186,14 @@ const AdminChatbotWidget: React.FC = () => {
           </div>
 
           {/* Chips de preguntas rápidas */}
-          <div className="flex flex-wrap gap-1.5 border-b border-indigo-100 bg-[#EEF2FF]/70 px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
+          <div className="flex flex-wrap gap-1.5 border-b border-indigo-100 bg-nexa-soft px-3 py-2.5 dark:!border-slate-700 dark:!bg-slate-900">
             {QUICK_PROMPTS.map((q) => (
               <button
                 key={q}
                 type="button"
                 disabled={loading}
                 onClick={() => sendMessage(q)}
-                className="rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#1E1B4B] transition-colors hover:border-[#4338CA] hover:bg-indigo-50 disabled:opacity-50 dark:border-indigo-400/40 dark:bg-slate-800 dark:text-indigo-100 dark:hover:border-indigo-400 dark:hover:bg-indigo-900/60"
+                className="rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-[11px] font-semibold text-nexa-deep transition-colors hover:border-[#4338CA] hover:bg-indigo-100 disabled:opacity-50 dark:!border-indigo-400/50 dark:!bg-indigo-950/90 dark:!text-indigo-100 dark:hover:!border-indigo-300 dark:hover:!bg-indigo-800"
               >
                 {q}
               </button>
@@ -223,8 +223,8 @@ const AdminChatbotWidget: React.FC = () => {
                       {msg.modelo}
                     </span>
                     {msg.fuentesRag && msg.fuentesRag.length > 0 && (
-                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-[#4338CA]">
-                        RAG: {msg.fuentesRag.join(', ')}
+                      <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-semibold text-nexa-primary">
+                        Fuentes: {msg.fuentesRag.join(', ')}
                       </span>
                     )}
                   </div>
@@ -235,7 +235,7 @@ const AdminChatbotWidget: React.FC = () => {
             {loading && (
               <div className="flex items-start">
                 <div className="rounded-2xl rounded-bl-sm border border-indigo-100 bg-white px-3.5 py-2 text-xs text-slate-500">
-                  Consultando MySQL y analizando métricas...
+                  Nexo está analizando los datos...
                 </div>
               </div>
             )}
