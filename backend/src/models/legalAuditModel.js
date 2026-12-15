@@ -66,6 +66,20 @@ const legalAuditModel = {
     return rows[0];
   },
 
+  async hasAcceptedConsent(usuarioId, client) {
+    if (!usuarioId) return false;
+    const { rows } = await getExecutor(client).query(
+      `
+      SELECT id_registro
+      FROM auditoria_legal
+      WHERE id_usuario = ? AND tipo_accion = 'consentimiento_registro'
+      LIMIT 1
+      `,
+      [usuarioId]
+    );
+    return Array.isArray(rows) && rows.length > 0;
+  },
+
   async findByUserId(usuarioId, client) {
     const sql = `
       SELECT id_registro AS id, id_usuario AS usuario_id, tipo_accion AS accion,

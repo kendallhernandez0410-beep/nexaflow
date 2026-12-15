@@ -9,6 +9,7 @@ const validateMiddleware = require('../middlewares/validateMiddleware');
 const { aiLimiter } = require('../middlewares/rateLimitMiddleware');
 const { uploadDocumentImage } = require('../middlewares/uploadImageMiddleware');
 const { optionalCvMemoryUpload } = require('../middlewares/uploadCvMiddleware');
+const { requireLey8968Consent } = require('../middlewares/consentMiddleware');
 
 const router = express.Router();
 
@@ -20,6 +21,7 @@ router.use(authMiddleware);
 router.post(
   '/cv-analyzer',
   roleMiddleware('candidato', 'reclutador', 'admin'),
+  requireLey8968Consent('analisis_cv_ia'),
   optionalCvMemoryUpload,
   aiAgentsController.analyzeCv
 );
@@ -67,10 +69,11 @@ router.post(
   aiAgentsController.generateTechTest
 );
 
-// Agente 5: Coach de Carrera (Candidato / Admin) — acepta texto o archivo CV (PDF/TXT)
+// Agente 5: Coach de Carrera (Candidato / Admin) — acepta texto o archivo CV (PDF)
 router.post(
   '/career-coach',
   roleMiddleware('candidato', 'admin'),
+  requireLey8968Consent('coach_carrera_cv_ia'),
   optionalCvMemoryUpload,
   aiAgentsController.careerCoach
 );
@@ -79,6 +82,7 @@ router.post(
 router.post(
   '/asistente-postulacion',
   roleMiddleware('candidato', 'reclutador', 'admin'),
+  requireLey8968Consent('asistente_postulacion_ia'),
   validateMiddleware([
     body('mensaje').trim().notEmpty().isLength({ max: 600 }).withMessage('mensaje es obligatorio (máx. 600 caracteres).'),
     body('vacanteTitulo').trim().notEmpty().withMessage('vacanteTitulo es obligatorio.'),
@@ -128,6 +132,7 @@ router.post(
 router.post(
   '/analizar-candidato/:id_postulacion',
   roleMiddleware('reclutador', 'admin'),
+  requireLey8968Consent('recalculo_ajuste_cv_ia'),
   aiAgentsController.analyzeCandidateApplication
 );
 
@@ -296,6 +301,7 @@ router.post(
 router.post(
   '/cv-ciego/:idPostulacion',
   roleMiddleware('reclutador', 'admin'),
+  requireLey8968Consent('anonimizacion_cv_ciego'),
   validateMiddleware([
     param('idPostulacion')
       .isInt({ min: 1 })

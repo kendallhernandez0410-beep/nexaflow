@@ -7,6 +7,7 @@ jest.mock('../src/models/userModel');
 jest.mock('../src/models/tokenRevocationModel');
 jest.mock('../src/models/legalAuditModel', () => ({
   record: jest.fn(),
+  hasAcceptedConsent: jest.fn().mockResolvedValue(true),
 }));
 
 jest.mock('../src/services/aiClient', () => {
