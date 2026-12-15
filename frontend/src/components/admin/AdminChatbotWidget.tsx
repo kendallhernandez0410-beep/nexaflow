@@ -186,14 +186,14 @@ const AdminChatbotWidget: React.FC = () => {
           </div>
 
           {/* Chips de preguntas rápidas */}
-          <div className="flex flex-wrap gap-1.5 border-b border-indigo-100 bg-[#EEF2FF]/70 px-3 py-2">
+          <div className="flex flex-wrap gap-1.5 border-b border-indigo-100 bg-[#EEF2FF]/70 px-3 py-2 dark:border-slate-700 dark:bg-slate-900">
             {QUICK_PROMPTS.map((q) => (
               <button
                 key={q}
                 type="button"
                 disabled={loading}
                 onClick={() => sendMessage(q)}
-                className="rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#1E1B4B] transition-colors hover:border-[#4338CA] hover:bg-indigo-50 disabled:opacity-50"
+                className="rounded-full border border-indigo-200 bg-white px-2.5 py-1 text-[10px] font-semibold text-[#1E1B4B] transition-colors hover:border-[#4338CA] hover:bg-indigo-50 disabled:opacity-50 dark:border-indigo-400/40 dark:bg-slate-800 dark:text-indigo-100 dark:hover:border-indigo-400 dark:hover:bg-indigo-900/60"
               >
                 {q}
               </button>
