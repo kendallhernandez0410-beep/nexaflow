@@ -161,9 +161,9 @@ const RecruiterDashboardPage: React.FC = () => {
           icon: <Landmark className="h-4 w-4 text-nexa-primary" />,
         },
         {
-          title: 'Legal Ley 8968 & RAG',
+          title: 'Legal Ley 8968',
           metric: `${legalAudits.length} eventos`,
-          detail: 'Auditoría ARCO + Drive RAG',
+          detail: 'Auditoría ARCO y políticas',
           to: '/panel/legal',
           icon: <Scale className="h-4 w-4 text-nexa-primary" />,
         },

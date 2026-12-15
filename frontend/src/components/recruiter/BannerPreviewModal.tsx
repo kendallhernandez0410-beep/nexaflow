@@ -90,15 +90,10 @@ const BannerPreviewModal: React.FC<BannerPreviewModalProps> = ({ banner, onClose
         imagenBase64,
         copy: banner.copy,
       });
-      const saved = data?.data || {};
-      if (saved.guardadoEnDrive) {
-        toast.success('Imagen guardada', 'El banner se almacenó correctamente en Google Drive.');
-      } else {
-        toast.success(
-          'Imagen guardada',
-          'Banner almacenado en el archivo de NexaFlow. Configura el enlace de Drive para sincronizarlo en tu carpeta.'
-        );
-      }
+      toast.success(
+        'Imagen guardada',
+        'El banner se guardó correctamente en el archivo.'
+      );
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
       toast.error(

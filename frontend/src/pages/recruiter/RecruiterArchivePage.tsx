@@ -93,8 +93,8 @@ const RecruiterArchivePage: React.FC = () => {
           .join('\n'),
       });
       toast.success(
-        'CV archivado en RAG',
-        data?.mensaje || `${candidate.nombre} quedó indexado en la base de conocimiento.`
+        'CV guardado',
+        data?.mensaje || `${candidate.nombre} se guardó correctamente en el archivo.`
       );
       fetchRagDocs();
     } catch (err: unknown) {
@@ -125,8 +125,8 @@ const RecruiterArchivePage: React.FC = () => {
         headers: { 'Content-Type': 'multipart/form-data' },
       });
       toast.success(
-        'CV subido al Archivo RAG',
-        data?.mensaje || `"${file.name}" fue indexado correctamente.`
+        'CV guardado',
+        data?.mensaje || `"${file.name}" se guardó correctamente en el archivo.`
       );
       fetchRagDocs();
     } catch (err: unknown) {
@@ -144,7 +144,7 @@ const RecruiterArchivePage: React.FC = () => {
   const handleSyncDriveCv = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!driveUrl.trim() || !driveDocName.trim()) {
-      toast.warning('Campos requeridos', 'Ingresa el enlace de Google Drive y un nombre para el CV.');
+      toast.warning('Campos requeridos', 'Ingresa el enlace del documento y un nombre para el CV.');
       return;
     }
 
@@ -156,8 +156,8 @@ const RecruiterArchivePage: React.FC = () => {
         categoria: 'general',
       });
       toast.success(
-        'Sincronizado desde Google Drive',
-        data?.mensaje || 'El documento fue indexado en el Archivo RAG.'
+        'Documento guardado',
+        data?.mensaje || 'El documento se guardó correctamente en el archivo.'
       );
       setDriveUrl('');
       setDriveDocName('');
@@ -165,9 +165,9 @@ const RecruiterArchivePage: React.FC = () => {
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
       toast.error(
-        'Error al sincronizar Drive',
+        'Error al guardar documento',
         apiErr?.response?.data?.error?.message ||
-          'Verifica que el enlace de Google Drive tenga permiso de lectura ("Cualquier persona con el enlace").'
+          'Verifica que el enlace compartido tenga permiso de lectura.'
       );
     } finally {
       setSyncingDrive(false);
@@ -183,9 +183,9 @@ const RecruiterArchivePage: React.FC = () => {
             <FolderArchive className="h-5 w-5" />
           </div>
           <div>
-            <h1 className="text-xl font-extrabold text-nexa-slate">Archivo de CVs & Drive RAG</h1>
+            <h1 className="text-xl font-extrabold text-nexa-slate">Archivo de CVs</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Resguarda todos los currículos recibidos, indexa PDFs en el RAG y sincroniza CVs desde Google Drive.
+              Resguarda todos los currículos recibidos y organiza los documentos de tu empresa.
             </p>
           </div>
         </div>
@@ -193,16 +193,16 @@ const RecruiterArchivePage: React.FC = () => {
         <label className="btn-primary cursor-pointer self-start text-xs sm:self-auto">
           {uploadingFile ? (
             <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Indexando CV...
+              <Loader2 className="h-3.5 w-3.5 animate-spin" /> Guardando CV...
             </>
           ) : (
             <>
-              <Upload className="h-3.5 w-3.5" /> Subir CV PDF al Archivo
+              <Upload className="h-3.5 w-3.5" /> Subir CV PDF
             </>
           )}
           <input
             type="file"
-            accept=".pdf,.txt,application/pdf,text/plain"
+            accept=".pdf,application/pdf"
             disabled={uploadingFile}
             onChange={handleUploadPdfToArchive}
             className="hidden"
@@ -232,7 +232,7 @@ const RecruiterArchivePage: React.FC = () => {
               : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'
           }`}
         >
-          <Database className="h-3.5 w-3.5" /> Google Drive & Base RAG ({ragDocs.length})
+          <Database className="h-3.5 w-3.5" /> Documentos Guardados ({ragDocs.length})
         </button>
       </div>
 
@@ -257,7 +257,7 @@ const RecruiterArchivePage: React.FC = () => {
                   <th className="py-2 pr-3">Candidato</th>
                   <th className="px-2 py-2">Vacante aplicada</th>
                   <th className="px-2 py-2 text-center">Ajuste IA</th>
-                  <th className="px-2 py-2 text-center">Estado RAG</th>
+                  <th className="px-2 py-2 text-center">Estado</th>
                   <th className="py-2 pl-2 text-right">Acciones</th>
                 </tr>
               </thead>
@@ -279,7 +279,7 @@ const RecruiterArchivePage: React.FC = () => {
                       <td className="px-2 py-2.5 text-center">
                         {isIndexed ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-200">
-                            <CheckCircle2 className="h-3 w-3" /> Indexado
+                            <CheckCircle2 className="h-3 w-3" /> Guardado
                           </span>
                         ) : (
                           <span className="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
@@ -308,7 +308,7 @@ const RecruiterArchivePage: React.FC = () => {
                             ) : (
                               <Database className="h-3.5 w-3.5" />
                             )}
-                            {isIndexed ? 'Actualizar RAG' : 'Guardar en RAG'}
+                            Guardar
                           </button>
                         </div>
                       </td>
@@ -328,14 +328,14 @@ const RecruiterArchivePage: React.FC = () => {
         </div>
       )}
 
-      {/* Pestaña 2: Sincronizar desde Google Drive + Tabla de CVs/Documentos en RAG */}
+      {/* Pestaña 2: Importar documento por enlace + Tabla de CVs/Documentos guardados */}
       {tab === 'drive' && (
         <div className="space-y-4">
           <form onSubmit={handleSyncDriveCv} className="card-nexa space-y-3">
             <div className="flex items-center gap-2">
               <Link2 className="h-4 w-4 text-nexa-primary" />
               <h2 className="text-sm font-bold text-nexa-slate">
-                Sincronizar CV o documento desde Google Drive hacia el RAG
+                Guardar CV o documento por enlace
               </h2>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -350,18 +350,18 @@ const RecruiterArchivePage: React.FC = () => {
                 type="text"
                 value={driveUrl}
                 onChange={(e) => setDriveUrl(e.target.value)}
-                placeholder="Enlace compartido de Google Drive o Google Docs"
+                placeholder="Enlace compartido del documento"
                 className="input-field text-xs"
               />
             </div>
             <button type="submit" disabled={syncingDrive} className="btn-primary text-xs">
               {syncingDrive ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Sincronizando...
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" /> Guardando...
                 </>
               ) : (
                 <>
-                  <Database className="h-3.5 w-3.5" /> Sincronizar desde Drive al RAG
+                  <Database className="h-3.5 w-3.5" /> Guardar
                 </>
               )}
             </button>
@@ -370,7 +370,7 @@ const RecruiterArchivePage: React.FC = () => {
           <div className="card-nexa space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-bold text-nexa-slate">
-                CVs y documentos almacenados en la base RAG
+                CVs y documentos guardados
               </h2>
               <button
                 type="button"
@@ -415,7 +415,7 @@ const RecruiterArchivePage: React.FC = () => {
                   {ragDocs.length === 0 && (
                     <tr>
                       <td colSpan={4} className="py-6 text-center text-xs text-slate-500">
-                        Aún no hay CVs ni documentos indexados en el Archivo RAG.
+                        Aún no hay CVs ni documentos guardados en el archivo.
                       </td>
                     </tr>
                   )}

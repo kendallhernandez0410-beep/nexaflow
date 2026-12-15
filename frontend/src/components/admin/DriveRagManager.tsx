@@ -59,7 +59,7 @@ const DriveRagManager: React.FC = () => {
   const handleSync = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!driveUrl.trim()) {
-      toast.warning('Enlace requerido', 'Pega el enlace compartido o ID de Google Docs / Drive.');
+      toast.warning('Enlace requerido', 'Pega el enlace compartido del documento.');
       return;
     }
 
@@ -73,8 +73,8 @@ const DriveRagManager: React.FC = () => {
       });
 
       toast.success(
-        'Documento sincronizado en MySQL',
-        data?.mensaje || 'Fragmentos RAG indexados correctamente.'
+        'Documento guardado',
+        data?.mensaje || 'Documento procesado y guardado correctamente.'
       );
       setDriveUrl('');
       setNombreDocumento('');
@@ -84,9 +84,9 @@ const DriveRagManager: React.FC = () => {
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
       toast.error(
-        'Error al sincronizar Drive',
+        'Error al guardar documento',
         apiErr?.response?.data?.error?.message ||
-          'Verifica que el archivo esté compartido como Lector público o usa el respaldo manual.'
+          'Verifica que el archivo tenga permiso de lectura o usa el respaldo manual.'
       );
     } finally {
       setSyncing(false);
@@ -101,13 +101,13 @@ const DriveRagManager: React.FC = () => {
         nombreDocumento: doc.nombre_documento,
         categoria: doc.categoria,
       });
-      toast.success('Resincronizado', data?.mensaje || `${doc.nombre_documento} actualizado.`);
+      toast.success('Actualizado', data?.mensaje || `${doc.nombre_documento} actualizado.`);
       await fetchDocuments();
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
       toast.error(
-        'No se pudo resincronizar',
-        apiErr?.response?.data?.error?.message || 'Error consultando Google Drive.'
+        'No se pudo actualizar',
+        apiErr?.response?.data?.error?.message || 'No fue posible leer el documento.'
       );
     } finally {
       setResyncingId(null);
@@ -117,13 +117,13 @@ const DriveRagManager: React.FC = () => {
   const handleDelete = async (doc: RagDocumentSummary) => {
     try {
       await axiosClient.delete(`/ai/rag/documentos/${encodeURIComponent(doc.drive_file_id)}`);
-      toast.info('Documento eliminado', `"${doc.nombre_documento}" fue removido del índice RAG.`);
+      toast.info('Documento eliminado', `"${doc.nombre_documento}" fue removido del archivo.`);
       setDocuments((prev) => prev.filter((item) => item.drive_file_id !== doc.drive_file_id));
     } catch (err: unknown) {
       const apiErr = err as { response?: { data?: { error?: { message?: string } } } };
       toast.error(
         'Error al eliminar',
-        apiErr?.response?.data?.error?.message || 'Solo administradores pueden eliminar documentos RAG.'
+        apiErr?.response?.data?.error?.message || 'Solo administradores pueden eliminar documentos.'
       );
     }
   };
@@ -135,10 +135,10 @@ const DriveRagManager: React.FC = () => {
           <Database className="mt-0.5 h-5 w-5 shrink-0 text-nexa-primary" />
           <div>
             <h2 className="text-base font-bold text-nexa-slate">
-              Base de Conocimiento IA (Google Drive → MySQL RAG)
+              Base de Conocimiento Institucional
             </h2>
             <p className="text-xs text-slate-500">
-              Sincroniza documentos de Google Docs/Drive en fragmentos indexados (<code>documentos_rag</code>) para alimentar al Simulador de Entrevistas con memoria y al Asistente IA.
+              Centraliza políticas, manuales y documentos internos para respaldar al Asistente IA y al Simulador de Entrevistas.
             </p>
           </div>
         </div>
@@ -158,14 +158,14 @@ const DriveRagManager: React.FC = () => {
         <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
           <div className="md:col-span-2">
             <label className="mb-1 block text-xs font-bold text-nexa-deep">
-              Enlace compartido o ID de Google Docs / Drive
+              Enlace compartido del documento
             </label>
             <input
               type="text"
               required
               value={driveUrl}
               onChange={(e) => setDriveUrl(e.target.value)}
-              placeholder="https://docs.google.com/document/d/... o fileId"
+              placeholder="Pega el enlace compartido del documento"
               className="input-field bg-white text-xs"
             />
           </div>
@@ -201,7 +201,7 @@ const DriveRagManager: React.FC = () => {
 
           <button type="submit" disabled={syncing} className="btn-primary w-full text-xs">
             <CloudDownload className="h-4 w-4" />
-            {syncing ? 'Sincronizando...' : 'Sincronizar con Base de Datos'}
+            {syncing ? 'Guardando...' : 'Guardar'}
           </button>
         </div>
 
@@ -221,7 +221,7 @@ const DriveRagManager: React.FC = () => {
               rows={3}
               value={textoManualFallback}
               onChange={(e) => setTextoManualFallback(e.target.value)}
-              placeholder="Pega aquí el contenido del documento si Google Drive requiere inicio de sesión..."
+              placeholder="Pega aquí el contenido del documento si requiere inicio de sesión..."
               className="input-field mt-2 bg-white text-xs"
             />
           )}
@@ -274,21 +274,21 @@ const DriveRagManager: React.FC = () => {
                         onClick={() => handleResync(doc)}
                         disabled={resyncingId === doc.drive_file_id}
                         className="rounded-lg border border-indigo-200 px-2.5 py-1 text-[11px] font-semibold text-nexa-primary hover:bg-indigo-50"
-                        title="Resincronizar desde Google Drive"
+                        title="Actualizar documento"
                       >
                         <RefreshCw
                           className={`inline h-3 w-3 ${
                             resyncingId === doc.drive_file_id ? 'animate-spin' : ''
                           }`}
                         />{' '}
-                        Resincronizar
+                        Actualizar
                       </button>
                       {isAdmin && (
                         <button
                           type="button"
                           onClick={() => handleDelete(doc)}
                           className="rounded-lg border border-rose-200 px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50"
-                          title="Eliminar documento del índice RAG"
+                          title="Eliminar documento"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -300,7 +300,7 @@ const DriveRagManager: React.FC = () => {
             ) : (
               <tr>
                 <td colSpan={5} className="px-4 py-6 text-center text-slate-400">
-                  Aún no hay documentos sincronizados en <code>documentos_rag</code>. Pega un enlace de Google Docs arriba para indexar tu primer documento.
+                  Aún no hay documentos guardados. Pega un enlace arriba para guardar tu primer documento.
                 </td>
               </tr>
             )}

@@ -257,7 +257,7 @@ const ReportsPage: React.FC = () => {
         setActivityReport(data.data as AiActivityReportPayload);
         toast.success(
           'Informe de Gobernanza IA generado',
-          'Análisis completado con métricas reales de MySQL.'
+          'Análisis completado con métricas reales de la plataforma.'
         );
         fetchAiMonitor();
       }
@@ -335,7 +335,7 @@ const ReportsPage: React.FC = () => {
         setActivityReport(data.data as AiActivityReportPayload);
         toast.success(
           'Informe de Gobernanza IA generado',
-          'Análisis completado con métricas reales de MySQL.'
+          'Análisis completado con métricas reales de la plataforma.'
         );
         fetchAiMonitor();
       }
@@ -435,7 +435,7 @@ const ReportsPage: React.FC = () => {
         </div>
 
         {loadingActivityReport && (
-          <LoadingSpinner label="Auditando bitacora_agentes_ia y publicaciones en MySQL..." />
+          <LoadingSpinner label="Auditando actividad de IA y publicaciones..." />
         )}
 
         {activityReport && (
