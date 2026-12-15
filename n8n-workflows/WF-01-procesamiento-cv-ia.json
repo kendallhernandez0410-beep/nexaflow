@@ -3,16 +3,16 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## RESUMEN DEL ROL: CANDIDATO\n\nEste workflow resume las **4 funciones principales** del **Candidato** en **NexaFlow Costa Rica**:\n- **Vacantes y Postulación:** búsqueda, formulario con asistente IA y compatibilidad automática de CV PDF.\n- **Mi Ruta Profesional:** comparativa visual entre su Ruta Real y Qué Me Falta.\n- **Coach IA y Entrevistas:** revisión de CV y simulador de entrevistas con historial en BD.\n- **Seguimiento y Ley N.º 8968:** entrevistas, evaluaciones, mensajes y Derechos ARCO.\n\n▶ Haz clic en **Test workflow** para ver el resumen completo en verde.",
-        "height": 220,
-        "width": 540,
+        "content": "## RESUMEN DEL ROL: CANDIDATO — NexaFlow Costa Rica\n\nFlujo completo de las **6 etapas principales** del **Candidato**:\n1. Explora y guarda vacantes en Costa Rica.\n2. Llena el formulario con el **Asistente IA de autocompletado**.\n3. Sube su **CV en PDF** (firma `%PDF-` + enmascarado PII) y ve su compatibilidad al instante.\n4. Consulta **Mi Ruta Profesional** (Ruta Real vs. Qué Me Falta).\n5. Usa el **Coach IA** y el **Simulador de Entrevistas** (con historial en MySQL).\n6. Da seguimiento a entrevistas, evaluaciones, mensajes y **Derechos ARCO (Ley N.º 8968)**.\n\n▶ Haz clic en **Test workflow** para ejecutar la demostración paso a paso.",
+        "height": 250,
+        "width": 740,
         "color": 5
       },
       "id": "wf01-sticky",
       "name": "Resumen Visual — Rol Candidato",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [160, 20]
+      "position": [120, 60]
     },
     {
       "parameters": {},
@@ -20,94 +20,114 @@
       "name": "Inicio — Rol Candidato",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [180, 440]
+      "position": [120, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '1. Vacantes y Postulación con CV PDF',\n    que_hace: [\n      'Explora y guarda vacantes disponibles en Costa Rica',\n      'Completa formulario de postulación con Asistente IA de autocompletado',\n      'Sube CV en PDF (validación estricta %PDF- y enmascarado PII) y recibe probabilidad de ajuste al instante'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 1,\n    modulo: 'Explorar y Guardar Vacantes',\n    detalle: 'Filtra vacantes activas por área, modalidad y salario CRC/USD; guarda ofertas favoritas y consulta su gráfica de vacantes disponibles vs. postuladas.'\n  }\n}];"
       },
-      "id": "wf01-pilar-1",
-      "name": "1. Vacantes y Postulación IA",
+      "id": "wf01-step-1",
+      "name": "1. Explorar y Guardar Vacantes",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 260]
+      "position": [440, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '2. Mi Ruta Profesional',\n    que_hace: [\n      'Visualiza lado a lado su Ruta Profesional Real vs. Qué Me Falta',\n      'Consulta gráfica de vacantes disponibles frente a vacantes postuladas en su dashboard',\n      'Recibe plan de acción de 30 días personalizado'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 2,\n    modulo: 'Formulario y Asistente IA',\n    detalle: 'Abre el formulario de postulación a pantalla completa con un chatbot lateral de IA que sugiere expectativa salarial, resumen de experiencia y motivación.'\n  }\n}];"
       },
-      "id": "wf01-pilar-2",
-      "name": "2. Mi Ruta Profesional",
+      "id": "wf01-step-2",
+      "name": "2. Formulario y Asistente IA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 380]
+      "position": [760, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '3. Coach IA y Simulador de Entrevistas',\n    que_hace: [\n      'Sube su CV en PDF para recibir recomendaciones priorizadas del Coach IA',\n      'Practica entrevistas técnicas y conductuales (chat y voz) con retroalimentación',\n      'Conserva su historial de conversaciones en MySQL'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 3,\n    modulo: 'Subir CV PDF y Compatibilidad IA',\n    detalle: 'Valida PDF real (MIME + .pdf + firma %PDF-), exige consentimiento Ley 8968, enmascara PII con prepareCvForModel y calcula compatibilidad inmediata (Cumple / Parcial / No cumple).'\n  }\n}];"
       },
-      "id": "wf01-pilar-3",
-      "name": "3. Coach IA y Simulador",
+      "id": "wf01-step-3",
+      "name": "3. Subir CV PDF y Compatibilidad IA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 500]
+      "position": [1080, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '4. Seguimiento y Derechos ARCO (Ley 8968)',\n    que_hace: [\n      'Da seguimiento a sus postulaciones, entrevistas agendadas y evaluaciones técnicas',\n      'Intercambia mensajes directos con reclutadores',\n      'Descarga su expediente JSON o solicita anonimización/eliminación conforme a la Ley N.º 8968'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 4,\n    modulo: 'Mi Ruta Profesional (Real vs. Falta)',\n    detalle: 'Visualiza lado a lado su Ruta Profesional Real (habilidades y experiencia actual) frente a Qué Me Falta (brechas prioritarias y plan de acción de 30 días).'\n  }\n}];"
       },
-      "id": "wf01-pilar-4",
-      "name": "4. Seguimiento y Privacidad ARCO",
+      "id": "wf01-step-4",
+      "name": "4. Mi Ruta Profesional (Real vs. Falta)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 620]
+      "position": [1400, 420]
     },
     {
       "parameters": {
-        "jsCode": "const modulos = [\n  $('1. Vacantes y Postulación IA').first().json,\n  $('2. Mi Ruta Profesional').first().json,\n  $('3. Coach IA y Simulador').first().json,\n  $('4. Seguimiento y Privacidad ARCO').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'CANDIDATO',\n    resumen_ejecutivo: 'El candidato busca empleo, recibe orientación y compatibilidad de CV con IA, traza su ruta profesional y ejerce control total sobre sus datos bajo la Ley N.º 8968.',\n    modulos\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 5,\n    modulo: 'Coach IA y Simulador de Entrevistas',\n    detalle: 'Sube su CV en PDF al Coach IA para mejoras priorizadas y practica entrevistas técnicas/conductuales por chat o voz con historial guardado en MySQL.'\n  }\n}];"
+      },
+      "id": "wf01-step-5",
+      "name": "5. Coach IA y Simulador Entrevistas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    paso: 6,\n    modulo: 'Seguimiento y Derechos ARCO',\n    detalle: 'Revisa el avance de sus postulaciones, entrevistas, evaluaciones técnicas y mensajes; ejerce Derechos ARCO (descarga JSON y anonimización) bajo la Ley N.º 8968.'\n  }\n}];"
+      },
+      "id": "wf01-step-6",
+      "name": "6. Seguimiento y Derechos ARCO",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2040, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const pasos = [\n  $('1. Explorar y Guardar Vacantes').first().json,\n  $('2. Formulario y Asistente IA').first().json,\n  $('3. Subir CV PDF y Compatibilidad IA').first().json,\n  $('4. Mi Ruta Profesional (Real vs. Falta)').first().json,\n  $('5. Coach IA y Simulador Entrevistas').first().json,\n  $('6. Seguimiento y Derechos ARCO').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'CANDIDATO',\n    total_etapas: pasos.length,\n    resumen_ejecutivo: 'El Candidato busca empleo, postula con asistencia de IA y análisis automático de CV PDF, traza su Ruta Profesional, practica entrevistas y controla sus datos bajo la Ley N.º 8968.',\n    etapas: pasos\n  }\n}];"
       },
       "id": "wf01-summary",
       "name": "Resumen Consolidado — Candidato",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [900, 440]
+      "position": [2360, 420]
     }
   ],
   "pinData": {},
   "connections": {
     "Inicio — Rol Candidato": {
       "main": [
-        [
-          { "node": "1. Vacantes y Postulación IA", "type": "main", "index": 0 }
-        ]
+        [{ "node": "1. Explorar y Guardar Vacantes", "type": "main", "index": 0 }]
       ]
     },
-    "1. Vacantes y Postulación IA": {
+    "1. Explorar y Guardar Vacantes": {
       "main": [
-        [
-          { "node": "2. Mi Ruta Profesional", "type": "main", "index": 0 }
-        ]
+        [{ "node": "2. Formulario y Asistente IA", "type": "main", "index": 0 }]
       ]
     },
-    "2. Mi Ruta Profesional": {
+    "2. Formulario y Asistente IA": {
       "main": [
-        [
-          { "node": "3. Coach IA y Simulador", "type": "main", "index": 0 }
-        ]
+        [{ "node": "3. Subir CV PDF y Compatibilidad IA", "type": "main", "index": 0 }]
       ]
     },
-    "3. Coach IA y Simulador": {
+    "3. Subir CV PDF y Compatibilidad IA": {
       "main": [
-        [
-          { "node": "4. Seguimiento y Privacidad ARCO", "type": "main", "index": 0 }
-        ]
+        [{ "node": "4. Mi Ruta Profesional (Real vs. Falta)", "type": "main", "index": 0 }]
       ]
     },
-    "4. Seguimiento y Privacidad ARCO": {
+    "4. Mi Ruta Profesional (Real vs. Falta)": {
       "main": [
-        [
-          { "node": "Resumen Consolidado — Candidato", "type": "main", "index": 0 }
-        ]
+        [{ "node": "5. Coach IA y Simulador Entrevistas", "type": "main", "index": 0 }]
+      ]
+    },
+    "5. Coach IA y Simulador Entrevistas": {
+      "main": [
+        [{ "node": "6. Seguimiento y Derechos ARCO", "type": "main", "index": 0 }]
+      ]
+    },
+    "6. Seguimiento y Derechos ARCO": {
+      "main": [
+        [{ "node": "Resumen Consolidado — Candidato", "type": "main", "index": 0 }]
       ]
     }
   },
@@ -116,7 +136,7 @@
     "executionOrder": "v1",
     "timezone": "America/Costa_Rica"
   },
-  "versionId": "wf01-resumen-candidato-v3",
+  "versionId": "wf01-resumen-candidato-v4",
   "meta": {
     "templateCredsSetupCompleted": true
   },

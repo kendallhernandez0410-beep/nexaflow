@@ -3,16 +3,16 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## RESUMEN DEL ROL: RECLUTADOR\n\nEste workflow resume las **4 funciones principales** del **Reclutador** en **NexaFlow Costa Rica** (con aislamiento multi-empresa `id_empresa`):\n- **Vacantes y Banner Social:** publica ofertas y diseña banners 1200×628 guardables en Drive.\n- **Embudo Kanban y Entrevistas:** gestiona etapas, agenda entrevistas y genera cartas PDF.\n- **Copiloto IA de Reclutamiento:** compara candidatos, analiza CVs PDF y genera **CV Ciego**.\n- **Archivo de CVs (RAG):** archiva e indexa CVs en `documentos_rag` y sincroniza Google Drive.\n\n▶ Haz clic en **Test workflow** para ver el resumen completo en verde.",
-        "height": 220,
-        "width": 560,
+        "content": "## RESUMEN DEL ROL: RECLUTADOR — NexaFlow Costa Rica\n\nFlujo completo de las **6 etapas principales** del **Reclutador** (aislado por empresa `id_empresa`):\n1. Opera bajo aislamiento **multi-tenant** exclusivo de su empresa.\n2. Publica vacantes y diseña **Banners Sociales 1200×628** guardables en Google Drive.\n3. Gestiona el **Embudo Kanban**, agenda entrevistas y evalúa pruebas técnicas.\n4. Usa el **Copiloto IA de Reclutamiento** (Comparador de candidatos y Analizador de CV PDF).\n5. Genera **CV Ciego** (sin sesgos) y borradores PDF de cartas de oferta/rechazo.\n6. Centraliza CVs en el módulo **Archivo** con indexación **RAG** en MySQL y Google Drive.\n\n▶ Haz clic en **Test workflow** para ejecutar la demostración paso a paso.",
+        "height": 250,
+        "width": 760,
         "color": 4
       },
       "id": "wf02-sticky",
       "name": "Resumen Visual — Rol Reclutador",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [160, 20]
+      "position": [120, 60]
     },
     {
       "parameters": {},
@@ -20,94 +20,114 @@
       "name": "Inicio — Rol Reclutador",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [180, 440]
+      "position": [120, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '1. Vacantes y Banner Social 1200×628',\n    que_hace: [\n      'Publica y administra vacantes exclusivas de su empresa (aislamiento multi-tenant)',\n      'Redacta ofertas libres de sesgos con IA encadenada a auditoría Ley N.º 8968',\n      'Genera banners publicitarios 1200×628 con descarga PNG y botón Guardar en Google Drive'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 1,\n    modulo: 'Aislamiento Multi-Empresa',\n    detalle: 'Cada reclutador opera restringido a su propia empresa mediante requireStaffCompany (id_empresa), sin acceso a vacantes ni candidatos de otras organizaciones.'\n  }\n}];"
       },
-      "id": "wf02-pilar-1",
-      "name": "1. Vacantes y Banner en Drive",
+      "id": "wf02-step-1",
+      "name": "1. Aislamiento Multi-Empresa",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 260]
+      "position": [440, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '2. Embudo Kanban, Entrevistas y Documentos',\n    que_hace: [\n      'Mueve postulantes en el tablero Kanban (Postulados → Preselección → Entrevista → Oferta)',\n      'Agenda entrevistas virtuales y aplica evaluaciones técnicas calificadas en servidor',\n      'Genera borradores PDF de cartas de oferta, rechazo o bienvenida'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 2,\n    modulo: 'Publicar Vacantes y Banner en Drive',\n    detalle: 'Crea ofertas con redacción IA auditada por Ley N.º 8968 y diseña piezas gráficas 1200×628 listas para descargar en PNG o guardar directamente en Google Drive.'\n  }\n}];"
       },
-      "id": "wf02-pilar-2",
-      "name": "2. Embudo Kanban y Entrevistas",
+      "id": "wf02-step-2",
+      "name": "2. Publicar Vacantes y Banner Drive",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 380]
+      "position": [760, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '3. Copiloto IA de Reclutamiento y CV Ciego',\n    que_hace: [\n      'Compara hasta 3 candidatos de forma objetiva frente a los requisitos del puesto',\n      'Analiza CVs en PDF contra una vacante con porcentaje y veredicto de cumplimiento',\n      'Genera CV Ciego anonimizado (Candidato #ID) para evaluación por mérito sin sesgos'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 3,\n    modulo: 'Embudo Kanban y Entrevistas',\n    detalle: 'Mueve candidatos entre Postulados, Preselección, Entrevista y Oferta; agenda citas en el calendario y monitorea el avance del embudo.'\n  }\n}];"
       },
-      "id": "wf02-pilar-3",
-      "name": "3. Copiloto IA y CV Ciego",
+      "id": "wf02-step-3",
+      "name": "3. Embudo Kanban y Entrevistas",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 500]
+      "position": [1080, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '4. Archivo de CVs y Base RAG',\n    que_hace: [\n      'Centraliza CVs en el módulo Archivo con respaldo en documentos_rag por empresa',\n      'Sincroniza documentos y rúbricas desde Google Drive para consultas RAG',\n      'Exporta reportes CSV filtrados estrictamente a su propia empresa'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 4,\n    modulo: 'Comparador IA y Análisis CV PDF',\n    detalle: 'Compara hasta 3 candidatos de forma objetiva frente al puesto y analiza CVs en formato PDF obteniendo compatibilidad, fortalezas y brechas.'\n  }\n}];"
       },
-      "id": "wf02-pilar-4",
-      "name": "4. Archivo de CVs y RAG",
+      "id": "wf02-step-4",
+      "name": "4. Comparador IA y CV PDF",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 620]
+      "position": [1400, 420]
     },
     {
       "parameters": {
-        "jsCode": "const modulos = [\n  $('1. Vacantes y Banner en Drive').first().json,\n  $('2. Embudo Kanban y Entrevistas').first().json,\n  $('3. Copiloto IA y CV Ciego').first().json,\n  $('4. Archivo de CVs y RAG').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'RECLUTADOR',\n    alcance: 'Multi-tenant aislado por id_empresa',\n    resumen_ejecutivo: 'El reclutador opera todo el ciclo de atracción y selección de su empresa: vacantes, Kanban, entrevistas, herramientas IA operativas (comparador, banner, CV ciego) y archivo RAG.',\n    modulos\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 5,\n    modulo: 'CV Ciego y Cartas PDF',\n    detalle: 'Genera versiones anonimizadas (CV Ciego — Candidato #ID) para selección por mérito sin sesgos y redacta borradores PDF de oferta, rechazo o bienvenida.'\n  }\n}];"
+      },
+      "id": "wf02-step-5",
+      "name": "5. CV Ciego y Cartas PDF",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    paso: 6,\n    modulo: 'Archivo de CVs y Base RAG',\n    detalle: 'Almacena e indexa CVs en el módulo Archivo (documentos_rag por empresa), sincroniza documentos desde Google Drive y exporta reportes CSV.'\n  }\n}];"
+      },
+      "id": "wf02-step-6",
+      "name": "6. Archivo de CVs y Base RAG",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2040, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const pasos = [\n  $('1. Aislamiento Multi-Empresa').first().json,\n  $('2. Publicar Vacantes y Banner Drive').first().json,\n  $('3. Embudo Kanban y Entrevistas').first().json,\n  $('4. Comparador IA y CV PDF').first().json,\n  $('5. CV Ciego y Cartas PDF').first().json,\n  $('6. Archivo de CVs y Base RAG').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'RECLUTADOR',\n    alcance: 'Multi-tenant aislado por empresa',\n    total_etapas: pasos.length,\n    resumen_ejecutivo: 'El Reclutador gestiona todo el proceso de selección de su empresa: vacantes, banners en Drive, Kanban, entrevistas, comparador IA, CV Ciego, cartas PDF y Archivo RAG.',\n    etapas: pasos\n  }\n}];"
       },
       "id": "wf02-summary",
       "name": "Resumen Consolidado — Reclutador",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [900, 440]
+      "position": [2360, 420]
     }
   ],
   "pinData": {},
   "connections": {
     "Inicio — Rol Reclutador": {
       "main": [
-        [
-          { "node": "1. Vacantes y Banner en Drive", "type": "main", "index": 0 }
-        ]
+        [{ "node": "1. Aislamiento Multi-Empresa", "type": "main", "index": 0 }]
       ]
     },
-    "1. Vacantes y Banner en Drive": {
+    "1. Aislamiento Multi-Empresa": {
       "main": [
-        [
-          { "node": "2. Embudo Kanban y Entrevistas", "type": "main", "index": 0 }
-        ]
+        [{ "node": "2. Publicar Vacantes y Banner Drive", "type": "main", "index": 0 }]
       ]
     },
-    "2. Embudo Kanban y Entrevistas": {
+    "2. Publicar Vacantes y Banner Drive": {
       "main": [
-        [
-          { "node": "3. Copiloto IA y CV Ciego", "type": "main", "index": 0 }
-        ]
+        [{ "node": "3. Embudo Kanban y Entrevistas", "type": "main", "index": 0 }]
       ]
     },
-    "3. Copiloto IA y CV Ciego": {
+    "3. Embudo Kanban y Entrevistas": {
       "main": [
-        [
-          { "node": "4. Archivo de CVs y RAG", "type": "main", "index": 0 }
-        ]
+        [{ "node": "4. Comparador IA y CV PDF", "type": "main", "index": 0 }]
       ]
     },
-    "4. Archivo de CVs y RAG": {
+    "4. Comparador IA y CV PDF": {
       "main": [
-        [
-          { "node": "Resumen Consolidado — Reclutador", "type": "main", "index": 0 }
-        ]
+        [{ "node": "5. CV Ciego y Cartas PDF", "type": "main", "index": 0 }]
+      ]
+    },
+    "5. CV Ciego y Cartas PDF": {
+      "main": [
+        [{ "node": "6. Archivo de CVs y Base RAG", "type": "main", "index": 0 }]
+      ]
+    },
+    "6. Archivo de CVs y Base RAG": {
+      "main": [
+        [{ "node": "Resumen Consolidado — Reclutador", "type": "main", "index": 0 }]
       ]
     }
   },
@@ -116,7 +136,7 @@
     "executionOrder": "v1",
     "timezone": "America/Costa_Rica"
   },
-  "versionId": "wf02-resumen-reclutador-v3",
+  "versionId": "wf02-resumen-reclutador-v4",
   "meta": {
     "templateCredsSetupCompleted": true
   },

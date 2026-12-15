@@ -3,16 +3,16 @@
   "nodes": [
     {
       "parameters": {
-        "content": "## RESUMEN DEL ROL: ADMINISTRADOR\n\nEste workflow resume las **4 funciones principales** del **Administrador** en **NexaFlow Costa Rica** (alcance global SaaS):\n- **Dashboard y Reporte 24h:** métricas de vacantes disponibles y postulaciones actualizadas cada 24 horas.\n- **Analítica de Consumo IA:** supervisión de los 15 agentes IA, proveedores y `bitacora_agentes_ia`.\n- **Copiloto Admin y Gráficas IA:** chatbot ejecutivo (MySQL + RAG) y gráficas seguras (`chartAgent`).\n- **Gobernanza, BCCR y Ley N.º 8968:** tipo de cambio BCCR, Hacienda CR, auditoría legal y usuarios.\n\n▶ Haz clic en **Test workflow** para ver el resumen completo en verde.",
-        "height": 220,
-        "width": 560,
+        "content": "## RESUMEN DEL ROL: ADMINISTRADOR — NexaFlow Costa Rica\n\nFlujo completo de las **6 etapas principales** del **Administrador** (alcance global SaaS):\n1. Supervisa el **Reporte Automático cada 24h** de vacantes disponibles y postulaciones.\n2. Monitorea el consumo real en **Analítica IA** (15 agentes y `bitacora_agentes_ia`).\n3. Consulta el **Copiloto Ejecutivo Admin** (MySQL en vivo + RAG con historial persistente).\n4. Genera **Gráficas IA Seguras** desde lenguaje natural (`chartAgent` con catálogo cerrado).\n5. Controla **Finanzas BCCR** (tipo de cambio USD/CRC) y validación **Ministerio de Hacienda CR**.\n6. Gobierna la **Auditoría Ley N.º 8968**, consentimientos ARCO y gestión global de usuarios.\n\n▶ Haz clic en **Test workflow** para ejecutar la demostración paso a paso.",
+        "height": 250,
+        "width": 760,
         "color": 6
       },
       "id": "wf03-sticky",
       "name": "Resumen Visual — Rol Administrador",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [160, 20]
+      "position": [120, 60]
     },
     {
       "parameters": {},
@@ -20,94 +20,114 @@
       "name": "Inicio — Rol Administrador",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [180, 440]
+      "position": [120, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '1. Dashboard y Reporte Automático 24h',\n    que_hace: [\n      'Supervisa vacantes disponibles, postulaciones 24h/7d, promedio por vacante y embudo',\n      'Ejecuta actualización automática cada 24h (cron 00:05 CR + respaldo bajo demanda)',\n      'Conserva historial de 30 cortes diarios en reportes_vacantes_postulaciones'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 1,\n    modulo: 'Reporte Automático 24h',\n    detalle: 'Dashboard con KPIs de vacantes disponibles y postulaciones (24h/7d/30d), actualizado automáticamente cada 24h (cron 00:05 CR + respaldo bajo demanda) y guardado en reportes_vacantes_postulaciones.'\n  }\n}];"
       },
-      "id": "wf03-pilar-1",
-      "name": "1. Dashboard y Reporte 24h",
+      "id": "wf03-step-1",
+      "name": "1. Reporte Automático 24h",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 260]
+      "position": [440, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '2. Analítica de Consumo IA',\n    que_hace: [\n      'Monitorea consumo real de los 15 agentes IA desde bitacora_agentes_ia',\n      'Visualiza distribución por agente, proveedor (Gemini/OpenRouter/Groq), latencia y tasa de éxito',\n      'Audita informes ejecutivos de gobernanza IA y publicaciones'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 2,\n    modulo: 'Analítica de Consumo IA',\n    detalle: 'Supervisa el uso de los 15 agentes IA desde bitacora_agentes_ia: volumen por agente, proveedores (Gemini, OpenRouter, Groq), latencia promedio y tasa de éxito.'\n  }\n}];"
       },
-      "id": "wf03-pilar-2",
+      "id": "wf03-step-2",
       "name": "2. Analítica de Consumo IA",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 380]
+      "position": [760, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '3. Copiloto Ejecutivo Admin y Gráficas IA',\n    que_hace: [\n      'Consulta métricas en vivo de MySQL + documentos RAG desde el Copiloto Admin con historial en BD',\n      'Genera gráficas analíticas desde lenguaje natural con catálogo cerrado seguro (chartAgent)',\n      'Ejecuta auditoría de cumplimiento Ley N.º 8968 y sesgos sobre textos corporativos'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 3,\n    modulo: 'Copiloto Ejecutivo Admin',\n    detalle: 'Chatbot exclusivo para rol admin alimentado con métricas reales de MySQL + documentos RAG de Google Drive, con historial persistente en historial_chatbots_ia.'\n  }\n}];"
       },
-      "id": "wf03-pilar-3",
-      "name": "3. Copiloto Admin y Gráficas IA",
+      "id": "wf03-step-3",
+      "name": "3. Copiloto Ejecutivo Admin",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 500]
+      "position": [1080, 420]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    modulo: '4. Gobernanza, Finanzas BCCR y Ley N.º 8968',\n    que_hace: [\n      'Administra usuarios, roles RBAC y configuraciones globales de la plataforma',\n      'Supervisa el tipo de cambio oficial BCCR (USD/CRC) y validaciones de Ministerio de Hacienda CR',\n      'Controla la bitácora inmutable de consentimientos y solicitudes ARCO en auditoria_legal'\n    ]\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 4,\n    modulo: 'Gráficas IA Seguras (chartAgent)',\n    detalle: 'Convierte preguntas en lenguaje natural en gráficas (barras, líneas o pastel) ejecutando únicamente consultas parametrizadas de un catálogo cerrado (sin SQL generado por IA).'\n  }\n}];"
       },
-      "id": "wf03-pilar-4",
-      "name": "4. Gobernanza, BCCR y Ley 8968",
+      "id": "wf03-step-4",
+      "name": "4. Gráficas IA Seguras (chartAgent)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [520, 620]
+      "position": [1400, 420]
     },
     {
       "parameters": {
-        "jsCode": "const modulos = [\n  $('1. Dashboard y Reporte 24h').first().json,\n  $('2. Analítica de Consumo IA').first().json,\n  $('3. Copiloto Admin y Gráficas IA').first().json,\n  $('4. Gobernanza, BCCR y Ley 8968').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'ADMINISTRADOR',\n    alcance: 'Global de plataforma SaaS',\n    resumen_ejecutivo: 'El administrador gobierna toda la plataforma: reporte automático cada 24h, analítica de consumo IA, Copiloto Ejecutivo con RAG, gráficas seguras, finanzas BCCR/Hacienda y cumplimiento Ley N.º 8968.',\n    modulos\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    paso: 5,\n    modulo: 'Finanzas BCCR y Hacienda CR',\n    detalle: 'Sincroniza el tipo de cambio oficial USD/CRC del Banco Central de Costa Rica con caché resiliente en MySQL y valida contribuyentes ante el Ministerio de Hacienda.'\n  }\n}];"
+      },
+      "id": "wf03-step-5",
+      "name": "5. Finanzas BCCR y Hacienda CR",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1720, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{\n  json: {\n    paso: 6,\n    modulo: 'Auditoría Ley 8968 y Usuarios',\n    detalle: 'Supervisa la bitácora inmutable auditoria_legal (consentimientos, procesamiento de CV y solicitudes ARCO), auditoría de sesgos y administración global de cuentas RBAC.'\n  }\n}];"
+      },
+      "id": "wf03-step-6",
+      "name": "6. Auditoría Ley 8968 y Usuarios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2040, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const pasos = [\n  $('1. Reporte Automático 24h').first().json,\n  $('2. Analítica de Consumo IA').first().json,\n  $('3. Copiloto Ejecutivo Admin').first().json,\n  $('4. Gráficas IA Seguras (chartAgent)').first().json,\n  $('5. Finanzas BCCR y Hacienda CR').first().json,\n  $('6. Auditoría Ley 8968 y Usuarios').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'ADMINISTRADOR',\n    alcance: 'Global de plataforma SaaS',\n    total_etapas: pasos.length,\n    resumen_ejecutivo: 'El Administrador gobierna la plataforma completa: reporte diario 24h, analítica de consumo IA, Copiloto Ejecutivo con RAG, gráficas seguras, finanzas BCCR/Hacienda y cumplimiento Ley N.º 8968.',\n    etapas: pasos\n  }\n}];"
       },
       "id": "wf03-summary",
       "name": "Resumen Consolidado — Administrador",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [900, 440]
+      "position": [2360, 420]
     }
   ],
   "pinData": {},
   "connections": {
     "Inicio — Rol Administrador": {
       "main": [
-        [
-          { "node": "1. Dashboard y Reporte 24h", "type": "main", "index": 0 }
-        ]
+        [{ "node": "1. Reporte Automático 24h", "type": "main", "index": 0 }]
       ]
     },
-    "1. Dashboard y Reporte 24h": {
+    "1. Reporte Automático 24h": {
       "main": [
-        [
-          { "node": "2. Analítica de Consumo IA", "type": "main", "index": 0 }
-        ]
+        [{ "node": "2. Analítica de Consumo IA", "type": "main", "index": 0 }]
       ]
     },
     "2. Analítica de Consumo IA": {
       "main": [
-        [
-          { "node": "3. Copiloto Admin y Gráficas IA", "type": "main", "index": 0 }
-        ]
+        [{ "node": "3. Copiloto Ejecutivo Admin", "type": "main", "index": 0 }]
       ]
     },
-    "3. Copiloto Admin y Gráficas IA": {
+    "3. Copiloto Ejecutivo Admin": {
       "main": [
-        [
-          { "node": "4. Gobernanza, BCCR y Ley 8968", "type": "main", "index": 0 }
-        ]
+        [{ "node": "4. Gráficas IA Seguras (chartAgent)", "type": "main", "index": 0 }]
       ]
     },
-    "4. Gobernanza, BCCR y Ley 8968": {
+    "4. Gráficas IA Seguras (chartAgent)": {
       "main": [
-        [
-          { "node": "Resumen Consolidado — Administrador", "type": "main", "index": 0 }
-        ]
+        [{ "node": "5. Finanzas BCCR y Hacienda CR", "type": "main", "index": 0 }]
+      ]
+    },
+    "5. Finanzas BCCR y Hacienda CR": {
+      "main": [
+        [{ "node": "6. Auditoría Ley 8968 y Usuarios", "type": "main", "index": 0 }]
+      ]
+    },
+    "6. Auditoría Ley 8968 y Usuarios": {
+      "main": [
+        [{ "node": "Resumen Consolidado — Administrador", "type": "main", "index": 0 }]
       ]
     }
   },
@@ -116,7 +136,7 @@
     "executionOrder": "v1",
     "timezone": "America/Costa_Rica"
   },
-  "versionId": "wf03-resumen-admin-v3",
+  "versionId": "wf03-resumen-admin-v4",
   "meta": {
     "templateCredsSetupCompleted": true
   },
