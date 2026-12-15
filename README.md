@@ -16,7 +16,7 @@ Plataforma SaaS integral de reclutamiento y gestión de talento (ATS) diseñada 
 | **Seguridad y Multi-Tenant** | JWT en cookie `httpOnly` + revocación real (`tokens_revocados`), revalidación viva de rol/`idEmpresa`, aislamiento multi-tenant por `id_empresa` (`requireStaffCompany`) en ATS/IA/Reportes/RAG, `bcrypt` (12 rondas), recuperación SMTP SHA-256, `helmet`, `rate-limit`, `maskPii`, Ley N.º 8968 y Derechos ARCO |
 | **Inteligencia Artificial** | OpenAI SDK con failover automático entre **Google AI Studio (Gemini/Gemma)**, **OpenRouter** y **Groq Cloud**, **15 agentes especializados** (14 de dominio ATS/RAG/PDF/CV Ciego/Gráficas + `adminCopilotAgent` de alcance global exclusivo `admin`) con trazabilidad en `bitacora_agentes_ia` |
 | **Integraciones y Automatización** | API Web Service BCCR (compra/venta CRC/USD con caché resiliente en MySQL `cache_db`), API Pública Ministerio de Hacienda CR, sincronización RAG desde Google Drive, 3 workflows exportados en **n8n** (*fail-closed*) |
-| **Pruebas Unitarias** | Jest + Supertest (**26 suites, 130 pruebas unitarias automatizadas**) |
+| **Pruebas Unitarias** | Jest + Supertest (**27 suites, 138 pruebas unitarias automatizadas**) |
 
 ---
 
@@ -46,7 +46,7 @@ Nexaflow/
 │   │   ├── services/                 # Auth/ARCO, BCCR/Hacienda/n8n, driveRagService y los 15 Agentes de IA
 │   │   ├── controllers/              # Controladores HTTP desacoplados (incluyendo ragController)
 │   │   └── routes/                   # Rutas /api/* (/auth, /ai, /agents, /postulaciones, /reportes, /external, /webhooks)
-│   └── tests/                        # Pruebas unitarias Jest (26 suites, 130 pruebas)
+│   └── tests/                        # Pruebas unitarias Jest (27 suites, 138 pruebas)
 ├── frontend/
 │   ├── .env.example
 │   ├── index.html
@@ -181,7 +181,7 @@ Ejecuta la suite completa con un único comando:
 cd backend && npm test
 ```
 
-**Módulos cubiertos (26 suites — 130 pruebas unitarias):**
+**Módulos cubiertos (27 suites — 138 pruebas unitarias):**
 - `tests/authMiddleware.test.js`: token ausente/inválido/expirado/revocado (`401`), cookie `httpOnly`, cuenta suspendida (`403`) y revalidación viva de rol/`idEmpresa` en BD.
 - `tests/csrfOriginMiddleware.test.js`: protección CSRF por validación de cabecera `Origin`/`Referer` para mutaciones con cookie `httpOnly`.
 - `tests/roleMiddleware.test.js`: validación de permisos RBAC en servidor (`401` / `403` / acceso autorizado).
@@ -198,6 +198,7 @@ cd backend && npm test
 - `tests/adminCopilotAgent.test.js`: Copiloto Ejecutivo Admin (alcance global MySQL + RAG).
 - `tests/aiActivityReporterAgent.test.js`: Informe Ejecutivo de Gobernanza IA y Publicaciones.
 - `tests/maskPii.test.js`: enmascaramiento de cédulas, correos y teléfonos CR antes de enviar prompts a LLMs.
+- `tests/cvSecurityPrivacy.test.js`: validación estricta de PDF (MIME `application/pdf`, extensión `.pdf` y firma mágica `%PDF-`), `prepareCvForModel` (enmascarado de PII/direcciones/redes/nombre y exclusión del CV en `bitacora_agentes_ia`) y `requireLey8968Consent` (`403` sin consentimiento + registro en `auditoria_legal`).
 - `tests/externalApis.test.js`: mocks de BCCR (XML real, fallback resiliente `cache_db` en MySQL y fallback `.env`), Ministerio de Hacienda CR y webhooks n8n (*fail-closed*).
 - `tests/n8nAutoTriggers.test.js`: disparo automático *fire-and-forget* de `cv_processing` (WF-01) al postular y `kanban_update` (WF-02) al cambiar etapa, tolerancia a errores y omisión sin URL configurada.
 - `tests/haciendaService.test.js`: pruebas unitarias de los 4 endpoints públicos de Hacienda CR.

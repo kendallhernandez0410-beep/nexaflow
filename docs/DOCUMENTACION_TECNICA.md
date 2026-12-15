@@ -4,7 +4,7 @@
 **Cifras exactas verificadas en código fuente:**
 - **15 Agentes de Inteligencia Artificial** en `backend/src/services/agents/` (con enrutador multi-proveedor `aiClient.js` y failover automático entre Google Gemini, OpenRouter y Groq).
 - **19 Tablas relacionales en 3FN** en `backend/database/schema.sql` (MySQL 8.0+, `InnoDB`, `utf8mb4_unicode_ci`).
-- **26 Suites de pruebas unitarias Jest (130 pruebas unitarias)** ejecutables con `cd backend && npm test`.
+- **27 Suites de pruebas unitarias Jest (138 pruebas unitarias)** ejecutables con `cd backend && npm test`.
 - **3 Workflows exportados en n8n** (`n8n-workflows/WF-01..WF-03.json`) con verificación *fail-closed*.
 
 ---
@@ -16,6 +16,7 @@
 - **Cookie `httpOnly` + CSRF + Bearer:** `authController.js` emite el JWT en cookie `nexaflow_token` con `httpOnly: true`, `sameSite` controlado por `COOKIE_SAMESITE` (`'lax'` por defecto también en producción; si vale `'none'` fuerza `secure: true`) y `secure: true` en producción. `csrfOriginMiddleware.js` valida `Origin`/`Referer` contra `CORS_ORIGIN` y `RENDER_EXTERNAL_URL` en mutaciones con cookie. `authMiddleware.js` revalida en MySQL en cada petición: firma JWT, no revocación en `tokens_revocados`, estado `activo`, rol actual y `idEmpresa` (`usuarios.id_empresa`).
 - **TLS estricto hacia MySQL (`db.js` / `render.yaml`):** con `DB_SSL=true` y `DB_SSL_CA` definido, Node.js valida la cadena TLS contra el certificado CA del proveedor (`rejectUnauthorized: true`). Sin `DB_SSL_CA`, respeta `DB_SSL_REJECT_UNAUTHORIZED` (`"true"` en `render.yaml`; `"false"` únicamente para desarrollo local).
 - **Protección de endpoints:** `helmet`, CORS restringido, `authLimiter` (10 req / 15 min en login/registro/recuperación), `aiLimiter` (20 req / 10 min en `/api/ai/*`), validación `express-validator` (incluyendo `param().isInt({ min: 1 })`) y respuesta `404` real en rutas desconocidas.
+- **Carga segura de CVs y privacidad Ley N.º 8968:** `uploadCvMiddleware.js` aplica una única validación estricta (MIME `application/pdf` + extensión `.pdf` + firma mágica `%PDF-`, máx. 5 MB, `400 INVALID_CV_FORMAT`, UUID sin nombre original en disco y borrado inmediato si la firma falla) tanto en disco como en memoria. Todo texto de CV pasa por `prepareCvForModel` (`backend/src/utils/maskPii.js`) que enmascara correo, teléfono, cédula, direcciones, URLs/redes y nombre, sin guardar el contenido del CV en logs ni en `bitacora_agentes_ia` (`promptResumenSeguro`). Además, `requireLey8968Consent` exige consentimiento vigente (`consentimiento_registro`) y audita el evento en `auditoria_legal` sin almacenar contenido del CV.
 
 ### 1.2 Aislamiento Multi-Tenant por `id_empresa` (`requireStaffCompany`)
 Centralizado en `backend/src/utils/tenantScope.js` (`requireStaffCompany(req, { allowGlobalAdmin })`):
