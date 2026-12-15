@@ -3,6 +3,7 @@ const env = require('../config/env');
 const aiAuditModel = require('../models/aiAuditModel');
 const { AppError } = require('../middlewares/errorHandler');
 const { getAgentSchema, validateAgentResult } = require('../schemas/agentResults');
+const { maskPii, prepareCvForModel } = require('../utils/maskPii');
 
 const PROVIDER_CONFIGS = {
   gemini: {
@@ -96,20 +97,7 @@ const buildProviderOrder = (proveedorPreferido, requiresVision) => {
 };
 
 /**
- * Enmascara PII (cédulas de Costa Rica, correos y teléfonos) antes de enviar
- * prompts de texto a proveedores LLM externos (Ley N.º 8968 - minimización de datos).
- */
-const maskPii = (text) => {
-  if (typeof text !== 'string' || !text) return text;
-  return text
-    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[EMAIL_REDACTADO]')
-    .replace(/\b\d-\d{4}-\d{4}\b/g, '[CEDULA_REDACTADA]')
-    .replace(/\b\d{9,12}\b/g, '[ID_REDACTADO]')
-    .replace(/(?:\+506[\s-]?)?\b[245678]\d{3}[\s-]?\d{4}\b/g, '[TELEFONO_REDACTADO]');
-};
-
-/**
- * Función centralizada para los 10 agentes de IA con respaldo automático (fallback)
+ * Función centralizada para los agentes de IA con respaldo automático (fallback)
  * entre Google AI Studio (Gemini/Gemma), OpenRouter y Groq Cloud.
  * Evita caídas por cuota (HTTP 429) o falta de API Key y registra el proveedor ganador
  * en `bitacora_agentes_ia`.
@@ -122,6 +110,7 @@ const runAgent = async ({
   proveedorPreferido = 'gemini',
   systemPrompt,
   userPrompt,
+  promptResumenSeguro = null,
   imageBase64 = null,
   imageMimeType = 'image/jpeg',
   jsonMode = true,
@@ -137,7 +126,9 @@ const runAgent = async ({
   const wantJson = expectJson !== undefined ? expectJson : jsonMode;
   const requiresVision = Boolean(imageBase64);
   const sanitizedPrompt = requiresVision ? String(userPrompt || '') : maskPii(String(userPrompt || ''));
-  const promptResumen = `${resolvedAgentName}: ${sanitizedPrompt.slice(0, 220)}`;
+  const promptResumen = promptResumenSeguro
+    ? String(promptResumenSeguro).slice(0, 220)
+    : `${resolvedAgentName}: ${sanitizedPrompt.slice(0, 220)}`;
   const activeSchema = skipSchemaValidation ? null : outputSchema || getAgentSchema(resolvedAgentName);
 
   const providerOrder = buildProviderOrder(proveedorPreferido, requiresVision);
@@ -324,6 +315,7 @@ module.exports = {
   executeAgent: runAgent,
   parseJsonResponse,
   maskPii,
+  prepareCvForModel,
   resetClientCache,
   hasAnyAiProvider,
 };

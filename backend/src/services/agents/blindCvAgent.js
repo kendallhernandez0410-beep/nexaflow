@@ -317,13 +317,14 @@ Vacante de referencia: ${postulacion.vacante_titulo || 'Puesto en evaluación'}
 Contenido del CV pre-anonimizado:
 ${deterministicCleanText.slice(0, 6000)}`;
 
-  // Capa B: anonimización semántica por IA (runAgent registra bitacora_agentes_ia como blindCvAgent)
+  // Capa B: anonimización semántica por IA (runAgent registra bitacora_agentes_ia como blindCvAgent sin contenido del CV)
   const agentRes = await runAgent({
     id_usuario: usuarioId,
     nombre_agente: 'blindCvAgent',
     proveedorPreferido: 'gemini',
     systemPrompt,
     userPrompt,
+    promptResumenSeguro: `blindCvAgent: anonimización CV Ciego para ${alias} (postulación #${postulacion.id_postulacion})`,
     jsonMode: true,
     temperature: 0.2,
     inputPayload: {

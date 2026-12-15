@@ -110,6 +110,11 @@ const applicationController = {
           vacanteTitulo: vacante.titulo,
           vacanteRequisitos: `${vacante.descripcion} (${vacante.area}, ${vacante.modalidad})`,
           usuarioId: req.user.id,
+          candidateName: req.user?.nombre || null,
+          extraPii: {
+            cedula: candidato.cedula || null,
+            telefono: candidato.telefono || null,
+          },
         });
         analisisIa = aiRes.resultado;
         const score = Number(aiRes.resultado?.porcentajeCompatibilidad);

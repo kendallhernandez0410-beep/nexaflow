@@ -10,6 +10,7 @@ const reportModel = require('../models/reportModel');
 const db = require('../config/db');
 const { AppError } = require('../middlewares/errorHandler');
 const { requireStaffCompany } = require('../utils/tenantScope');
+const { prepareCvForModel } = require('../utils/maskPii');
 
 const aiAgentsController = {
   // Agente 1: Analizador de CV (soporta texto o archivo CV PDF/TXT en memoria)
@@ -68,6 +69,7 @@ const aiAgentsController = {
         vacanteTitulo,
         vacanteRequisitos,
         usuarioId: req.user.id,
+        candidateName: req.user?.nombre || null,
       });
 
       const pct = Math.max(
@@ -278,6 +280,7 @@ const aiAgentsController = {
         objetivoProfesional: req.body.objetivoProfesional,
         habilidadesActuales,
         usuarioId: req.user.id,
+        candidateName: req.user?.nombre || null,
       });
       return res.status(200).json({
         ok: true,
@@ -334,12 +337,20 @@ Reglas:
   }
 }`;
 
+      const safeCvContext = cvTexto
+        ? prepareCvForModel(String(cvTexto), {
+            hideName: true,
+            candidateName: req.user?.nombre || null,
+            maxLength: 2000,
+          })
+        : 'No proporcionado aún';
+
       const userPrompt = `Vacante: ${vacanteTitulo}
 Empresa: ${vacanteEmpresa}
 Área: ${vacanteArea || 'N/D'} | Modalidad: ${vacanteModalidad || 'N/D'}
 Rango salarial de referencia: ${vacanteSalario || 'No especificado (mercado Costa Rica)'}
 Descripción: ${String(vacanteDescripcion || '').slice(0, 1200)}
-Contexto / CV del candidato: ${String(cvTexto || 'No proporcionado aún').slice(0, 2000)}
+Contexto / CV del candidato (anonimizado): ${safeCvContext}
 ${historyBlock ? `\nHistorial reciente:\n${historyBlock}\n` : ''}
 Consulta del candidato: ${mensaje}`;
 
@@ -349,10 +360,11 @@ Consulta del candidato: ${mensaje}`;
         proveedorPreferido: 'gemini',
         systemPrompt,
         userPrompt,
+        promptResumenSeguro: `asistente_postulacion: orientación para vacante "${String(vacanteTitulo || '').slice(0, 80)}"`,
         jsonMode: true,
         skipSchemaValidation: true,
         temperature: 0.35,
-        inputPayload: { modo: 'asistente_postulacion', vacanteTitulo },
+        inputPayload: { modo: 'asistente_postulacion', vacanteTitulo, conCv: Boolean(cvTexto) },
       });
 
       const raw = aiRes?.resultado || {};
@@ -513,7 +525,7 @@ Consulta del candidato: ${mensaje}`;
 
       const pdfText = await extractCvTextFromDisk(record.url_cv_pdf);
       const cvTexto = [
-        `${record.candidato_nombre} — ${record.titular || ''}`,
+        record.titular ? `Titular profesional: ${record.titular}` : '',
         `Habilidades registradas: ${skills.join(', ')}`,
         record.resumen ? `Resumen del perfil: ${record.resumen}` : '',
         pdfText ? `Contenido extraído del CV PDF:\n${pdfText.slice(0, 6000)}` : '',
@@ -534,6 +546,7 @@ Consulta del candidato: ${mensaje}`;
           vacanteTitulo: record.vacante_titulo,
           vacanteRequisitos,
           usuarioId: req.user.id,
+          candidateName: record.candidato_nombre || null,
         });
         const out = aiRes.resultado || {};
         puntajeIa = Math.max(0, Math.min(100, Math.round(Number(out.porcentajeCompatibilidad) || puntajeIa)));
