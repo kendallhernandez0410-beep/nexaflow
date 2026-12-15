@@ -301,7 +301,7 @@ router.post(
 router.post(
   '/cv-ciego/:idPostulacion',
   roleMiddleware('reclutador', 'admin'),
-  requireLey8968Consent('anonimizacion_cv_ciego'),
+  requireLey8968Consent('anonimizacion_cv_ciego', { auditOnEntry: false }),
   validateMiddleware([
     param('idPostulacion')
       .isInt({ min: 1 })
