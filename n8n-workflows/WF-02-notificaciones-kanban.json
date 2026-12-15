@@ -1,208 +1,112 @@
 {
-  "name": "WF-02 — Rol Reclutador: Embudo Kanban, CV Ciego y Archivo RAG (NexaFlow CR)",
+  "name": "WF-02 — Resumen del Rol: RECLUTADOR (NexaFlow CR)",
   "nodes": [
     {
       "parameters": {
-        "content": "## ROL: RECLUTADOR — NexaFlow Costa Rica\n\nEste flujo demuestra qué hace el **Reclutador** (aislado a su propia empresa `id_empresa`):\n1. Gestiona vacantes y mueve candidatos en el **Embudo Kanban** (`Postulados → Preselección → Entrevista → Oferta`).\n2. Agenda entrevistas virtuales y envía notificaciones automáticas por etapa.\n3. Usa su **Copiloto IA de Reclutamiento**: Comparador de Candidatos, **CV Ciego** (sin sesgos), **Banner Social 1200×628** (guardable en Drive) y **Archivo RAG** de CVs.\n\n▶ Haz clic en **Test workflow** para ejecutar la demostración al instante.",
-        "height": 230,
-        "width": 540,
+        "content": "## RESUMEN DEL ROL: RECLUTADOR\n\nEste workflow resume las **4 funciones principales** del **Reclutador** en **NexaFlow Costa Rica** (con aislamiento multi-empresa `id_empresa`):\n- **Vacantes y Banner Social:** publica ofertas y diseña banners 1200×628 guardables en Drive.\n- **Embudo Kanban y Entrevistas:** gestiona etapas, agenda entrevistas y genera cartas PDF.\n- **Copiloto IA de Reclutamiento:** compara candidatos, analiza CVs PDF y genera **CV Ciego**.\n- **Archivo de CVs (RAG):** archiva e indexa CVs en `documentos_rag` y sincroniza Google Drive.\n\n▶ Haz clic en **Test workflow** para ver el resumen completo en verde.",
+        "height": 220,
+        "width": 560,
         "color": 4
       },
-      "id": "wf02-sticky-rol",
-      "name": "Nota — Rol Reclutador",
+      "id": "wf02-sticky",
+      "name": "Resumen Visual — Rol Reclutador",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [160, 40]
+      "position": [160, 20]
     },
     {
       "parameters": {},
-      "id": "wf02-manual-trigger",
-      "name": "Probar Demo Reclutador",
+      "id": "wf02-trigger",
+      "name": "Inicio — Rol Reclutador",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [180, 320]
+      "position": [180, 440]
     },
     {
       "parameters": {
-        "httpMethod": "POST",
-        "path": "nexaflow-cambio-etapa",
-        "responseMode": "responseNode",
-        "options": {}
+        "jsCode": "return [{\n  json: {\n    modulo: '1. Vacantes y Banner Social 1200×628',\n    que_hace: [\n      'Publica y administra vacantes exclusivas de su empresa (aislamiento multi-tenant)',\n      'Redacta ofertas libres de sesgos con IA encadenada a auditoría Ley N.º 8968',\n      'Genera banners publicitarios 1200×628 con descarga PNG y botón Guardar en Google Drive'\n    ]\n  }\n}];"
       },
-      "id": "wf02-node-webhook",
-      "name": "Webhook Cambio de Etapa Kanban",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [180, 500],
-      "webhookId": "nexaflow-cambio-etapa"
-    },
-    {
-      "parameters": {
-        "jsCode": "const incoming = $input.first()?.json?.body || $input.first()?.json || {};\nreturn [{\n  json: {\n    rol: 'reclutador',\n    id_empresa: incoming.id_empresa || 1,\n    empresa: incoming.empresa || 'CloudTico Ingeniería S.R.L.',\n    aislamiento_multitenant: 'Verificado (requireStaffCompany): solo accede a datos de su empresa',\n    id_postulacion: incoming.id_postulacion || 22,\n    puesto: incoming.puesto || 'Ingeniero de Soporte Cloud & Linux (Nivel 2)',\n    nueva_etapa: incoming.nueva_etapa || 'Entrevista',\n    fecha_entrevista: incoming.fecha_entrevista || '2026-12-18 10:00 AM',\n    enlace_sala: incoming.enlace_sala || 'https://meet.google.com/nexaflow-cr-demo'\n  }\n}];"
-      },
-      "id": "wf02-node-tenant",
-      "name": "1. Verificar Aislamiento por Empresa",
+      "id": "wf02-pilar-1",
+      "name": "1. Vacantes y Banner en Drive",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [460, 400]
+      "position": [520, 260]
     },
     {
       "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": false,
-            "leftValue": "",
-            "typeValidation": "strict"
-          },
-          "conditions": [
-            {
-              "id": "cond-entrevista",
-              "leftValue": "={{ $json.nueva_etapa }}",
-              "rightValue": "Entrevista",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              }
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
+        "jsCode": "return [{\n  json: {\n    modulo: '2. Embudo Kanban, Entrevistas y Documentos',\n    que_hace: [\n      'Mueve postulantes en el tablero Kanban (Postulados → Preselección → Entrevista → Oferta)',\n      'Agenda entrevistas virtuales y aplica evaluaciones técnicas calificadas en servidor',\n      'Genera borradores PDF de cartas de oferta, rechazo o bienvenida'\n    ]\n  }\n}];"
       },
-      "id": "wf02-node-if",
-      "name": "2. ¿Etapa Kanban es Entrevista?",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2,
-      "position": [720, 400]
-    },
-    {
-      "parameters": {
-        "jsCode": "const data = $input.first().json;\nreturn [{\n  json: {\n    ...data,\n    accion_kanban: 'Entrevista agendada y recordatorio 24h programado',\n    notificacion_enviada: `Confirmación enviada para ${data.puesto} (${data.fecha_entrevista})`\n  }\n}];"
-      },
-      "id": "wf02-node-entrevista",
-      "name": "3A. Agendar Entrevista y Recordatorio",
+      "id": "wf02-pilar-2",
+      "name": "2. Embudo Kanban y Entrevistas",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [980, 300]
+      "position": [520, 380]
     },
     {
       "parameters": {
-        "jsCode": "const data = $input.first().json;\nreturn [{\n  json: {\n    ...data,\n    accion_kanban: `Candidato movido a etapa ${data.nueva_etapa}`,\n    notificacion_enviada: `Aviso de avance a ${data.nueva_etapa} enviado al candidato`\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    modulo: '3. Copiloto IA de Reclutamiento y CV Ciego',\n    que_hace: [\n      'Compara hasta 3 candidatos de forma objetiva frente a los requisitos del puesto',\n      'Analiza CVs en PDF contra una vacante con porcentaje y veredicto de cumplimiento',\n      'Genera CV Ciego anonimizado (Candidato #ID) para evaluación por mérito sin sesgos'\n    ]\n  }\n}];"
       },
-      "id": "wf02-node-otra-etapa",
-      "name": "3B. Notificar Cambio de Etapa",
+      "id": "wf02-pilar-3",
+      "name": "3. Copiloto IA y CV Ciego",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [980, 500]
+      "position": [520, 500]
     },
     {
       "parameters": {
-        "jsCode": "const data = $input.first().json;\nreturn [{\n  json: {\n    rol_demostrado: 'RECLUTADOR',\n    empresa: data.empresa,\n    acciones_clave_rol: [\n      'Publicar vacantes y mover candidatos en Embudo Kanban',\n      'Agendar entrevistas, aplicar pruebas técnicas y generar documentos PDF (oferta/rechazo)',\n      'Usar Copiloto IA de Reclutamiento: Comparador, CV Ciego (Candidato #ID) y Banner 1200×628 en Drive',\n      'Archivar CVs en el módulo Archivo con indexación RAG en MySQL'\n    ],\n    resumen_demo: {\n      id_postulacion: data.id_postulacion,\n      puesto: data.puesto,\n      etapa_actual: data.nueva_etapa,\n      accion_kanban: data.accion_kanban,\n      cv_ciego_alias: `Candidato #${data.id_postulacion}`,\n      archivo_rag: 'Indexado en documentos_rag con aislamiento por empresa',\n      banner_social: 'Pieza 1200×628 lista para descargar o guardar en Google Drive'\n    }\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    modulo: '4. Archivo de CVs y Base RAG',\n    que_hace: [\n      'Centraliza CVs en el módulo Archivo con respaldo en documentos_rag por empresa',\n      'Sincroniza documentos y rúbricas desde Google Drive para consultas RAG',\n      'Exporta reportes CSV filtrados estrictamente a su propia empresa'\n    ]\n  }\n}];"
       },
-      "id": "wf02-node-tools",
-      "name": "4. CV Ciego, Archivo RAG y Banner",
+      "id": "wf02-pilar-4",
+      "name": "4. Archivo de CVs y RAG",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1260, 400]
+      "position": [520, 620]
     },
     {
       "parameters": {
-        "respondWith": "json",
-        "responseBody": "={{ JSON.stringify($json) }}",
-        "options": {
-          "responseCode": 200
-        }
+        "jsCode": "const modulos = [\n  $('1. Vacantes y Banner en Drive').first().json,\n  $('2. Embudo Kanban y Entrevistas').first().json,\n  $('3. Copiloto IA y CV Ciego').first().json,\n  $('4. Archivo de CVs y RAG').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'RECLUTADOR',\n    alcance: 'Multi-tenant aislado por id_empresa',\n    resumen_ejecutivo: 'El reclutador opera todo el ciclo de atracción y selección de su empresa: vacantes, Kanban, entrevistas, herramientas IA operativas (comparador, banner, CV ciego) y archivo RAG.',\n    modulos\n  }\n}];"
       },
-      "id": "wf02-node-respond",
-      "name": "5. Respuesta Demo Reclutador",
-      "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
-      "position": [1520, 400]
+      "id": "wf02-summary",
+      "name": "Resumen Consolidado — Reclutador",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [900, 440]
     }
   ],
   "pinData": {},
   "connections": {
-    "Probar Demo Reclutador": {
+    "Inicio — Rol Reclutador": {
       "main": [
         [
-          {
-            "node": "1. Verificar Aislamiento por Empresa",
-            "type": "main",
-            "index": 0
-          }
+          { "node": "1. Vacantes y Banner en Drive", "type": "main", "index": 0 }
         ]
       ]
     },
-    "Webhook Cambio de Etapa Kanban": {
+    "1. Vacantes y Banner en Drive": {
       "main": [
         [
-          {
-            "node": "1. Verificar Aislamiento por Empresa",
-            "type": "main",
-            "index": 0
-          }
+          { "node": "2. Embudo Kanban y Entrevistas", "type": "main", "index": 0 }
         ]
       ]
     },
-    "1. Verificar Aislamiento por Empresa": {
+    "2. Embudo Kanban y Entrevistas": {
       "main": [
         [
-          {
-            "node": "2. ¿Etapa Kanban es Entrevista?",
-            "type": "main",
-            "index": 0
-          }
+          { "node": "3. Copiloto IA y CV Ciego", "type": "main", "index": 0 }
         ]
       ]
     },
-    "2. ¿Etapa Kanban es Entrevista?": {
+    "3. Copiloto IA y CV Ciego": {
       "main": [
         [
-          {
-            "node": "3A. Agendar Entrevista y Recordatorio",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "3B. Notificar Cambio de Etapa",
-            "type": "main",
-            "index": 0
-          }
+          { "node": "4. Archivo de CVs y RAG", "type": "main", "index": 0 }
         ]
       ]
     },
-    "3A. Agendar Entrevista y Recordatorio": {
+    "4. Archivo de CVs y RAG": {
       "main": [
         [
-          {
-            "node": "4. CV Ciego, Archivo RAG y Banner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "3B. Notificar Cambio de Etapa": {
-      "main": [
-        [
-          {
-            "node": "4. CV Ciego, Archivo RAG y Banner",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "4. CV Ciego, Archivo RAG y Banner": {
-      "main": [
-        [
-          {
-            "node": "5. Respuesta Demo Reclutador",
-            "type": "main",
-            "index": 0
-          }
+          { "node": "Resumen Consolidado — Reclutador", "type": "main", "index": 0 }
         ]
       ]
     }
@@ -212,17 +116,13 @@
     "executionOrder": "v1",
     "timezone": "America/Costa_Rica"
   },
-  "versionId": "wf02-rol-reclutador-v2",
+  "versionId": "wf02-resumen-reclutador-v3",
   "meta": {
     "templateCredsSetupCompleted": true
   },
   "id": "nexaflow-wf-02",
   "tags": [
-    {
-      "name": "NexaFlow"
-    },
-    {
-      "name": "Rol-Reclutador"
-    }
+    { "name": "NexaFlow" },
+    { "name": "Rol-Reclutador" }
   ]
 }
