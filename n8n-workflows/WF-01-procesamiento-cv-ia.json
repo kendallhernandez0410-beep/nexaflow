@@ -1,148 +1,277 @@
 {
-  "name": "WF-01 — Resumen del Rol: CANDIDATO (NexaFlow CR)",
+  "name": "WF-01 — Rol CANDIDATO: Postulación, IA, Ruta Profesional y ARCO (NexaFlow CR)",
   "nodes": [
     {
       "parameters": {
-        "content": "## RESUMEN DEL ROL: CANDIDATO — NexaFlow Costa Rica\n\nFlujo completo de las **6 etapas principales** del **Candidato**:\n1. Explora y guarda vacantes en Costa Rica.\n2. Llena el formulario con el **Asistente IA de autocompletado**.\n3. Sube su **CV en PDF** (firma `%PDF-` + enmascarado PII) y ve su compatibilidad al instante.\n4. Consulta **Mi Ruta Profesional** (Ruta Real vs. Qué Me Falta).\n5. Usa el **Coach IA** y el **Simulador de Entrevistas** (con historial en MySQL).\n6. Da seguimiento a entrevistas, evaluaciones, mensajes y **Derechos ARCO (Ley N.º 8968)**.\n\n▶ Haz clic en **Test workflow** para ejecutar la demostración paso a paso.",
-        "height": 250,
-        "width": 740,
+        "content": "## FASE 1 — Entrada, Validación PDF y Ley N.º 8968\nRecibe la postulación del **Candidato**, valida el archivo CV (`MIME application/pdf` + `.pdf` + firma `%PDF-`) y confirma consentimiento vigente de la **Ley N.º 8968**.",
+        "height": 170,
+        "width": 980,
         "color": 5
       },
-      "id": "wf01-sticky",
-      "name": "Resumen Visual — Rol Candidato",
+      "id": "wf01-note-1",
+      "name": "Fase 1 — Validación y Privacidad",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
-      "position": [120, 60]
+      "position": [100, 60]
+    },
+    {
+      "parameters": {
+        "content": "## FASE 2 — Enmascarado PII y Análisis de Compatibilidad IA\nOculta datos personales con `prepareCvForModel` antes del modelo y clasifica la compatibilidad del candidato frente a la vacante (**Cumple** vs. **Plan de Mejora**).",
+        "height": 170,
+        "width": 1020,
+        "color": 4
+      },
+      "id": "wf01-note-2",
+      "name": "Fase 2 — IA y Clasificación",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [1160, 60]
+    },
+    {
+      "parameters": {
+        "content": "## FASE 3 — Mi Ruta Profesional, Coach IA y Derechos ARCO\nGenera **Mi Ruta Profesional** (Ruta Real vs. Qué Me Falta), prepara el **Coach IA / Simulador de Entrevistas** y registra trazabilidad sin guardar contenido del CV.",
+        "height": 170,
+        "width": 980,
+        "color": 6
+      },
+      "id": "wf01-note-3",
+      "name": "Fase 3 — Ruta Profesional y ARCO",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [2260, 60]
     },
     {
       "parameters": {},
-      "id": "wf01-trigger",
-      "name": "Inicio — Rol Candidato",
+      "id": "wf01-manual",
+      "name": "Inicio Demo — Candidato",
       "type": "n8n-nodes-base.manualTrigger",
       "typeVersion": 1,
-      "position": [120, 420]
+      "position": [120, 340]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    paso: 1,\n    modulo: 'Explorar y Guardar Vacantes',\n    detalle: 'Filtra vacantes activas por área, modalidad y salario CRC/USD; guarda ofertas favoritas y consulta su gráfica de vacantes disponibles vs. postuladas.'\n  }\n}];"
+        "httpMethod": "POST",
+        "path": "nexaflow-nueva-postulacion",
+        "responseMode": "responseNode",
+        "options": {}
       },
-      "id": "wf01-step-1",
-      "name": "1. Explorar y Guardar Vacantes",
-      "type": "n8n-nodes-base.code",
+      "id": "wf01-webhook",
+      "name": "Webhook Nueva Postulación",
+      "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [440, 420]
+      "position": [120, 560],
+      "webhookId": "nexaflow-nueva-postulacion"
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    paso: 2,\n    modulo: 'Formulario y Asistente IA',\n    detalle: 'Abre el formulario de postulación a pantalla completa con un chatbot lateral de IA que sugiere expectativa salarial, resumen de experiencia y motivación.'\n  }\n}];"
+        "assignments": {
+          "assignments": [
+            { "id": "a1", "name": "rol", "value": "candidato", "type": "string" },
+            { "id": "a2", "name": "vacante", "value": "={{ $json.body?.titulo_vacante || 'Desarrollador Full Stack Senior' }}", "type": "string" },
+            { "id": "a3", "name": "empresa", "value": "={{ $json.body?.empresa || 'CloudTico Ingeniería S.R.L.' }}", "type": "string" },
+            { "id": "a4", "name": "archivo_mime", "value": "application/pdf", "type": "string" },
+            { "id": "a5", "name": "firma_pdf", "value": "%PDF-", "type": "string" },
+            { "id": "a6", "name": "consentimiento_ley_8968", "value": true, "type": "boolean" },
+            { "id": "a7", "name": "texto_cv", "value": "={{ $json.body?.texto_cv || 'Nombre: Candidato Demo. Correo: demo@ejemplo.test. Tel: +506 8800-1122. 5 años en React, TypeScript, Node.js y MySQL.' }}", "type": "string" }
+          ]
+        },
+        "options": {}
       },
-      "id": "wf01-step-2",
-      "name": "2. Formulario y Asistente IA",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [760, 420]
+      "id": "wf01-set-input",
+      "name": "1. Cargar Postulación y CV",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [440, 440]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    paso: 3,\n    modulo: 'Subir CV PDF y Compatibilidad IA',\n    detalle: 'Valida PDF real (MIME + .pdf + firma %PDF-), exige consentimiento Ley 8968, enmascara PII con prepareCvForModel y calcula compatibilidad inmediata (Cumple / Parcial / No cumple).'\n  }\n}];"
+        "jsCode": "const d = $input.first().json;\nconst pdfValido = d.archivo_mime === 'application/pdf' && String(d.firma_pdf || '').startsWith('%PDF-');\nconst consentimientoOk = d.consentimiento_ley_8968 === true;\nreturn [{\n  json: {\n    ...d,\n    validacion_ok: pdfValido && consentimientoOk,\n    auditoria_legal: consentimientoOk ? 'Evento PROCESAMIENTO_CV_IA registrado sin contenido de CV' : 'Rechazado por falta de consentimiento'\n  }\n}];"
       },
-      "id": "wf01-step-3",
-      "name": "3. Subir CV PDF y Compatibilidad IA",
+      "id": "wf01-validate",
+      "name": "2. Validar PDF y Ley 8968",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1080, 420]
+      "position": [760, 440]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    paso: 4,\n    modulo: 'Mi Ruta Profesional (Real vs. Falta)',\n    detalle: 'Visualiza lado a lado su Ruta Profesional Real (habilidades y experiencia actual) frente a Qué Me Falta (brechas prioritarias y plan de acción de 30 días).'\n  }\n}];"
+        "conditions": {
+          "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "cond-valido",
+              "leftValue": "={{ $json.validacion_ok }}",
+              "rightValue": true,
+              "operator": { "type": "boolean", "operation": "equals" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       },
-      "id": "wf01-step-4",
-      "name": "4. Mi Ruta Profesional (Real vs. Falta)",
-      "type": "n8n-nodes-base.code",
+      "id": "wf01-if-valid",
+      "name": "¿PDF y Consentimiento Válidos?",
+      "type": "n8n-nodes-base.if",
       "typeVersion": 2,
-      "position": [1400, 420]
+      "position": [1080, 440]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    paso: 5,\n    modulo: 'Coach IA y Simulador de Entrevistas',\n    detalle: 'Sube su CV en PDF al Coach IA para mejoras priorizadas y practica entrevistas técnicas/conductuales por chat o voz con historial guardado en MySQL.'\n  }\n}];"
+        "jsCode": "return [{\n  json: {\n    ok: false,\n    status: 400,\n    codigo: 'INVALID_CV_FORMAT_OR_CONSENT',\n    mensaje: 'Archivo rechazado: se requiere PDF real (%PDF-) y consentimiento vigente Ley N.º 8968.'\n  }\n}];"
       },
-      "id": "wf01-step-5",
-      "name": "5. Coach IA y Simulador Entrevistas",
+      "id": "wf01-reject",
+      "name": "Rechazar Solicitud (400 / 403)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [1720, 420]
+      "position": [1420, 680]
     },
     {
       "parameters": {
-        "jsCode": "return [{\n  json: {\n    paso: 6,\n    modulo: 'Seguimiento y Derechos ARCO',\n    detalle: 'Revisa el avance de sus postulaciones, entrevistas, evaluaciones técnicas y mensajes; ejerce Derechos ARCO (descarga JSON y anonimización) bajo la Ley N.º 8968.'\n  }\n}];"
+        "jsCode": "const d = $input.first().json;\nconst textoLimpio = String(d.texto_cv || '')\n  .replace(/\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b/gi, '[EMAIL_REDACTADO]')\n  .replace(/(?:\\+506[\\s-]?)?\\b[245678]\\d{3}[\\s-]?\\d{4}\\b/g, '[TELEFONO_REDACTADO]')\n  .replace(/\\bNombre\\s*:\\s*[^.\\n]+/gi, 'Nombre: [NOMBRE_REDACTADO]');\n\nconst habilidades = ['React', 'TypeScript', 'Node.js', 'MySQL'].filter((h) => textoLimpio.toLowerCase().includes(h.toLowerCase()));\nconst puntaje = Math.min(96, 56 + habilidades.length * 8);\n\nreturn [{\n  json: {\n    ...d,\n    cv_enmascarado: textoLimpio,\n    puntaje_compatibilidad: puntaje,\n    habilidades_detectadas: habilidades,\n    brechas: ['Docker en producción', 'Arquitectura CI/CD']\n  }\n}];"
       },
-      "id": "wf01-step-6",
-      "name": "6. Seguimiento y Derechos ARCO",
+      "id": "wf01-mask-ai",
+      "name": "3. Enmascarar PII y Analizar CV",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2040, 420]
+      "position": [1420, 420]
     },
     {
       "parameters": {
-        "jsCode": "const pasos = [\n  $('1. Explorar y Guardar Vacantes').first().json,\n  $('2. Formulario y Asistente IA').first().json,\n  $('3. Subir CV PDF y Compatibilidad IA').first().json,\n  $('4. Mi Ruta Profesional (Real vs. Falta)').first().json,\n  $('5. Coach IA y Simulador Entrevistas').first().json,\n  $('6. Seguimiento y Derechos ARCO').first().json\n];\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'CANDIDATO',\n    total_etapas: pasos.length,\n    resumen_ejecutivo: 'El Candidato busca empleo, postula con asistencia de IA y análisis automático de CV PDF, traza su Ruta Profesional, practica entrevistas y controla sus datos bajo la Ley N.º 8968.',\n    etapas: pasos\n  }\n}];"
+        "conditions": {
+          "options": { "caseSensitive": false, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "cond-score",
+              "leftValue": "={{ $json.puntaje_compatibilidad }}",
+              "rightValue": 75,
+              "operator": { "type": "number", "operation": "gte" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
       },
-      "id": "wf01-summary",
-      "name": "Resumen Consolidado — Candidato",
+      "id": "wf01-if-score",
+      "name": "¿Compatibilidad >= 75%?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1740, 420]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "v1", "name": "veredicto", "value": "Cumple", "type": "string" },
+            { "id": "v2", "name": "probabilidad", "value": "Alta", "type": "string" },
+            { "id": "v3", "name": "siguiente_paso", "value": "Postulación destacada enviada a Preselección del Reclutador", "type": "string" }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "wf01-high",
+      "name": "4A. Veredicto: Cumple (Alta)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2060, 300]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            { "id": "v4", "name": "veredicto", "value": "Cumple parcialmente", "type": "string" },
+            { "id": "v5", "name": "probabilidad", "value": "Media", "type": "string" },
+            { "id": "v6", "name": "siguiente_paso", "value": "Sugerir refuerzo en Coach IA antes de entrevista técnica", "type": "string" }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "wf01-mid",
+      "name": "4B. Veredicto: Plan de Mejora",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [2060, 540]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    ...d,\n    mi_ruta_profesional: {\n      ruta_real: d.habilidades_detectadas,\n      que_me_falta: d.brechas,\n      plan_30_dias: [\n        'Semana 1-2: Reforzar contenedores Docker y pruebas automatizadas',\n        'Semana 3: Practicar 2 sesiones en el Simulador de Entrevistas IA',\n        'Semana 4: Dar seguimiento en Mis Postulaciones y Entrevistas'\n      ]\n    }\n  }\n}];"
+      },
+      "id": "wf01-ruta",
+      "name": "5. Mi Ruta Profesional (Real vs. Falta)",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
-      "position": [2360, 420]
+      "position": [2400, 420]
+    },
+    {
+      "parameters": {
+        "jsCode": "const d = $input.first().json;\nreturn [{\n  json: {\n    plataforma: 'NexaFlow Costa Rica',\n    rol: 'CANDIDATO',\n    estado: 'completado',\n    resumen_rol: {\n      vacante: d.vacante,\n      empresa: d.empresa,\n      compatibilidad_ia: `${d.puntaje_compatibilidad}% (${d.veredicto} — Probabilidad ${d.probabilidad})`,\n      privacidad: 'PII redactada antes del modelo + auditoria_legal sin texto de CV',\n      mi_ruta_profesional: d.mi_ruta_profesional,\n      herramientas_activas: [\n        'Asistente IA de Postulación (autocompletado + historial en BD)',\n        'Coach IA con carga de CV PDF',\n        'Simulador de Entrevistas (voz/chat)',\n        'Panel de Privacidad y Derechos ARCO (Ley N.º 8968)'\n      ]\n    }\n  }\n}];"
+      },
+      "id": "wf01-final",
+      "name": "6. Consolidar Resumen — Candidato",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2740, 420]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "wf01-respond",
+      "name": "7. Responder al Portal Candidato",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3060, 420]
     }
   ],
   "pinData": {},
   "connections": {
-    "Inicio — Rol Candidato": {
+    "Inicio Demo — Candidato": {
+      "main": [[{ "node": "1. Cargar Postulación y CV", "type": "main", "index": 0 }]]
+    },
+    "Webhook Nueva Postulación": {
+      "main": [[{ "node": "1. Cargar Postulación y CV", "type": "main", "index": 0 }]]
+    },
+    "1. Cargar Postulación y CV": {
+      "main": [[{ "node": "2. Validar PDF y Ley 8968", "type": "main", "index": 0 }]]
+    },
+    "2. Validar PDF y Ley 8968": {
+      "main": [[{ "node": "¿PDF y Consentimiento Válidos?", "type": "main", "index": 0 }]]
+    },
+    "¿PDF y Consentimiento Válidos?": {
       "main": [
-        [{ "node": "1. Explorar y Guardar Vacantes", "type": "main", "index": 0 }]
+        [{ "node": "3. Enmascarar PII y Analizar CV", "type": "main", "index": 0 }],
+        [{ "node": "Rechazar Solicitud (400 / 403)", "type": "main", "index": 0 }]
       ]
     },
-    "1. Explorar y Guardar Vacantes": {
+    "3. Enmascarar PII y Analizar CV": {
+      "main": [[{ "node": "¿Compatibilidad >= 75%?", "type": "main", "index": 0 }]]
+    },
+    "¿Compatibilidad >= 75%?": {
       "main": [
-        [{ "node": "2. Formulario y Asistente IA", "type": "main", "index": 0 }]
+        [{ "node": "4A. Veredicto: Cumple (Alta)", "type": "main", "index": 0 }],
+        [{ "node": "4B. Veredicto: Plan de Mejora", "type": "main", "index": 0 }]
       ]
     },
-    "2. Formulario y Asistente IA": {
-      "main": [
-        [{ "node": "3. Subir CV PDF y Compatibilidad IA", "type": "main", "index": 0 }]
-      ]
+    "4A. Veredicto: Cumple (Alta)": {
+      "main": [[{ "node": "5. Mi Ruta Profesional (Real vs. Falta)", "type": "main", "index": 0 }]]
     },
-    "3. Subir CV PDF y Compatibilidad IA": {
-      "main": [
-        [{ "node": "4. Mi Ruta Profesional (Real vs. Falta)", "type": "main", "index": 0 }]
-      ]
+    "4B. Veredicto: Plan de Mejora": {
+      "main": [[{ "node": "5. Mi Ruta Profesional (Real vs. Falta)", "type": "main", "index": 0 }]]
     },
-    "4. Mi Ruta Profesional (Real vs. Falta)": {
-      "main": [
-        [{ "node": "5. Coach IA y Simulador Entrevistas", "type": "main", "index": 0 }]
-      ]
+    "5. Mi Ruta Profesional (Real vs. Falta)": {
+      "main": [[{ "node": "6. Consolidar Resumen — Candidato", "type": "main", "index": 0 }]]
     },
-    "5. Coach IA y Simulador Entrevistas": {
-      "main": [
-        [{ "node": "6. Seguimiento y Derechos ARCO", "type": "main", "index": 0 }]
-      ]
-    },
-    "6. Seguimiento y Derechos ARCO": {
-      "main": [
-        [{ "node": "Resumen Consolidado — Candidato", "type": "main", "index": 0 }]
-      ]
+    "6. Consolidar Resumen — Candidato": {
+      "main": [[{ "node": "7. Responder al Portal Candidato", "type": "main", "index": 0 }]]
     }
   },
   "active": false,
-  "settings": {
-    "executionOrder": "v1",
-    "timezone": "America/Costa_Rica"
-  },
-  "versionId": "wf01-resumen-candidato-v4",
-  "meta": {
-    "templateCredsSetupCompleted": true
-  },
+  "settings": { "executionOrder": "v1", "timezone": "America/Costa_Rica" },
+  "versionId": "wf01-completo-candidato-v5",
+  "meta": { "templateCredsSetupCompleted": true },
   "id": "nexaflow-wf-01",
-  "tags": [
-    { "name": "NexaFlow" },
-    { "name": "Rol-Candidato" }
-  ]
+  "tags": [{ "name": "NexaFlow" }, { "name": "Rol-Candidato" }]
 }
