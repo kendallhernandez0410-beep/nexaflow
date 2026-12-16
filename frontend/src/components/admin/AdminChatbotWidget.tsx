@@ -24,6 +24,15 @@ interface RoleBotConfig {
   quickPrompts: string[];
 }
 
+const cleanChatText = (text: string): string =>
+  String(text || '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/^\s*\*\s+/gm, '- ')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*/g, '')
+    .replace(/`/g, '');
+
 const getRoleBotConfig = (rol?: string): RoleBotConfig => {
   if (rol === 'admin') {
     return {
@@ -293,7 +302,7 @@ const AdminChatbotWidget: React.FC = () => {
                       : 'rounded-bl-sm border border-indigo-100 bg-white text-slate-800 shadow-sm'
                   }`}
                 >
-                  {msg.contenido}
+                  {msg.rol === 'assistant' ? cleanChatText(msg.contenido) : msg.contenido}
                 </div>
                 {msg.rol === 'assistant' && msg.modelo && (
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 px-1">

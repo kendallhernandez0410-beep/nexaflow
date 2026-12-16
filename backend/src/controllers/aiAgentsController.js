@@ -12,6 +12,16 @@ const { AppError } = require('../middlewares/errorHandler');
 const { requireStaffCompany } = require('../utils/tenantScope');
 const { prepareCvForModel } = require('../utils/maskPii');
 
+const stripMarkdown = (text) =>
+  String(text || '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/^\s*\*\s+/gm, '- ')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*/g, '')
+    .replace(/`/g, '')
+    .trim();
+
 const aiAgentsController = {
   // Agente 1: Analizador de CV (soporta texto o archivo CV PDF/TXT en memoria)
   async analyzeCv(req, res, next) {
@@ -373,7 +383,7 @@ Consulta del candidato: ${mensaje}`;
       const validDisp = ['Inmediata', '15 días', '30 días', 'A convenir'];
 
       const respuestaFinal =
-        String(raw.respuesta || '').trim() ||
+        stripMarkdown(raw.respuesta || '') ||
         'Listo, preparé sugerencias basadas en la vacante para ayudarte a completar el formulario.';
 
       try {
@@ -934,7 +944,8 @@ REGLAS ESTRICTAS:
 1. Responde ÚNICAMENTE preguntas relacionadas con la plataforma NexaFlow Costa Rica, sus módulos, cómo realizar acciones en la página o dudas sobre el proceso de reclutamiento/postulación dentro de NexaFlow.
 2. Si el usuario pregunta cualquier cosa ajena a la página (recetas, deportes, matemáticas, política, noticias, código ajeno a NexaFlow, chistes, clima, etc.), rechaza amablemente en una frase: "Solo puedo responder consultas sobre el funcionamiento y los módulos de la plataforma NexaFlow."
 3. NO menciones términos técnicos internos como "MySQL", "RAG", "base de datos", "backend" ni "API".
-4. Sé claro, breve y amigable en español de Costa Rica (máximo 5 viñetas o 2 párrafos cortos).`;
+4. Sé claro, breve y amigable en español de Costa Rica (máximo 5 puntos o 2 párrafos cortos).
+5. Escribe SIEMPRE en texto plano normal: NO uses asteriscos (* ni **), ni formato Markdown; si haces listas, usa guiones (-).`;
 
       const userPrompt = `${historyLines ? `Historial reciente:\n${historyLines}\n\n` : ''}Consulta del usuario:\n${mensaje}`;
 
@@ -951,7 +962,7 @@ REGLAS ESTRICTAS:
         inputPayload: { modo: 'portal_chat', rol, longitudMensaje: mensaje.length },
       });
 
-      const respuestaTexto = response?.resultado?.texto || '';
+      const respuestaTexto = stripMarkdown(response?.resultado?.texto || '');
       const chatbotKey = rol === 'reclutador' ? 'portal_reclutador' : 'portal_candidato';
 
       try {

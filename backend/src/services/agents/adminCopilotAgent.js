@@ -17,6 +17,16 @@ const { runAgent } = require('../aiClient');
 const { buscarContextoRAG } = require('../driveRagService');
 const chatbotHistoryModel = require('../../models/chatbotHistoryModel');
 
+const stripMarkdown = (text) =>
+  String(text || '')
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/__(.*?)__/g, '$1')
+    .replace(/^\s*\*\s+/gm, '- ')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/\*/g, '')
+    .replace(/`/g, '')
+    .trim();
+
 /**
  * Recolecta métricas reales en vivo desde MySQL para el Copiloto Ejecutivo Admin.
  */
@@ -109,7 +119,7 @@ REGLA ESTRICTA DE ALCANCE:
 - Responde ÚNICAMENTE consultas relacionadas con la plataforma NexaFlow Costa Rica (sus módulos, vacantes, postulaciones, embudo, analítica de IA, indicadores financieros/BCCR, auditoría Ley N.º 8968, usuarios, políticas internas o cómo usar el panel de Administración).
 - Si el usuario pregunta sobre cualquier tema ajeno a NexaFlow (recetas, deportes, noticias generales, tareas escolares, programación general ajena a la plataforma, chistes, etc.), responde amablemente: "Solo puedo ayudarte con consultas relacionadas con la plataforma NexaFlow y tu panel de Administración."
 - NO menciones términos técnicos internos como "MySQL", "RAG", "base de datos" ni "Google Drive" en tus respuestas; habla de forma natural sobre "los datos de la plataforma" y "las políticas internas".
-- Responde en español claro, ejecutivo y conciso (usa viñetas cuando ayude), citando SIEMPRE las cifras reales de abajo sin inventar datos.
+- Responde en español claro, ejecutivo y conciso en TEXTO PLANO (NO uses asteriscos ni negritas ni formato Markdown; si haces listas usa guiones -), citando SIEMPRE las cifras reales de abajo sin inventar datos.
 
 ESTADO REAL EN VIVO DE MYSQL (nexaflow):
 - Usuarios activos por rol: ${JSON.stringify(snapshot.usuariosActivosPorRol)}
@@ -139,7 +149,7 @@ Si citas información de un documento RAG, menciona el nombre del documento fuen
     },
   });
 
-  const respuestaTexto = response?.resultado?.texto || '';
+  const respuestaTexto = stripMarkdown(response?.resultado?.texto || '');
 
   try {
     await chatbotHistoryModel.saveExchange({

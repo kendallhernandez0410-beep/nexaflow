@@ -697,7 +697,14 @@ const ApplyJobModal: React.FC<ApplyJobModalProps> = ({ job, onClose, onSubmitted
                                             : 'mr-3 bg-white text-slate-700 ring-1 ring-slate-200 dark:bg-slate-900 dark:text-slate-200 dark:ring-slate-700'
                                     }`}
                                 >
-                                    <p>{m.content}</p>
+                                    <p className="whitespace-pre-line">
+                                        {m.role === 'assistant'
+                                            ? m.content
+                                                  .replace(/\*\*(.*?)\*\*/g, '$1')
+                                                  .replace(/^\s*\*\s+/gm, '- ')
+                                                  .replace(/\*/g, '')
+                                            : m.content}
+                                    </p>
                                     {m.role === 'assistant' && hasAnySuggestion(m.sugerencias) && (
                                         <button
                                             type="button"
