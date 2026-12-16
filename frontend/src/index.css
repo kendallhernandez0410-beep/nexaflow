@@ -59,7 +59,10 @@ html.dark .bg-slate-100 {
 }
 
 html.dark .bg-nexa-soft,
+html.dark .bg-nexa-soft\/40,
 html.dark .bg-nexa-soft\/60,
+html.dark .bg-nexa-soft\/65,
+html.dark .bg-nexa-soft\/70,
 html.dark .bg-indigo-50,
 html.dark .bg-indigo-50\/50 {
   background-color: rgba(67, 56, 202, 0.18) !important;

@@ -297,7 +297,7 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
           </div>
 
           {/* Tarjeta de Diagnóstico Inteligente */}
-          <div className="space-y-4 rounded-2xl border border-indigo-200 bg-nexa-soft/65 p-5">
+          <div className="space-y-4 rounded-2xl border border-indigo-200 bg-nexa-soft/65 p-5 dark:!border-indigo-500/30 dark:!bg-slate-800/95">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Sparkles className="h-5 w-5 text-nexa-primary" />
@@ -320,7 +320,7 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
                 <span>Afinidad con la vacante</span>
                 <span>{score}%</span>
               </div>
-              <div className="h-3 w-full overflow-hidden rounded-full bg-white shadow-inner">
+              <div className="h-3 w-full overflow-hidden rounded-full bg-white shadow-inner dark:!bg-slate-700">
                 <div
                   className="h-full rounded-full bg-gradient-to-r from-nexa-primary to-nexa-glow transition-all duration-500"
                   style={{ width: `${Math.min(100, Math.max(0, score))}%` }}
@@ -372,7 +372,7 @@ const CandidateDetailModal: React.FC<CandidateDetailModalProps> = ({
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-              <span className="text-[11px] text-slate-500">
+              <span className="text-[11px] text-slate-500 dark:!text-slate-300">
                 Resultado orientativo registrado en bitácora de auditoría.
               </span>
               <button
